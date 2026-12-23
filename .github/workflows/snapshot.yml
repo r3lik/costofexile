@@ -1,4 +1,4 @@
-# Hourly price snapshot + Pages deploy.
+# Hourly price snapshot + Pages deploy (also refreshes data/stats.json, the mod list the API reads, once a day).
 # poe.ninja recomputes PoE2 prices about once an hour and caches responses for 5-10 min,
 # so polling faster buys nothing. :17 avoids the top-of-hour rush on GitHub's scheduler.
 name: snapshot
@@ -30,7 +30,7 @@ jobs:
           python-version: "3.12"
       - run: python scripts/snapshot.py
         env:
-          COST_UA: "poe2-cost/0.1 (+https://github.com/r3lik)"
+          COST_UA: "CostofExile/0.1 (+https://costofexile.com)"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
