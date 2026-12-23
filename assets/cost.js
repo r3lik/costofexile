@@ -1,11 +1,15 @@
 /* Cost — shared runtime: league + unit state, snapshot loading, price formatting, chrome. */
 (() => {
   const LS = { league: "cost.league", unit: "cost.unit" };
+  // skull: one filled path, eyes/nose/teeth cut out with evenodd so it works on any background
+  const SKULL_D = "M32 5C18.5 5 9 14.6 9 27.2c0 7.3 3.2 12.6 7.6 15.8v6.3c0 1.9 1.4 3.2 3.2 3.2H23v-5.2h3.4v5.2h3.9v-5.2h3.4v5.2h3.9v-5.2H41v5.2h3.2c1.8 0 3.2-1.3 3.2-3.2V43c4.4-3.2 7.6-8.5 7.6-15.8C55 14.6 45.5 5 32 5Z" +
+    "M17.5 27.5 30 30.5 28.2 37.4 20 36.4Z M46.5 27.5 34 30.5 35.8 37.4 44 36.4Z M32 38.6 29 44.6h6Z";
+  const skull = (cls = "") => `<svg class="skull ${cls}" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${SKULL_D}"/></svg>`;
   const SIGIL = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
-    <circle cx="20" cy="20" r="18.5"/><circle cx="20" cy="20" r="14" stroke-dasharray="1 2.2"/>
-    <path d="M20 4.5 29.1 32.5 5.3 15.2h29.4L10.9 32.5Z" stroke-linejoin="round"/><circle cx="20" cy="20" r="2.2" fill="currentColor"/></svg>`;
+    <circle cx="20" cy="20" r="18.5"/><circle cx="20" cy="20" r="15.5" stroke-dasharray="1 2.2"/>
+    <g transform="translate(8.6 8.2) scale(.36)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="${SKULL_D}"/></g></svg>`;
   const T = (window.Cost = {
-    snap: null, index: null,
+    snap: null, index: null, skull, SKULL_D,
     unit: localStorage.getItem(LS.unit) || "auto",
     leagueIdx: +(localStorage.getItem(LS.league) || 0),
     listeners: [],
@@ -92,7 +96,7 @@
       const bar = document.createElement("header");
       bar.className = "bar";
       bar.innerHTML = `<div class="wrap">
-        <a class="brand" href="index.html">${SIGIL}<span class="wm">Cost<i>of</i>Exile</span><small>PoE2</small></a>
+        <a class="brand" href="index.html">${SIGIL}<span class="wm">Cost<i>of</i>Exile</span></a>
         <nav class="nav">${pages.map(([h, t]) => `<a href="${h}" ${h === active ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
         <div class="ctl"><label>League</label><div class="seg" id="seg-league"></div></div>
         <div class="ctl"><label>Show in</label><div class="seg" id="seg-unit">
@@ -102,7 +106,7 @@
       const foot = document.createElement("footer");
       foot.className = "foot";
       foot.innerHTML = `<div class="wrap"><span>Prices: <a href="https://poe.ninja/poe2/economy">poe.ninja</a> economy data, snapshotted hourly. <span id="stamp" class="stamp"></span></span>
-        <span>Built by <a href="https://r3lik.com">r3lik</a></span></div>
+        <span class="built">${skull()} Built by <a href="https://r3lik.com">r3lik</a></span></div>
         <div class="wrap footnote">CostofExile is a fan-made tool. This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.</div>`;
       document.body.append(foot);
       // design picker: review aid while choosing an option, removed once one is picked

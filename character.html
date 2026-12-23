@@ -12,6 +12,10 @@
 .ap-head .pick{display:flex;gap:8px;flex-wrap:wrap}
 .ap-chk{display:flex;gap:8px;align-items:center;font:.7rem var(--f-num);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);cursor:pointer}
 .ap-chk input{width:16px;height:16px;accent-color:var(--hcb);margin:0}
+.ap-played{margin-top:10px;color:var(--ink-2);font-size:.95rem;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ap-played b{color:var(--ink);font-weight:500}.ap-played .hg{color:var(--acc);font-size:1.1rem}
+.ap-pf{display:flex;gap:8px;align-items:center;width:min(560px,100%)}.ap-pf input{padding:8px 10px;font-size:.85rem}.ap-pf .btn{padding:8px 12px}
+.lnk{all:unset;cursor:pointer;color:var(--acc);font:.7rem var(--f-num);letter-spacing:.1em;text-transform:uppercase;margin-left:6px}.lnk:hover{text-decoration:underline}
 .ap-why{flex-basis:100%;margin:0;color:var(--ink-2);font-size:.92rem}
 .ap-why b{color:var(--ink);font-weight:500}
 .pv2{display:flex;gap:8px;align-items:baseline;margin-top:6px;padding-top:6px;border-top:1px dashed var(--rule);font-size:.9rem;color:var(--ink-2)}
@@ -76,6 +80,14 @@
 const key = new URLSearchParams(location.search).get("c") || "vigil";
 const C = COST_SAMPLES[key] || COST_SAMPLES.vigil;
 const LABEL = { weapon: "Weapon", offhand: "Off-hand", helmet: "Helmet", body: "Body", gloves: "Gloves", boots: "Boots", amulet: "Amulet", ring1: "Ring", ring2: "Ring", belt: "Belt", flask: "Flask", charm: "Charm", jewel1: "Jewel", jewel2: "Jewel" };
+// Time played: no API returns it (not in GGG's Character object, not in PoB). The player types /played
+// in game and pastes the line; we read any "<n> day/hour/minute/second" parts, in any order or wording.
+function parsePlayed(t) {
+  const u = { d: 1440, h: 60, m: 1, s: 1 / 60 }; let min = 0, hit = false;
+  for (const [, n, w] of String(t).toLowerCase().matchAll(/(\d+(?:\.\d+)?)\s*(d|day|days|h|hr|hrs|hour|hours|m|min|mins|minute|minutes|s|sec|secs|second|seconds)\b/g)) { min += +n * u[w[0]]; hit = true; }
+  return hit ? Math.round(min) : null;
+}
+const fmtPlayed = m => { const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60; return [d && d + "d", (h || d) && h + "h", !d && mi + "m"].filter(Boolean).join(" "); };
 function paidDiv(T, p) { return p.cur === "divine" ? p.amount : p.cur === "exalted" ? p.amount / p.rateEx : p.amount / (p.rateC || T.snap.rates.chaos); }
 
 Cost.boot("character.html", async T => {
@@ -97,7 +109,8 @@ Cost.boot("character.html", async T => {
   document.querySelector("#head").innerHTML = `<div><h1>${T.esc(C.name)}</h1>
     <div class="meta">Lv ${C.level} · ${T.esc(C.cls)}${C.asc !== "—" ? " · " + T.esc(C.asc) : ""} · ${T.esc(C.stage)}
       <span class="badge sc" title="the league this character is in now">${T.esc(home)}</span>
-      ${died ? `<span class="badge hc">Died in Hardcore</span>` : ""}<span class="badge mock">sample character</span></div></div>
+      ${died ? `<span class="badge hc">${T.skull()}Died in Hardcore</span>` : ""}<span class="badge mock">sample character</span></div>
+    <div class="ap-played" id="played"></div></div>
     <div class="ap-ctl">
       ${hcTwin && !C.diedInHC ? `<label class="ap-chk"><input type="checkbox" id="died" ${died ? "checked" : ""}> Died in Hardcore</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
@@ -105,6 +118,22 @@ Cost.boot("character.html", async T => {
       <div class="pick">${Object.keys(COST_SAMPLES).map(k => `<a class="btn" href="?c=${k}" ${k === key ? 'style="border-color:var(--acc)"' : ""}>${T.esc(COST_SAMPLES[k].name.replace(/([a-z])([A-Z])/g, "$1 $2"))}</a>`).join("")}</div>
     </div>
     ${T.snap.league !== home && !cmp ? `<p class="ap-why">Priced at <b>${T.esc(T.snap.league)}</b> prices${died ? ", the league this character died in" : ""}. It now lives in ${T.esc(home)}.</p>` : ""}`;
+  const playedKey = "cost.played." + key, playedMin = +(localStorage.getItem(playedKey) || C.playedMin || 0);
+  const pEl = document.querySelector("#played");
+  const paintPlayed = (edit) => {
+    if (edit || !playedMin) {
+      pEl.innerHTML = `<form class="ap-pf"><span class="hg">⧗</span><input name="p" placeholder="Time played: type /played in game and paste the line here" value="${playedMin ? fmtPlayed(playedMin) : ""}"><button class="btn">Save</button></form>`;
+      pEl.querySelector("form").onsubmit = e => { e.preventDefault(); const m = parsePlayed(e.target.p.value);
+        if (m == null) { e.target.p.setCustomValidity("Couldn't find days, hours or minutes in that"); e.target.p.reportValidity(); return; }
+        localStorage.setItem(playedKey, m); T.emit(); };
+      return;
+    }
+    const perH = total / (playedMin / 60);
+    pEl.innerHTML = `<span class="hg">⧗</span> <b class="num">${fmtPlayed(playedMin)}</b> played · <b>${T.price(perH)}</b> of gear per hour played
+      ${!localStorage.getItem(playedKey) && C.playedMin ? '<span class="badge mock">sample</span>' : ""} <button class="lnk" id="pedit">edit</button>`;
+    pEl.querySelector("#pedit").onclick = () => paintPlayed(true);
+  };
+  paintPlayed();
   const dEl = document.querySelector("#died");
   if (dEl) dEl.onchange = () => { dEl.checked ? localStorage.setItem("cost.died." + key, "1") : localStorage.removeItem("cost.died." + key); T.emit(); };
   const pm = document.querySelector("#pmode");
@@ -140,7 +169,7 @@ Cost.boot("character.html", async T => {
     <div class="ap-range">Likely between ${T.price(lo)} and ${T.price(hi)}</div>
     <div class="ap-mix" title="share of the total by confidence"><span style="flex:${H};background:var(--verd)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
     <div class="small muted"><span style="color:var(--verd)">■</span> good or high ${T.fmtN(H / total * 100)}% &nbsp; <span style="color:var(--div)">■</span> fair ${T.fmtN(F / total * 100)}% &nbsp; <span style="color:var(--neg)">■</span> low ${T.fmtN(Lw / total * 100)}%</div>
-    ${flagged.length ? `<p class="ap-warn">! ${flagged.map(p => T.esc(p.it.name)).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}
+    ${flagged.length ? `<p class="ap-warn">${T.skull()} ${flagged.map(p => T.esc(p.it.name)).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}
     ${cmpHtml}`;
 
   const order = priced.map((p, i) => i).sort((a, b) => (priced[b].div || 0) - (priced[a].div || 0)), max = priced[order[0]].div || 1;

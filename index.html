@@ -17,10 +17,12 @@
 .sm-title .ex{font-family:"Grenze Gotisch","UnifrakturCook",serif;font-weight:700;font-size:1.4em;line-height:.9;color:var(--acc);letter-spacing:0;text-transform:none;
   text-shadow:0 0 22px color-mix(in srgb,var(--acc) 55%,transparent),0 0 2px color-mix(in srgb,var(--acc) 80%,transparent)}
 .sm-title .rest{white-space:nowrap}
-.sm-lede{color:var(--ink-2);max-width:36em;margin:22px 0 0;font-size:1.05rem}
+.sm-tag{margin:22px 0 0;font-family:var(--f-display);font-size:clamp(1.15rem,2vw,1.45rem);color:var(--ink);letter-spacing:.02em}
+.sm-lede{color:var(--ink-2);max-width:36em;margin:10px 0 0;font-size:1.05rem}
 .orn{display:flex;align-items:center;gap:12px;color:var(--acc-dim);margin:26px 0 0;max-width:36em}
 .orn::before,.orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,currentColor,transparent)}
-.orn span{font-size:.9rem;letter-spacing:.6em;color:var(--acc);opacity:.8;padding-left:.6em}
+.orn span{display:flex;gap:14px;align-items:center;color:var(--acc)}.orn .skull{width:22px;height:22px}.orn .skull.sm{width:13px;height:13px;opacity:.6}
+.hero-sigil .crown{filter:drop-shadow(0 0 10px currentColor)}
 .sm-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;padding:20px 0 0}
 @media (max-width:900px){.sm-grid{grid-template-columns:minmax(0,1fr);gap:40px}}
 .sm-tabs{display:flex;gap:0;border-bottom:1px solid var(--rule)}
@@ -49,8 +51,9 @@
   <header class="hero">
     <div>
       <h1 class="sm-title"><span class="l1">What is your</span><span class="rest"><span class="ex">exile</span> worth?</span></h1>
+      <p class="sm-tag">To you, a lot. According to the market…</p>
       <p class="sm-lede">Import a character to see what each item it wears is worth at today's prices, in Exalted, Chaos or Divine Orbs. Add what you paid for an item and it's shown next to the market price.</p>
-      <div class="orn" aria-hidden="true"><span>✶ ☽ ✶</span></div>
+      <div class="orn" aria-hidden="true"><span id="orn"></span></div>
     </div>
     <svg class="hero-sigil" id="sigil" viewBox="0 0 400 400" aria-hidden="true"></svg>
   </header>
@@ -105,10 +108,11 @@
   document.querySelector("#sigil").innerHTML = `<g fill="none" stroke="currentColor" stroke-width="1">
     <g class="spin"><circle cx="200" cy="200" r="197"/>${ticks}<circle cx="200" cy="200" r="182"/></g>
     <g class="spin rev"><g fill="currentColor" stroke="none" font-size="15" font-family="serif" opacity=".9">${runes}</g><circle cx="200" cy="200" r="150"/></g>
-    <path d="M${star} Z" stroke-linejoin="round"/>${nodes}
+    <path d="M${star} Z" stroke-linejoin="round"/>
     <circle cx="200" cy="200" r="62"/><circle cx="200" cy="200" r="54" stroke-dasharray="2 4"/>
-    <path d="M200 160 L234 220 L166 220 Z M200 240 L166 180 L234 180 Z" stroke-linejoin="round"/>
-    <circle cx="200" cy="200" r="6" fill="currentColor"/></g>`;
+    <g class="crown" transform="translate(171 169) scale(.9)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="${Cost.SKULL_D}"/></g>
+    ${[...Array(7)].map((_, i) => { const [x, y] = pt(138, i * 2 * Math.PI / 7).split(" "); return `<g transform="translate(${x - 7} ${y - 7}) scale(.22)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="${Cost.SKULL_D}"/></g>`; }).join("")}</g>`;
+  document.querySelector("#orn").innerHTML = Cost.skull("sm") + Cost.skull() + Cost.skull("sm");
 })();
 document.querySelector(".sm-tabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;

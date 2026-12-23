@@ -80,7 +80,7 @@
   T.confWord = (s) => ["none", "low", "fair", "good", "high"][T.bars(s)];
   T.confHtml = (r) => {
     const on = T.bars(r.score), tip = `Confidence ${r.score}/100 (${T.confWord(r.score)})\n` + r.why.map(([t, d]) => (d > 0 ? "+ " : d < 0 ? "− " : "· ") + t).join("\n");
-    return `<span class="conf l${on}${r.flag === "outlier" ? " warn" : ""}" title="${T.esc(tip)}" tabindex="0">${[0, 1, 2, 3].map((i) => `<i class="${i < on ? "on" : ""}"></i>`).join("")}${r.flag === "outlier" ? '<b aria-label="suspicious price">!</b>' : ""}</span>`;
+    return `<span class="conf l${on}${r.flag === "outlier" ? " warn" : ""}" title="${T.esc(tip)}" tabindex="0">${[0, 1, 2, 3].map((i) => `<i class="${i < on ? "on" : ""}"></i>`).join("")}${r.flag === "outlier" ? T.skull("flag") : ""}</span>`;
   };
   T.whyHtml = (r) => `<div class="why"><div class="why-h"><span class="num">${r.score}</span>/100 · ${T.confWord(r.score)} ${T.confHtml(r)}</div>
     <ul>${r.why.map(([t, d]) => `<li class="${d > 0 ? "up" : d < 0 ? "down" : "muted"}">${d > 0 ? "+" : d < 0 ? "−" : "·"} ${T.esc(t)}</li>`).join("")}</ul></div>`;

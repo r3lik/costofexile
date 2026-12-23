@@ -58,11 +58,16 @@ h1,h2,h3{font-family:var(--f-display);font-weight:400;letter-spacing:.03em;margi
 /* top bar */
 .bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--void) 92%,transparent);border-bottom:1px solid var(--rule)}
 .bar .wrap{display:flex;align-items:center;gap:22px;height:60px}
-.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-family:var(--f-display);font-size:1.35rem;letter-spacing:.14em}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink)}
 .brand:hover{text-decoration:none}
 .brand svg{width:30px;height:30px;color:var(--acc)}
-.brand .wm{letter-spacing:.04em}
-.brand .wm i{font-family:var(--f-body);font-style:italic;font-size:.8em;color:var(--acc);letter-spacing:0;margin:0 .08em;text-transform:lowercase}
+.brand .wm{font-family:"Grenze Gotisch",var(--f-display);font-weight:700;font-size:1.55rem;letter-spacing:.01em;line-height:1}
+.brand .wm i{font-style:normal;font-size:.62em;color:var(--acc);margin:0 .06em;vertical-align:.18em}
+.brand svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 45%,transparent))}
+.skull{width:1em;height:1em;vertical-align:-.14em;display:inline-block}
+.built{display:inline-flex;gap:7px;align-items:center}.built .skull{color:var(--acc);opacity:.8}
+.conf .skull{color:var(--neg);width:13px;height:13px;margin-left:5px}
+.badge .skull{width:1.15em;height:1.15em;margin-right:4px;vertical-align:-.25em}
 .brand small{font:.6rem var(--f-num);letter-spacing:.12em;color:var(--ink-3);text-transform:uppercase;margin-left:2px}
 .nav{display:flex;gap:4px;margin-right:auto}
 .nav a{color:var(--ink-2);padding:8px 12px;font-family:var(--f-num);text-transform:uppercase;letter-spacing:.1em;font-size:.72rem;border-bottom:1px solid transparent}
