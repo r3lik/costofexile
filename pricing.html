@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How pricing works — CostofExile</title>
+<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="assets/cost.css">
+<style>
+.pw{max-width:760px;padding:40px 0}
+.pw h1{font-size:clamp(1.8rem,4vw,2.6rem);margin-bottom:10px}
+.pw h2{font-size:1.35rem;margin:36px 0 10px}
+.pw p,.pw li{color:var(--ink-2)}
+.pw table{margin:10px 0}
+.pw code{font:.85em var(--f-num);background:var(--ash);padding:1px 5px;border-radius:2px}
+.pw ol li{margin-bottom:6px}
+</style></head>
+<body>
+<main class="wrap fade"><article class="pw">
+  <h1>How pricing works</h1>
+  <p>Every price on CostofExile comes from real listings in the league you picked. Where it comes from depends on the item.</p>
+
+  <h2>Currency and unique items</h2>
+  <p>From <a href="https://poe.ninja/poe2/economy">poe.ninja</a>, refreshed every hour. A unique is the same item for everyone, so one market price fits.</p>
+
+  <h2>Rare and magic items</h2>
+  <p>Every rare is different, so we look for similar items for sale right now: same base type, its strongest mods at about 80% of its rolls, instant-buyout listings only. The price is the middle of the cheapest listings, after dropping suspiciously cheap ones (price-fixer bait).</p>
+  <p>The official trade site only answers logged-in players, and browsers don't let one website use your login on another. So the search runs in <b>your</b> browser, with <b>your</b> login, through the CostofExile helper, and only when you click <b>Price</b>.</p>
+
+  <h2>What's shared</h2>
+  <p>When your helper prices an item, the asking prices it saw (in Divine Orbs) and a fingerprint of the item (base type, which mods, rolls rounded to about 10%) are sent to CostofExile. The next player with a similar item sees that price without searching. Shared prices expire after 6 hours.</p>
+  <p>Never shared: your account name, characters, login or IP address. Contributors are counted with a scrambled code so one person can't outvote everyone, and the shared price is the middle value across contributors, so one bad submission can't drag it far.</p>
+
+  <h2 id="limits">Staying under GGG's limits</h2>
+  <p>The trade site allows each player about 5 searches per 10 seconds, 15 per minute and 30 per 5 minutes. The helper uses at most half of each, counts searches you make yourself in another tab, and stops the moment GGG asks it to slow down. A character with a dozen rares takes about a minute; items already priced in the last 6 hours are skipped.</p>
+
+  <h2 id="install">The helper</h2>
+  <p>Open source. It can reach only <code>pathofexile.com/api/trade2</code> and runs only on costofexile.gg. It doesn't read your trade-site pages, stash or account.</p>
+  <p>It isn't in the Chrome or Firefox stores yet. To try it now (desktop Chrome, Edge or Brave):</p>
+  <ol>
+    <li>Download the helper folder.</li>
+    <li>Open <code>chrome://extensions</code> and switch on <b>Developer mode</b> (top right).</li>
+    <li>Click <b>Load unpacked</b> and pick the folder.</li>
+    <li>Log in on <a href="https://www.pathofexile.com/trade2">pathofexile.com</a> and open the trade site once.</li>
+    <li>Back on your character, click <b>Price … automatically</b>.</li>
+  </ol>
+
+  <h2>Confidence</h2>
+  <p>Every price has 1–4 bars. Hover them for the reasons: how many listings, how much they agree, how old the search is. Rare prices never get four bars: they come from similar items, not your exact one.</p>
+</article></main>
+<script src="assets/cost.js"></script>
+<script>Cost.boot("", () => {});</script>
+</body></html>

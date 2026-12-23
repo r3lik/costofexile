@@ -112,7 +112,7 @@
       const foot = document.createElement("footer");
       foot.className = "foot";
       foot.innerHTML = `<div class="wrap"><span>Prices: <a href="https://poe.ninja/poe2/economy">poe.ninja</a> economy data, snapshotted hourly. <span id="stamp" class="stamp"></span></span>
-        <span class="built">${skull()} Built by <a href="https://r3lik.com">r3lik</a></span></div>
+        <span class="built"><a href="pricing.html">How pricing works</a> · ${skull()} Built by <a href="https://r3lik.com">r3lik</a></span></div>
         <div class="wrap footnote">CostofExile is a fan-made tool. This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.</div>`;
       document.body.append(foot);
       // design picker: review aid while choosing an option, removed once one is picked

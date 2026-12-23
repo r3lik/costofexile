@@ -1,0 +1,71 @@
+/* CostofExile — live rare pricing on the site side.
+   1. Ask our API for the exact trade search of every unpriced item, plus any shared price (one batch call).
+   2. If the helper extension is installed, hand it the searches; it runs them with the player's
+      own trade-site login and streams back prices, which we keep locally and share with the API.
+   Nothing here talks to pathofexile.com directly: browsers don't allow that from another site. */
+(() => {
+  const T = window.Cost;
+  const local = ["127.0.0.1", "localhost"].includes(location.hostname);
+  const API = window.COST_API || (local ? "http://127.0.0.1:8080" : "https://api.costofexile.gg");
+  const TTL = 6 * 3600e3;
+  const lsKey = (league, key) => `cost.px.${league}.${key}`;
+
+  const helper = { version: document.documentElement.dataset.coeHelper || null };
+  window.addEventListener("message", (e) => {
+    if (e.source === window && e.data?.source === "coe-helper" && e.data.type === "hello") {
+      const was = helper.version; helper.version = e.data.version;
+      if (!was) T.emit?.();
+    }
+  });
+  window.postMessage({ source: "coe-page", type: "hello" }, location.origin);
+
+  const mine = (league, key) => {
+    try { const v = JSON.parse(localStorage.getItem(lsKey(league, key))); return v && Date.now() - v.at < TTL ? v : null; } catch { return null; }
+  };
+  const batches = new Map(); // league|charId -> promise of API answers
+
+  T.live = {
+    api: API, helper,
+    /* -> array aligned with `items`: {key, url, strict, loose, price|null} or null when the API is unreachable */
+    async load(charId, items, league) {
+      const id = league + "|" + charId;
+      if (!batches.has(id)) batches.set(id, (async () => {
+        const want = items.map((it) => ({ base: it.base, rarity: it.rarity, mods: (it.mods || []).slice(0, 20) }));
+        if (!want.length) return [];
+        try {
+          const r = await fetch(`${API}/v1/query/batch`, { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ league, items: want }), signal: AbortSignal.timeout(6000) });
+          if (!r.ok) throw new Error(r.status);
+          return (await r.json()).items;
+        } catch (e) { console.warn("pricing API unreachable:", e); return null; }
+      })());
+      const answers = await batches.get(id);
+      if (!answers) return null;
+      return answers.map((a) => {
+        const m = mine(league, a.key);
+        const price = m ? { div: m.div, listings: m.listings, spread: m.spread, at: m.at, source: "you" }
+          : a.cached ? { div: a.cached.div, listings: a.cached.listings, contributors: a.cached.contributors, spread: a.cached.spread, at: a.cached.updated * 1000, source: "shared" } : null;
+        return { ...a, price };
+      });
+    },
+    /* Run searches through the helper. onEvent gets {type: progress|result|stopped|done, index, ...}. */
+    run(jobs, league, onEvent) {
+      const divValue = Object.fromEntries(T.snap.currency.map((c) => [c.id, c.div]));
+      const handler = async (e) => {
+        if (e.source !== window || e.data?.source !== "coe-helper" || e.data.type === "hello") return;
+        const m = e.data;
+        if (m.type === "result" && m.prices?.length) {
+          const div = CoeMedian(m.prices), spread = m.prices.length > 2 ? (m.prices[m.prices.length - 1] - m.prices[0]) / div : null;
+          localStorage.setItem(lsKey(league, m.key), JSON.stringify({ div, listings: m.total, spread, at: Date.now() }));
+          fetch(`${API}/v1/prices`, { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ key: m.key, league, prices: m.prices }) }).catch(() => {});
+        }
+        onEvent(m);
+        if (m.type === "done" || m.type === "stopped") window.removeEventListener("message", handler);
+      };
+      window.addEventListener("message", handler);
+      window.postMessage({ source: "coe-page", type: "price", jobs: jobs.map((j) => ({ key: j.key, league, strict: j.strict, loose: j.loose })), divValue }, location.origin);
+    },
+  };
+  const CoeMedian = (a) => { const s = [...a].sort((x, y) => x - y), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
+})();

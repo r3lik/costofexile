@@ -20,6 +20,18 @@
 .ap-rip b{color:#f2b8bb}
 .ap-rf input[type=date]{width:auto;color-scheme:dark}.ap-rf .lnk{white-space:nowrap}
 .ap-hint{flex-basis:100%}
+.ap-cta{margin-top:16px;padding-top:14px;border-top:1px dashed var(--rule-hi)}.ap-cta .btn{margin-top:10px}
+.ap-cta .btn .skull{width:16px;height:16px}
+.spin{display:inline-block;animation:spin 1.4s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.setup{max-width:640px;width:calc(100% - 32px);background:var(--soot);color:var(--ink);border:1px solid var(--rule-hi);border-radius:var(--r);padding:28px 28px 20px}
+.setup::backdrop{background:rgba(0,0,0,.7)}
+.setup h2{font-size:1.5rem;margin:0 0 10px}.setup p{color:var(--ink-2)}
+.setup .x{all:unset;cursor:pointer;position:absolute;right:16px;top:12px;color:var(--ink-3);font-size:1.1rem}
+.setup .opts{display:grid;gap:12px;margin:16px 0}
+.setup .opt{border:1px solid var(--rule);padding:14px 16px;border-radius:var(--r)}.setup .opt.rec{border-color:var(--acc-dim)}
+.setup .opt h3{font-size:1.1rem;margin:0 0 6px}.setup .opt p{margin:0 0 6px;font-size:.95rem}
+.setup .opt ul{margin:6px 0;padding-left:18px;color:var(--ink-2);font-size:.9rem}
+.setup .tag{font:.6rem var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:var(--verd)}
 .ap-why{flex-basis:100%;margin:0;color:var(--ink-2);font-size:.92rem}
 .ap-why b{color:var(--ink);font-weight:500}
 .pv2{display:flex;gap:8px;align-items:baseline;margin-top:6px;padding-top:6px;border-top:1px dashed var(--rule);font-size:.9rem;color:var(--ink-2)}
@@ -77,8 +89,23 @@
     </section>
   </div>
 </main>
+<dialog id="setup" class="setup">
+  <form method="dialog"><button class="x" aria-label="Close">✕</button></form>
+  <h2>Price rare items automatically</h2>
+  <p>Rare items are priced from similar listings on the official trade site. The trade site needs you to be logged in, so the search has to run in your own browser, with your own login. Pick one:</p>
+  <div class="opts">
+    <section class="opt rec"><span class="tag">Recommended</span><h3>Add the CostofExile helper</h3>
+      <p>A small, open-source browser extension. Click “Price” and it searches the trade site for each item and fills in the prices, about a minute for a whole character.</p>
+      <ul><li>Can only reach the trade site's search, nothing else</li><li>Runs only when you click Price</li><li>Never sees or sends your account details</li></ul>
+      <p class="small muted">Not in the Chrome or Firefox stores yet. <a href="pricing.html#install">Install it in developer mode</a>.</p></section>
+    <section class="opt"><h3>Check each item yourself</h3>
+      <p>Each unpriced item has a “check trade ↗” link that opens the exact search on the trade site.</p></section>
+  </div>
+  <p class="small muted"><a href="pricing.html">How pricing works</a>: what's searched, what's shared, and the limits we stay under.</p>
+</dialog>
 <script src="assets/cost.js"></script>
 <script src="assets/score.js"></script>
+<script src="assets/pricing.js"></script>
 <script src="assets/samples.js"></script>
 <script src="assets/pob.js"></script>
 <script>
@@ -96,6 +123,25 @@ function parsePlayed(t) {
 const fmtPlayed = m => { const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60; return [d && d + "d", (h || d) && h + "h", !d && mi + "m"].filter(Boolean).join(" "); };
 function paidDiv(T, p) { return p.cur === "divine" ? p.amount : p.cur === "exalted" ? p.amount / p.rateEx : p.amount / (p.rateC || T.snap.rates.chaos); }
 
+const RUN = { active: false, state: {}, msg: "" };
+const srcLabel = (p, i) => {
+  const T = Cost, url = p.it._live?.url || T.tradeUrl(p.it);
+  if (p.src === "ninja") return "ninja " + T.confHtml(p.conf);
+  if (p.src === "est") return "est " + T.confHtml(p.conf);
+  if (p.src === "live") return (p.it._live.price.source === "you" ? "you " : "shared ") + T.confHtml(p.conf) + ` <span class="tr" data-u="${T.esc(url)}" title="open these listings on the trade site">↗</span>`;
+  return `<span class="tr" data-u="${T.esc(url)}">check trade ↗</span>`;
+};
+function startPricing(T, league, jobs) {
+  RUN.active = true; RUN.msg = ""; jobs.forEach(j => RUN.state[j.index] = "queued"); T.emit();
+  T.live.run(jobs, league, ev => {
+    const j = jobs[ev.index];
+    if (ev.type === "progress") RUN.state[j.index] = "searching";
+    if (ev.type === "result") RUN.state[j.index] = ev.prices?.length ? "done" : "none";
+    if (ev.type === "stopped") { RUN.active = false; RUN.msg = ev.message + (ev.retry ? ` (wait ${ev.retry} s)` : ""); jobs.forEach(x => { if (RUN.state[x.index] !== "done" && RUN.state[x.index] !== "none") delete RUN.state[x.index]; }); }
+    if (ev.type === "done") RUN.active = false;
+    T.emit();
+  });
+}
 Cost.boot("character.html", async T => {
   // Where the character lives vs which league's prices we use. A Hardcore death moves a character
   // to the parent softcore league ("HC X" -> "X"), so its gear can be priced in either economy.
@@ -106,9 +152,15 @@ Cost.boot("character.html", async T => {
   const other = cmp ? await T.other(T.hc ? home : hcTwin.id) : null;
   const tag = id => id.startsWith("HC ") ? "HC" : "SC";
 
-  const priced = C.items.map(it => ({ it, ...T.appraise(it) }));
+  // live rare prices: exact trade searches + shared/own prices for every item poe.ninja can't price
+  const needIdx = C.items.map((it, i) => it.rarity !== "unique" && !it.est && !(it.comps || []).length ? i : -1).filter(i => i >= 0);
+  const withLive = async league => { const L = await T.live.load(key, needIdx.map(i => C.items[i]), league), its = C.items.map(it => ({ ...it }));
+    if (L) needIdx.forEach((i, j) => its[i]._live = L[j]); return { its, ok: !!L }; };
+  const { its: ITEMS, ok: apiOK } = await withLive(T.snap.league);
+  const ITEMS_B = other ? (await withLive(other.league)).its : null;
+  const priced = ITEMS.map(it => ({ it, ...T.appraise(it) }));
   const total = priced.reduce((a, p) => a + (p.div || 0), 0);
-  const B = other && T.withSnap(other, T2 => { const r = C.items.map(it => T2.appraise(it)), t = r.reduce((a, p) => a + (p.div || 0), 0);
+  const B = other && T.withSnap(other, T2 => { const r = ITEMS_B.map(it => T2.appraise(it)), t = r.reduce((a, p) => a + (p.div || 0), 0);
     return { r, total: t, fmt: v => T2.price(v), lab: tag(other.league) }; });
 
   const mode = cmp ? "both" : T.hc ? "hc" : "sc";
@@ -186,7 +238,7 @@ Cost.boot("character.html", async T => {
 
   const slot = (p, i) => `<a class="ap-slot r-${p.it.rarity}${p.div >= 1 ? " big" : ""}" href="item.html?c=${key}&s=${p.it.slot}" style="grid-area:${p.it.slot}">
       <span><span class="sl">${LABEL[p.it.slot]}</span><div class="nm">${T.esc(p.it.name)}</div><div class="bs">${T.esc(p.it.base)}</div></span>
-      <span><span class="pv">${p.div == null ? `<span class="muted small">unpriced</span>` : T.price(p.div)}<span class="src ${p.src}">${p.it.paid ? '<span class="paid">paid ✓</span> ' : ""}${p.src === "ninja" ? "ninja " + T.confHtml(p.conf) : p.src === "est" ? "est " + T.confHtml(p.conf) : `<span class="tr" data-u="${T.esc(T.tradeUrl(p.it))}">check trade ↗</span>`}</span></span>
+      <span><span class="pv">${p.div == null ? `<span class="muted small">${RUN.state[i] === "searching" ? '<span class="spin">⧗</span> searching…' : RUN.state[i] === "queued" ? "queued" : RUN.state[i] === "none" ? "no listings" : "unpriced"}</span>` : T.price(p.div)}<span class="src ${p.src}">${p.it.paid ? '<span class="paid">paid ✓</span> ' : ""}${srcLabel(p, i)}</span></span>
       ${B ? `<span class="pv2"><span class="badge ${B.lab.toLowerCase()}">${B.lab}</span> ${B.fmt(B.r[i].div)}</span>` : ""}</span></a>`;
   const main = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "amulet", "ring1", "ring2", "belt"];
   document.querySelector("#doll").innerHTML = main.map(s => { const i = priced.findIndex(x => x.it.slot === s);
@@ -201,7 +253,7 @@ Cost.boot("character.html", async T => {
   const [lo, hi] = range(priced);
   const band = (a, b) => priced.filter(p => p.conf.score >= a && p.conf.score < b).reduce((s, p) => s + (p.div || 0), 0);
   const H = band(50, 101), F = band(25, 50), Lw = band(0, 25), flagged = priced.filter(p => p.conf.flag === "outlier");
-  const unpriced = priced.filter(p => p.div == null), unpricedWhy = "rare and magic items are priced from live trade listings, which aren't connected yet. Use \u201ccheck trade\u201d on each one to look it up.";
+  const unpriced = priced.filter((p, i) => p.div == null && RUN.state[i] !== "none");
   const cmpHtml = B ? (() => { const [l2, h2] = range(B.r), d = total ? (B.total - total) / total * 100 : 0;
     return `<div class="ap-cmp"><div class="lab"><span class="badge ${B.lab.toLowerCase()}">${B.lab}</span> At ${T.esc(other.league)} prices</div>
       <div class="big2">${B.fmt(B.total)}</div><div class="ap-range">Likely between ${B.fmt(l2)} and ${B.fmt(h2)} ·
@@ -213,14 +265,28 @@ Cost.boot("character.html", async T => {
     <div class="ap-mix" title="share of the total by confidence"><span style="flex:${H};background:var(--verd)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
     <div class="small muted"><span style="color:var(--verd)">■</span> good or high ${T.fmtN(total ? H / total * 100 : 0)}% &nbsp; <span style="color:var(--div)">■</span> fair ${T.fmtN(total ? F / total * 100 : 0)}% &nbsp; <span style="color:var(--neg)">■</span> low ${T.fmtN(total ? Lw / total * 100 : 0)}%</div>
     ${flagged.length ? `<p class="ap-warn">${T.skull()} ${flagged.map(p => T.esc(p.it.name)).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}
-    ${unpriced.length ? `<p class="ap-note">${unpriced.length} item${unpriced.length > 1 ? "s" : ""} not priced yet (${unpriced.map(p => p.it.rarity).filter((v, i, a) => a.indexOf(v) === i).join(" and ")}): ${T.esc(unpricedWhy)} The total covers only the priced items.</p>` : ""}
+    ${unpriced.length ? `<div class="ap-cta">
+        <p class="ap-note">${unpriced.length} item${unpriced.length > 1 ? "s" : ""} not priced yet. The total covers only the priced items.</p>
+        ${!apiOK ? `<p class="ap-warn">The pricing service is unreachable right now. Use “check trade” on each item.</p>`
+          : RUN.active ? `<button class="btn" disabled><span class="spin">⧗</span> Pricing ${Object.values(RUN.state).filter(v => v === "done" || v === "none").length} of ${Object.keys(RUN.state).length}…</button>`
+          : `<button class="btn primary" id="autoprice">${T.skull()} Price ${unpriced.length} item${unpriced.length > 1 ? "s" : ""} automatically</button>`}
+        ${RUN.msg ? `<p class="ap-warn">${T.esc(RUN.msg)}</p>` : ""}
+      </div>` : ""}
     ${cmpHtml}`;
+  const ap = document.querySelector("#autoprice");
+  if (ap) ap.onclick = () => {
+    const jobs = priced.map((p, i) => ({ p, i })).filter(x => x.p.div == null && x.p.it._live && RUN.state[x.i] !== "none").map(x => ({ index: x.i, ...x.p.it._live }));
+    if (T.live.helper.version) startPricing(T, T.snap.league, jobs);
+    else document.querySelector("#setup").showModal();
+  };
 
   const order = priced.map((p, i) => i).sort((a, b) => (priced[b].div || 0) - (priced[a].div || 0)), max = priced[order[0]].div || 1;
   document.querySelector("#rowhead").innerHTML = `<th>Item</th><th>Source</th><th class="r">${tag(T.snap.league)}</th>${B ? `<th class="r">${B.lab}</th>` : ""}`;
   document.querySelector("#rows").innerHTML = order.map(i => { const p = priced[i];
     return `<tr><td><a href="item.html?c=${key}&s=${p.it.slot}">${T.esc(p.it.name)}</a><span class="bar" style="width:${Math.max(1, (p.div || 0) / max * 100)}%"></span></td>
-    <td class="small">${p.src === "ninja" ? "poe.ninja " + T.confHtml(p.conf) : p.src === "est" ? "trade comps " + T.confHtml(p.conf) : `<a href="${T.esc(T.tradeUrl(p.it))}" target="_blank" rel="noopener">check trade ↗</a>`}</td><td class="r">${p.div == null ? '<span class="muted">—</span>' : T.price(p.div)}</td>${B ? `<td class="r">${B.fmt(B.r[i].div)} ${T.confHtml(B.r[i].conf)}</td>` : ""}</tr>`; }).join("");
+    <td class="small">${p.src === "ninja" ? "poe.ninja " + T.confHtml(p.conf) : p.src === "est" ? "trade comps " + T.confHtml(p.conf)
+      : p.src === "live" ? `<a href="${T.esc(p.it._live.url)}" target="_blank" rel="noopener">${p.it._live.price.source === "you" ? "your search" : "shared searches"}</a> ${T.confHtml(p.conf)}`
+      : `<a href="${T.esc(p.it._live?.url || T.tradeUrl(p.it))}" target="_blank" rel="noopener">check trade ↗</a>`}</td><td class="r">${p.div == null ? '<span class="muted">—</span>' : T.price(p.div)}</td>${B ? `<td class="r">${B.fmt(B.r[i].div)} ${T.confHtml(B.r[i].conf)}</td>` : ""}</tr>`; }).join("");
 
   const paid = priced.filter(p => p.it.paid);
   document.querySelector("#paid").innerHTML = paid.length ? paid.map(p => { const pd = paidDiv(T, p.it.paid), d = (p.div || 0) - pd;
