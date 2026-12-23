@@ -1,0 +1,45 @@
+# Hourly price snapshot + Pages deploy.
+# poe.ninja recomputes PoE2 prices about once an hour and caches responses for 5-10 min,
+# so polling faster buys nothing. :17 avoids the top-of-hour rush on GitHub's scheduler.
+name: snapshot
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4   # keeps last snapshot + ETags -> unchanged feeds cost a 304, not a download
+        with:
+          path: data
+          key: etags-${{ github.run_id }}
+          restore-keys: etags-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/snapshot.py
+        env:
+          TITHE_UA: "poe2-tithe/0.1 (+https://github.com/r3lik)"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

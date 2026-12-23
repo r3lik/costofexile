@@ -1,0 +1,119 @@
+/* Tithe — shared runtime: league + unit state, snapshot loading, price formatting, chrome. */
+(() => {
+  const LS = { league: "tithe.league", unit: "tithe.unit" };
+  const SIGIL = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
+    <circle cx="20" cy="20" r="18.5"/><circle cx="20" cy="20" r="14" stroke-dasharray="1 2.2"/>
+    <path d="M20 4.5 29.1 32.5 5.3 15.2h29.4L10.9 32.5Z" stroke-linejoin="round"/><circle cx="20" cy="20" r="2.2" fill="currentColor"/></svg>`;
+  const T = (window.Tithe = {
+    snap: null, index: null,
+    unit: localStorage.getItem(LS.unit) || "auto",
+    leagueIdx: +(localStorage.getItem(LS.league) || 0),
+    listeners: [],
+    onChange(fn) { this.listeners.push(fn); },
+    emit() { this.listeners.forEach((f) => f(this)); },
+    get hc() { return !!this.index?.leagues[this.leagueIdx]?.hardcore; },
+
+    async load() {
+      this.index = await (await fetch("data/index.json", { cache: "no-cache" })).json();
+      if (this.leagueIdx >= this.index.leagues.length) this.leagueIdx = 0;
+      this.snap = await (await fetch(this.index.leagues[this.leagueIdx].file, { cache: "no-cache" })).json();
+      document.body.classList.toggle("hc", this.hc);
+      this.byName = new Map();
+      for (const u of this.snap.uniques) {
+        const k = u.name.toLowerCase();
+        // keep the best-supported line per name (most listings), variants live in the full list
+        if (!this.byName.has(k) || (u.listingCount || 0) > (this.byName.get(k).listingCount || 0)) this.byName.set(k, u);
+      }
+      return this;
+    },
+    unique(name, base) {
+      if (base) {
+        const hit = this.snap.uniques.filter((u) => u.name === name && u.baseType === base)
+          .sort((a, b) => (b.listingCount || 0) - (a.listingCount || 0))[0];
+        if (hit) return hit;
+      }
+      return this.byName.get(String(name).toLowerCase()) || null;
+    },
+    /* rates: X per 1 divine */
+    toUnits(div) {
+      const r = this.snap.rates;
+      return { div, chaos: div * r.chaos, ex: div * r.exalted };
+    },
+    /* Auto: under one chaos -> ex; under one divine -> chaos; else divine. */
+    pickUnit(div) {
+      if (this.unit !== "auto") return this.unit;
+      const u = this.toUnits(div);
+      return u.chaos < 1 ? "ex" : div < 1 ? "chaos" : "div";
+    },
+    fmtN(n) {
+      if (n == null || !isFinite(n)) return "—";
+      const a = Math.abs(n);
+      if (a >= 1000) return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+      if (a >= 100) return n.toFixed(0);
+      if (a >= 10) return n.toFixed(1).replace(/\.0$/, "");
+      if (a >= 1) return n.toFixed(2).replace(/0$/, "").replace(/\.0$/, "");
+      return n.toFixed(2);
+    },
+    price(div, forceUnit) {
+      if (div == null) return `<span class="muted">unpriced</span>`;
+      const unit = forceUnit || this.pickUnit(div);
+      const v = this.toUnits(div)[unit];
+      const label = { ex: "ex", chaos: "c", div: "div" }[unit];
+      const all = this.toUnits(div);
+      const tip = `${this.fmtN(all.div)} div · ${this.fmtN(all.chaos)} chaos · ${this.fmtN(all.ex)} ex`;
+      return `<span class="price" title="${tip}"><span class="num">${this.fmtN(v)}</span><span class="cur ${unit}">${label}</span></span>`;
+    },
+    ago(iso) {
+      const m = Math.round((Date.now() - new Date(iso)) / 60000);
+      return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+    },
+    conf(listings) {
+      const n = listings || 0, on = n >= 50 ? 4 : n >= 15 ? 3 : n >= 5 ? 2 : n >= 1 ? 1 : 0;
+      return `<span class="conf" title="${n} listings">${[0, 1, 2, 3].map((i) => `<i class="${i < on ? "on" : ""}"></i>`).join("")}</span>`;
+    },
+    esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); },
+
+    chrome(active) {
+      const pages = [["index.html", "Summon"], ["character.html", "Appraisal"], ["market.html", "Market"], ["ledger.html", "Ledger"]];
+      const bar = document.createElement("header");
+      bar.className = "bar";
+      bar.innerHTML = `<div class="wrap">
+        <a class="brand" href="index.html">${SIGIL}<span>TITHE</span></a>
+        <nav class="nav">${pages.map(([h, t]) => `<a href="${h}" ${h === active ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+        <div class="ctl"><label>League</label><div class="seg" id="seg-league"></div></div>
+        <div class="ctl"><label>Tithe in</label><div class="seg" id="seg-unit">
+          ${["auto", "ex", "chaos", "div"].map((u) => `<button data-u="${u}" aria-pressed="${u === this.unit}">${u}</button>`).join("")}</div></div>
+      </div>`;
+      document.body.prepend(bar);
+      const foot = document.createElement("footer");
+      foot.className = "foot";
+      foot.innerHTML = `<div class="wrap"><span>Prices: <a href="https://poe.ninja/poe2/economy">poe.ninja</a> economy data, snapshotted hourly. <span id="stamp" class="stamp"></span></span>
+        <span>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</span></div>`;
+      document.body.append(foot);
+      bar.querySelector("#seg-unit").addEventListener("click", (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        this.unit = b.dataset.u; localStorage.setItem(LS.unit, this.unit);
+        bar.querySelectorAll("#seg-unit button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+        this.emit();
+      });
+    },
+    paintLeague() {
+      const seg = document.querySelector("#seg-league");
+      seg.innerHTML = this.index.leagues.map((l, i) =>
+        `<button data-i="${i}" aria-pressed="${i === this.leagueIdx}" title="${this.esc(l.id)}">${l.hardcore ? "HC" : "SC"}</button>`).join("");
+      seg.onclick = async (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        this.leagueIdx = +b.dataset.i; localStorage.setItem(LS.league, this.leagueIdx);
+        await this.load(); this.paintLeague(); this.emit();
+      };
+      const r = this.snap.rates;
+      document.querySelector("#stamp").textContent =
+        `${this.snap.league} · updated ${this.ago(this.snap.fetched)} · 1 div = ${this.fmtN(r.exalted)} ex = ${this.fmtN(r.chaos)} c`;
+    },
+    async boot(active, render) {
+      this.chrome(active);
+      await this.load(); this.paintLeague();
+      this.onChange(render); render(this);
+    },
+  });
+})();

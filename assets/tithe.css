@@ -1,0 +1,71 @@
+/* Tithe — shared tokens + components. Occult ledger: soot, parchment ink, tarnished gold, blood for Hardcore. */
+:root{
+  --void:#0c0a0a; --soot:#141110; --ash:#1c1816; --rule:#352c24; --rule-hi:#4c3f32;
+  --ink:#e9dfc9; --ink-2:#b9ab92; --ink-3:#83765f;
+  --gold:#c8a35b; --gold-dim:#8a7140; --blood:#b2383b; --blood-dim:#5e1d20; --verd:#7fa38f;
+  --ex:#d9cfb4; --chaos:#c98b4a; --div:#e7c46d;
+  --f-display:"IM Fell English SC",Georgia,serif; --f-body:"EB Garamond",Georgia,serif; --f-num:"IBM Plex Mono",ui-monospace,monospace;
+  --r:2px; --pad:clamp(16px,3vw,32px);
+}
+body.hc{ --gold:#c9605c; --gold-dim:#7a3533; }
+*{box-sizing:border-box}
+html{background:var(--void);color:var(--ink);font:18px/1.5 var(--f-body);-webkit-font-smoothing:antialiased}
+body{margin:0;min-height:100svh;background:
+  radial-gradient(1200px 600px at 70% -10%,rgba(200,163,91,.07),transparent 60%),
+  radial-gradient(900px 500px at -10% 110%,rgba(178,56,59,.06),transparent 60%),var(--void)}
+a{color:var(--gold);text-decoration:none} a:hover{text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:1px solid var(--gold);outline-offset:3px}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;letter-spacing:.04em;margin:0;text-wrap:balance}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.muted{color:var(--ink-3)} .small{font-size:.8rem}
+.wrap{max-width:1240px;margin:0 auto;padding:0 var(--pad)}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:5;background:rgba(12,10,10,.92);border-bottom:1px solid var(--rule)}
+.bar .wrap{display:flex;align-items:center;gap:22px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-family:var(--f-display);font-size:1.25rem;letter-spacing:.12em}
+.brand:hover{text-decoration:none}
+.brand svg{width:30px;height:30px;color:var(--gold)}
+.nav{display:flex;gap:4px;margin-right:auto}
+.nav a{color:var(--ink-2);padding:8px 12px;font-family:var(--f-display);letter-spacing:.08em;font-size:.95rem;border-bottom:1px solid transparent}
+.nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--gold)}
+.nav a:hover{color:var(--ink);text-decoration:none}
+.seg{display:inline-flex;border:1px solid var(--rule-hi);border-radius:var(--r)}
+.seg button{all:unset;cursor:pointer;padding:6px 11px;font:500 .72rem/1 var(--f-num);letter-spacing:.06em;color:var(--ink-3);text-transform:uppercase;min-height:20px;display:flex;align-items:center}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed=true]{color:var(--void);background:var(--gold)}
+.seg button:hover:not([aria-pressed=true]){color:var(--ink)}
+.ctl{display:flex;gap:10px;align-items:center}
+.ctl label{font:.65rem var(--f-num);color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em}
+@media (max-width:860px){.bar .wrap{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:10px;gap:10px}.nav{order:3;width:100%;overflow-x:auto}.nav a{padding:10px}}
+
+/* currency tags */
+.cur{font:600 .62rem/1 var(--f-num);letter-spacing:.08em;text-transform:uppercase;padding:2px 4px;border:1px solid currentColor;border-radius:1px;vertical-align:.15em;margin-left:5px}
+.cur.ex{color:var(--ex)} .cur.chaos{color:var(--chaos)} .cur.div{color:var(--div)}
+.price{white-space:nowrap}
+
+/* rules + sections */
+.rule{display:flex;align-items:center;gap:14px;color:var(--ink-3);font:.7rem var(--f-num);letter-spacing:.18em;text-transform:uppercase;margin:0 0 14px}
+.rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--rule-hi),transparent)}
+.rule b{color:var(--gold);font-weight:400}
+.panel{background:var(--soot);border:1px solid var(--rule);border-radius:var(--r)}
+.badge{font:.66rem/1 var(--f-num);letter-spacing:.1em;text-transform:uppercase;padding:4px 7px;border:1px solid var(--rule-hi);color:var(--ink-2);border-radius:1px;white-space:nowrap}
+.badge.hc{color:#e48a86;border-color:var(--blood-dim)} .badge.sc{color:var(--gold);border-color:var(--gold-dim)}
+.badge.mock{color:var(--ink-3);border-style:dashed}
+.conf{display:inline-flex;gap:2px;vertical-align:middle} .conf i{width:5px;height:11px;background:var(--rule-hi)} .conf i.on{background:var(--verd)}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;min-height:22px;border:1px solid var(--gold-dim);color:var(--ink);font-family:var(--f-display);letter-spacing:.1em;border-radius:var(--r)}
+.btn:hover{border-color:var(--gold);background:rgba(200,163,91,.06)}
+.btn.primary{background:var(--gold);color:var(--void);border-color:var(--gold)} .btn.primary:hover{background:#d8b56c}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--void);border:1px solid var(--rule-hi);border-radius:var(--r);padding:10px 12px;width:100%}
+textarea{font:.8rem/1.45 var(--f-num);resize:vertical}
+input::placeholder,textarea::placeholder{color:var(--ink-3)}
+table{border-collapse:collapse;width:100%}
+th{font:.66rem var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);text-align:left;font-weight:400;padding:8px 10px;border-bottom:1px solid var(--rule-hi)}
+td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:baseline}
+td.r,th.r{text-align:right}
+tbody tr:hover td{background:rgba(233,223,201,.025)}
+
+footer.foot{border-top:1px solid var(--rule);margin-top:64px;padding:22px 0 36px;color:var(--ink-3);font-size:.8rem}
+footer.foot .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
+.stamp{font:.7rem var(--f-num);color:var(--ink-3)}
+@media (prefers-reduced-motion:no-preference){.fade{animation:fade .5s ease both}@keyframes fade{from{opacity:0;transform:translateY(4px)}}}
