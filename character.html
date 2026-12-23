@@ -20,6 +20,7 @@
 .ap-rip b{color:#f2b8bb}
 .ap-rf input[type=date]{width:auto;color-scheme:dark}.ap-rf .lnk{white-space:nowrap}
 .ap-hint{flex-basis:100%}
+.ap-empty{padding:80px 0;max-width:560px}.ap-empty h1{font-size:2.2rem;margin-bottom:8px}.ap-empty .btn{margin-top:14px}
 .ap-cta{margin-top:16px;padding-top:14px;border-top:1px dashed var(--rule-hi)}.ap-cta .btn{margin-top:10px}
 .ap-cta .btn .skull{width:16px;height:16px}
 .spin{display:inline-block;animation:spin 1.4s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
@@ -106,11 +107,11 @@
 <script src="assets/cost.js"></script>
 <script src="assets/score.js"></script>
 <script src="assets/pricing.js"></script>
-<script src="assets/samples.js"></script>
 <script src="assets/pob.js"></script>
 <script>
-const key = new URLSearchParams(location.search).get("c") || "vigil";
-const C = key.startsWith("pob-") ? (CostPoB.load(key) || COST_SAMPLES.vigil) : (COST_SAMPLES[key] || COST_SAMPLES.vigil);
+const SAVED = CostPoB.list();
+const key = new URLSearchParams(location.search).get("c") || SAVED[0]?.id || null;
+const C = key ? CostPoB.load(key) : null;
 const LABEL = new Proxy({ weapon: "Weapon", offhand: "Off-hand", helmet: "Helmet", body: "Body", gloves: "Gloves", boots: "Boots", amulet: "Amulet", ring1: "Ring", ring2: "Ring", ring3: "Ring", belt: "Belt" },
   { get: (o, k) => o[k] || String(k).replace(/\d+$/, "").replace(/^./, c => c.toUpperCase()) });
 // Time played: no API returns it (not in GGG's Character object, not in PoB). The player types /played
@@ -143,6 +144,17 @@ function startPricing(T, league, jobs) {
   });
 }
 Cost.boot("character.html", async T => {
+  if (!C) {   // nothing imported in this browser yet (or an old link)
+    document.querySelector("main").innerHTML = `<section class="ap-empty">
+      <h1>No character yet</h1>
+      <p class="muted">${key ? "That character isn't saved in this browser." : "Import a character and its gear shows up here, priced at today's market."}
+        Characters are saved in this browser only.</p>
+      <a class="btn primary" href="index.html">Import a character</a></section>`;
+    return;
+  }
+  // purchases logged on the Purchases page or an item page, matched to this character's items by name (+ base)
+  const LEDGER = JSON.parse(localStorage.getItem("cost.ledger") || "[]").filter(e => !e.sample);
+  C.items.forEach(it => { it.paid = LEDGER.filter(e => e.name === it.name && (!e.base || !it.base || e.base === it.base)).pop() || null; });
   // Where the character lives vs which league's prices we use. A Hardcore death moves a character
   // to the parent softcore league ("HC X" -> "X"), so its gear can be priced in either economy.
   const home = C.league || T.index.leagues.find(l => !l.hardcore).id, homeHC = home.startsWith("HC ");
@@ -165,19 +177,19 @@ Cost.boot("character.html", async T => {
 
   const mode = cmp ? "both" : T.hc ? "hc" : "sc";
   document.querySelector("#head").innerHTML = `<div><h1>${T.esc(C.name)}</h1>
-    <div class="meta">Lv ${C.level} · ${T.esc(C.cls)}${C.asc !== "—" ? " · " + T.esc(C.asc) : ""} · ${T.esc(C.stage)}
+    <div class="meta">${[C.level ? "Lv " + C.level : "", T.esc(C.cls || ""), C.asc && C.asc !== "—" ? T.esc(C.asc) : "", T.esc(C.stage || "")].filter(Boolean).join(" · ")}
       <span class="badge ${homeHC ? "hc" : "sc"}" title="the league this character is in now">${T.esc(home)}</span>
-      ${died ? `<span class="badge hc">${T.skull()}Died in Hardcore</span>` : ""}${C.imported ? '<span class="badge">from Path of Building</span>' : '<span class="badge mock">sample character</span>'}</div>
+      ${died ? `<span class="badge hc">${T.skull()}Died in Hardcore</span>` : ""}<span class="badge">${C.source === "paste" ? "pasted from the game" : "from Path of Building"}</span></div>
     <div class="ap-played" id="played"></div>
     ${died ? '<div class="ap-played ap-rip" id="rip"></div>' : ""}</div>
     <div class="ap-ctl">
-      ${hcTwin && !C.diedInHC ? `<label class="ap-chk"><input type="checkbox" id="died" ${died ? "checked" : ""}> Died in Hardcore</label>` : ""}
+      ${hcTwin && !C.diedInHC && C.source !== "paste" ? `<label class="ap-chk"><input type="checkbox" id="died" ${died ? "checked" : ""}> Died in Hardcore</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
         <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
-      <div class="pick">${C.imported ? `<a class="btn" href="index.html">Import another</a>` : ""}${Object.keys(COST_SAMPLES).map(k => `<a class="btn" href="?c=${k}" ${k === key ? 'style="border-color:var(--acc)"' : ""}>${T.esc(COST_SAMPLES[k].name.replace(/([a-z])([A-Z])/g, "$1 $2"))}</a>`).join("")}</div>
+      <div class="pick"><a class="btn" href="index.html">Import another</a>${SAVED.filter(c => c.id !== key).slice(0, 4).map(c => `<a class="btn" href="?c=${c.id}">${T.esc(c.name)}</a>`).join("")}</div>
     </div>
     ${T.snap.league !== home && !cmp ? `<p class="ap-why">Priced at <b>${T.esc(T.snap.league)}</b> prices${died ? ", the league this character died in" : ""}. It now lives in ${T.esc(home)}.</p>` : ""}`;
-  const playedKey = "cost.played." + key, playedMin = +(localStorage.getItem(playedKey) || C.playedMin || 0);
+  const playedKey = "cost.played." + key, playedMin = +(localStorage.getItem(playedKey) || 0);
   const pEl = document.querySelector("#played");
   const paintPlayed = (edit) => {
     if (edit || !playedMin) {
@@ -188,15 +200,14 @@ Cost.boot("character.html", async T => {
       return;
     }
     const perH = total / (playedMin / 60);
-    pEl.innerHTML = `<span class="hg">⧗</span> <b class="num">${fmtPlayed(playedMin)}</b> played · <b>${T.price(perH)}</b> of gear per hour played
-      ${!localStorage.getItem(playedKey) && C.playedMin ? '<span class="badge mock">sample</span>' : ""} <button class="lnk" id="pedit">edit</button>`;
+    pEl.innerHTML = `<span class="hg">⧗</span> <b class="num">${fmtPlayed(playedMin)}</b> played · <b>${T.price(perH)}</b> of gear per hour played <button class="lnk" id="pedit">edit</button>`;
     pEl.querySelector("#pedit").onclick = () => paintPlayed(true);
   };
-  paintPlayed();
+  if (C.source !== "paste") paintPlayed();   // time played belongs to a character, not loose items
 
   // RIP: no API has the death date or killer. Date: typed, or found in the game's Client.txt log
   // ("<name> has been slain." lines carry a timestamp; read locally, never uploaded). Killer: typed.
-  const ripKey = "cost.rip." + key, rip = JSON.parse(localStorage.getItem(ripKey) || "null") || C.rip || null, rEl = document.querySelector("#rip");
+  const ripKey = "cost.rip." + key, rip = JSON.parse(localStorage.getItem(ripKey) || "null"), rEl = document.querySelector("#rip");
   const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const paintRip = (edit) => {
     if (!rEl) return;
@@ -222,8 +233,7 @@ Cost.boot("character.html", async T => {
       return;
     }
     rEl.innerHTML = `${T.skull("rs")} <b>RIP'd ${fmtDate(rip.date)}</b>${rip.cause ? ` to <b>${T.esc(rip.cause)}</b>` : ""}
-      ${rip.src === "Client.txt" ? '<span class="muted small">(date from Client.txt)</span>' : ""}
-      ${!localStorage.getItem(ripKey) && C.rip ? '<span class="badge mock">sample</span>' : ""} <button class="lnk" id="ripedit">edit</button>`;
+      ${rip.src === "Client.txt" ? '<span class="muted small">(date from Client.txt)</span>' : ""} <button class="lnk" id="ripedit">edit</button>`;
     rEl.querySelector("#ripedit").onclick = () => paintRip(true);
   };
   paintRip();
@@ -290,9 +300,9 @@ Cost.boot("character.html", async T => {
 
   const paid = priced.filter(p => p.it.paid);
   document.querySelector("#paid").innerHTML = paid.length ? paid.map(p => { const pd = paidDiv(T, p.it.paid), d = (p.div || 0) - pd;
-    return `<tr><td>${T.esc(p.it.name)} <span class="badge mock">mock</span></td><td class="r">${T.price(pd)}</td><td class="r">${T.price(p.div)}</td>
+    return `<tr><td>${T.esc(p.it.name)} </td><td class="r">${T.price(pd)}</td><td class="r">${T.price(p.div)}</td>
       <td class="r ap-delta ${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : "−"}${T.price(Math.abs(d))}</td></tr>`; }).join("")
-    : `<tr><td colspan="4" class="muted">No purchases added for this character. <a href="ledger.html">Add one</a>.</td></tr>`;
+    : `<tr><td colspan="4" class="muted">No purchases logged for these items yet. Log what you paid from an item's page or on <a href="ledger.html">Purchases</a>.</td></tr>`;
 
   const cur = Object.fromEntries(T.snap.currency.map(c => [c.id, c]));
   const marks = priced.flatMap(p => (p.it.markers || []).map(m => ({ p, m: COST_MARKERS[m] })));

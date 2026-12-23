@@ -54,7 +54,7 @@
   <header class="hero">
     <div>
       <h1 class="sm-title"><span class="l1">What is your</span><span class="rest"><span class="ex">exile</span> worth?</span></h1>
-      <p class="sm-tag">To you, a lot. Get the actual market value.</p>
+      <p class="sm-tag">To you, a lot. Track the actual market value of your character.</p>
       <p class="sm-lede">Import a character to see what each item it wears is worth at today's prices, in Exalted, Chaos or Divine Orbs. Add what you paid for an item and it's shown next to the market price.</p>
       <div class="orn" aria-hidden="true"><span id="orn"></span></div>
     </div>
@@ -78,8 +78,13 @@
         </form>
       </div>
       <div class="sm-pane" data-p="item" hidden>
-        <textarea rows="8" placeholder="In game: hover an item, press Ctrl+C, paste here. One item or many."></textarea>
-        <div class="sm-row"><a class="btn primary" href="item.html?u=The%20Vertex&b=Tribal%20Mask">Price item</a></div>
+        <form id="itemform">
+        <textarea name="text" rows="8" placeholder="In game: hover an item, press Ctrl+C, paste here. Paste several one after another to price them together." required></textarea>
+        <div class="sm-row"><button class="btn primary">Show prices</button>
+          <label class="sm-lg">Prices from <select name="league" id="itemlg"></select></label>
+          <span class="sm-hint">Read in your browser.</span></div>
+        <p class="sm-err" id="itemerr" role="alert" hidden></p>
+        </form>
       </div>
       <div class="sm-pane" data-p="acct" hidden>
         <p class="muted" style="margin:0 0 14px">Sign in with your Path of Exile account and pick a character: no copy-pasting. This needs an approved GGG developer app, and GGG isn't taking new applications right now. The button stays off until we're approved.</p>
@@ -90,7 +95,7 @@
     <aside>
       <div class="rule"><b>Exchange rates</b> now</div>
       <div class="panel sm-omens" id="omens"><span class="muted">Loading…</span></div>
-      <div class="rule" style="margin-top:34px"><b>Sample characters</b></div>
+      <div class="rule" style="margin-top:34px"><b>Your characters</b> saved in this browser</div>
       <div class="sm-ex" id="samples"></div>
     </aside>
   </div>
@@ -104,7 +109,6 @@
 </main>
 <script src="assets/cost.js"></script>
 <script src="assets/score.js"></script>
-<script src="assets/samples.js"></script>
 <script src="assets/pob.js"></script>
 <script>
 (() => { // ritual circle: rings, rune band, heptagram {7/3}, inner seal
@@ -131,6 +135,16 @@ document.querySelector(".sm-tabs").addEventListener("click", e => {
 Cost.boot("index.html", async T => {
   const lg = document.querySelector("#implg");
   lg.innerHTML = T.index.leagues.map((l, i) => `<option value="${T.esc(l.id)}" ${i === T.leagueIdx ? "selected" : ""}>${T.esc(l.id)}</option>`).join("");
+  document.querySelector("#itemlg").innerHTML = lg.innerHTML;
+  document.querySelector("#itemform").onsubmit = e => {
+    e.preventDefault();
+    const err = document.querySelector("#itemerr"), f = e.target; err.hidden = true;
+    try {
+      const char = CostPoB.parseItemText(f.text.value);
+      char.league = f.league.value;
+      location.href = "character.html?c=" + CostPoB.save(char, f.text.value);
+    } catch (x) { err.textContent = x.message; err.hidden = false; }
+  };
   document.querySelector("#pobform").onsubmit = async e => {
     e.preventDefault();
     const err = document.querySelector("#poberr"), f = e.target; err.hidden = true;
@@ -147,10 +161,11 @@ Cost.boot("index.html", async T => {
       <span class="k">1 Divine</span><span class="num">${T.fmtN(s.rates.exalted)}<span class="cur ex">ex</span></span><span class="num">${T.fmtN(s.rates.chaos)}<span class="cur chaos">c</span></span>
       <span class="k">1 Chaos</span><span class="num">${T.fmtN(s.rates.exalted / s.rates.chaos)}<span class="cur ex">ex</span></span><span class="stamp">${T.ago(s.fetched)}</span>
     </div>`).join("");
-  document.querySelector("#samples").innerHTML = Object.entries(COST_SAMPLES).map(([k, c]) => {
-    const total = c.items.reduce((a, it) => a + (T.appraise(it).div || 0), 0);
-    return `<a href="character.html?c=${k}"><span>${T.esc(c.name)}<br><small>Lv ${c.level} ${T.esc(c.asc !== "—" ? c.asc : c.cls)} · ${T.esc(c.stage)}</small></span>${T.price(total)}</a>`;
-  }).join("") + `<p class="small muted" style="margin-top:10px">Samples: uniques use live prices, rare estimates are placeholders.</p>`;
+  const mine = CostPoB.list().slice(0, 6);
+  document.querySelector("#samples").innerHTML = mine.length ? mine.map(c => {
+    const meta = [c.level ? "Lv " + c.level : "", c.asc && c.asc !== "—" ? c.asc : c.cls, c.stage].filter(Boolean).join(" · ");
+    return `<a href="character.html?c=${c.id}"><span>${T.esc(c.name)}<br><small>${T.esc(meta)}</small></span><small class="muted">${c.items.length} items</small></a>`;
+  }).join("") : `<p class="small muted">Characters you import show up here. Nothing is uploaded.</p>`;
 });
 </script>
 </body></html>

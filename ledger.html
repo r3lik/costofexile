@@ -44,11 +44,7 @@
 <script src="assets/cost.js"></script>
 <script>
 const KEY = "cost.ledger";
-const load = () => JSON.parse(localStorage.getItem(KEY) || "null") ?? [
-  { name: "The Vertex", base: "Tribal Mask", league: "Conquerors of Wraeclast", amount: 6, cur: "divine", date: "2026-12-15", rateEx: 340, rateC: 27, sample: true },
-  { name: "Seven-League Step", base: "Featherweight Boots", league: "Conquerors of Wraeclast", amount: 260, cur: "exalted", date: "2026-12-13", rateEx: 365, rateC: 28, sample: true },
-  { name: "Mageblood", base: "Utility Belt", league: "HC Conquerors of Wraeclast", amount: 310, cur: "divine", date: "2026-12-20", rateEx: 118, rateC: 19, sample: true },
-];
+const load = () => (JSON.parse(localStorage.getItem(KEY) || "[]") || []).filter(e => !e.sample);  // drops entries from the old demo
 const paidDiv = e => e.cur === "divine" ? e.amount : e.cur === "exalted" ? e.amount / e.rateEx : e.amount / e.rateC;
 Cost.boot("ledger.html", async T => {
   const snaps = Object.fromEntries(await Promise.all(T.index.leagues.map(async l => [l.id, await (await fetch(l.file)).json()])));
@@ -58,15 +54,15 @@ Cost.boot("ledger.html", async T => {
   const paint = () => {
     const E = load(); let p = 0, n = 0;
     document.querySelector("#rows").innerHTML = E.map((e, i) => { const pd = paidDiv(e), nd = now(e); p += pd; n += nd ?? pd; const d = nd == null ? null : nd - pd;
-      return `<tr><td>${T.esc(e.name)} ${e.sample ? '<span class="badge mock">sample</span>' : ""}</td><td><span class="badge ${e.league.startsWith("HC") ? "hc" : "sc"}">${e.league.startsWith("HC") ? "HC" : "SC"}</span></td>
+      return `<tr><td>${T.esc(e.name)}</td><td><span class="badge ${e.league.startsWith("HC") ? "hc" : "sc"}">${e.league.startsWith("HC") ? "HC" : "SC"}</span></td>
         <td class="num small">${T.esc(e.date || "")}</td><td class="r">${T.price(pd)}<div class="small muted num">${e.amount} ${e.cur} @ ${e.rateEx} ex/div</div></td>
         <td class="r">${T.price(nd)}</td><td class="r ${d == null ? "" : d >= 0 ? "up" : "down"}">${d == null ? "—" : (d >= 0 ? "+" : "−") + T.price(Math.abs(d))}</td>
-        <td><button class="lg-x" data-i="${i}" title="remove">✕</button></td></tr>`; }).join("") || `<tr><td colspan="7" class="muted">No purchases yet.</td></tr>`;
+        <td><button class="lg-x" data-i="${i}" title="remove">✕</button></td></tr>`; }).join("") || `<tr><td colspan="7" class="muted">No purchases yet. Log one above, or from any item's page.</td></tr>`;
     document.querySelector("#sum").innerHTML = `<div><div class="lab">Paid</div><div class="v">${T.price(p)}</div></div><div><div class="lab">Worth now</div><div class="v">${T.price(n)}</div></div>`;
   };
   f.onsubmit = e => { e.preventDefault(); const E = load(), r = T.snap.rates, u = T.unique(f.name.value);
     E.push({ name: f.name.value, base: u?.baseType, league: T.snap.league, amount: +f.amount.value, cur: f.cur.value, date: f.date.value, rateEx: r.exalted, rateC: r.chaos, marketDiv: u?.primaryValue });
-    localStorage.setItem(KEY, JSON.stringify(E.filter(x => !x.sample))); f.reset(); f.date.valueAsDate = new Date(); paint(); };
+    localStorage.setItem(KEY, JSON.stringify(E)); f.reset(); f.date.valueAsDate = new Date(); paint(); };
   document.querySelector("#rows").onclick = e => { const b = e.target.closest(".lg-x"); if (!b) return; const E = load(); E.splice(+b.dataset.i, 1); localStorage.setItem(KEY, JSON.stringify(E)); paint(); };
   paint();
 });

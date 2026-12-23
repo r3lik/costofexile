@@ -97,9 +97,55 @@
   // short stable id so each imported build keeps its own played/RIP notes
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 
+  /* In-game item text (hover an item, Ctrl+C). One or many items; each starts with "Item Class:".
+     Sections are separated by "--------". Mods = the sections after the "Item Level" one, minus implicits,
+     runes, enchants and status lines. "(fractured)"/"(desecrated)" suffixes become the "Fractured: " prefix
+     the stat matcher expects. */
+  const CLASS_SLOT = { "Body Armours": "body", Helmets: "helmet", Gloves: "gloves", Boots: "boots", Belts: "belt",
+    Amulets: "amulet", Rings: "ring", Quivers: "offhand", Shields: "offhand", Bucklers: "offhand", Foci: "offhand",
+    Jewels: "jewel", Charms: "charm", "Life Flasks": "flask", "Mana Flasks": "flask" };
+  function parseItemText(text) {
+    const blocks = String(text).replace(/\r/g, "").split(/^(?=Item Class:)/m).map(b => b.trim()).filter(b => b.startsWith("Item Class:"));
+    if (!blocks.length) throw new Error("That doesn't look like item text. In game, hover an item and press Ctrl+C, then paste here.");
+    const used = {}, items = [];
+    for (const b of blocks) {
+      const secs = b.split(/\n-{4,}\n?/).map(x => x.split("\n").map(l => l.trim()).filter(Boolean));
+      const head = secs[0], cls = (head[0].match(/^Item Class:\s*(.+)$/) || [])[1] || "";
+      const rarity = ((head.find(l => l.startsWith("Rarity:")) || "").split(":")[1] || "normal").trim().toLowerCase();
+      const names = head.filter(l => !/^(Item Class|Rarity):/.test(l));
+      const name = names[0] || cls, base = names[1] || names[0] || cls;
+      const lvl = secs.findIndex(x => x.some(l => /^Item Level:/.test(l)));
+      const mods = [];
+      for (const sec of secs.slice(lvl < 0 ? secs.length : lvl + 1)) for (let l of sec) {
+        if (/\((implicit|rune|enchant|crafted)\)$/.test(l) || /^(Corrupted|Unidentified|Mirrored|Sanctified|Note:|Unmodifiable)/.test(l) || /^".*"$/.test(l)) continue;
+        if (/:\s/.test(l) && !/^(Fractured|Desecrated):/.test(l)) continue; // property lines like "Quality: +20%"
+        const fr = / \(fractured\)$/.test(l), ds = / \(desecrated\)$/.test(l);
+        l = l.replace(/ \((fractured|desecrated)\)$/, "");
+        mods.push(fr ? "Fractured: " + l : ds ? "Desecrated: " + l : l);
+      }
+      let slot = CLASS_SLOT[cls] || (/Flask/.test(cls) ? "flask" : "weapon");
+      if (slot === "weapon" && used.weapon) slot = "offhand";
+      if (["ring", "jewel", "charm", "flask"].includes(slot)) slot += (used[slot] = (used[slot] || 0) + 1);
+      else used[slot] = 1;
+      const it = { slot, rarity: ["unique", "rare", "magic"].includes(rarity) ? rarity : "normal", name: rarity === "unique" || rarity === "rare" ? name : base, base, mods };
+      if (b.includes("\nCorrupted")) it.markers = ["corrupted"];
+      items.push(it);
+    }
+    return { name: items.length === 1 ? items[0].name : `${items.length} pasted items`, cls: "", asc: "—", level: null,
+      stage: "", items, imported: true, source: "paste" };
+  }
+
   window.CostPoB = {
-    parse, hash,
-    save(char, code) { const id = "pob-" + hash(code.trim()); localStorage.setItem("cost.char." + id, JSON.stringify(char)); return id; },
+    parse, hash, parseItemText,
+    save(char, code) { const id = "pob-" + hash(code.trim()); char.savedAt = Date.now(); localStorage.setItem("cost.char." + id, JSON.stringify(char)); return id; },
     load(id) { try { return JSON.parse(localStorage.getItem("cost.char." + id)); } catch { return null; } },
+    /* characters saved in this browser, newest first */
+    list() {
+      const out = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k.startsWith("cost.char.")) continue;
+        try { const c = JSON.parse(localStorage.getItem(k)); out.push({ id: k.slice(10), ...c }); } catch {} }
+      return out.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+    },
+    remove(id) { localStorage.removeItem("cost.char." + id); },
   };
 })();
