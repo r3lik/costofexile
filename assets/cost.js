@@ -115,17 +115,6 @@
         <span class="built"><a href="pricing.html">How pricing works</a> · ${skull()} Built by <a href="https://r3lik.com">r3lik</a></span></div>
         <div class="wrap footnote">CostofExile is a fan-made tool. This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.</div>`;
       document.body.append(foot);
-      // design picker: review aid while choosing an option, removed once one is picked
-      const TH = window.COST_THEMES || {}, cur = document.documentElement.dataset.theme;
-      const pk = document.createElement("div");
-      pk.className = "picker";
-      pk.innerHTML = `<span>Design</span>` + Object.entries(TH).map(([k, t]) =>
-        `<button title="${t.name}" aria-pressed="${k === cur}" data-t="${k}" style="background:radial-gradient(circle at 50% 50%,${t.swatch} 0 45%,${t.bg} 46%)"></button>`).join("") +
-        `<span><a href="options.html">compare</a></span>`;
-      pk.onclick = (e) => { const b = e.target.closest("button"); if (!b) return;
-        document.documentElement.dataset.theme = b.dataset.t; localStorage.setItem("cost.theme", b.dataset.t);
-        pk.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); };
-      document.body.append(pk);
       bar.querySelector("#seg-unit").addEventListener("click", (e) => {
         const b = e.target.closest("button"); if (!b) return;
         this.unit = b.dataset.u; localStorage.setItem(LS.unit, this.unit);

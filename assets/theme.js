@@ -1,19 +1,14 @@
-/* Cost — design option loader. Runs in <head> so the page paints in the chosen theme.
-   ?theme=<id> wins (used by options.html), then the saved choice, then obsidian. */
+/* CostofExile — runs in <head>: sets the theme (Obsidian), the tab icon and the web fonts before the page paints.
+   The other themes stay defined in cost.css but are no longer selectable. */
 (() => {
-  const THEMES = {
-    obsidian: { name: "Obsidian", swatch: "#d7dbe6", bg: "#09090b" },
-    bloodmoon: { name: "Blood Moon", swatch: "#d8343f", bg: "#0a0607" },
-    verdigris: { name: "Verdigris", swatch: "#5fd3b1", bg: "#060b0a" },
-    astral: { name: "Astral", swatch: "#9cb8ff", bg: "#05070f" },
-    amethyst: { name: "Amethyst", swatch: "#c39bf0", bg: "#09070d" },
-  };
-  const q = new URLSearchParams(location.search).get("theme");
-  const t = THEMES[q] ? q : THEMES[localStorage.getItem("cost.theme")] ? localStorage.getItem("cost.theme") : "obsidian";
-  if (THEMES[q] && window.top === window) localStorage.setItem("cost.theme", q);
-  document.documentElement.dataset.theme = t;
+  document.documentElement.dataset.theme = "obsidian";
+  try { localStorage.removeItem("cost.theme"); } catch (e) {}
+  // tab icon: a skull, drawn as an emoji inside an SVG (no image file needed)
+  const ico = document.createElement("link");
+  ico.rel = "icon";
+  ico.href = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">💀</text></svg>');
+  document.head.appendChild(ico);
   if (window.top !== window) document.documentElement.classList.add("in-frame");
-  window.COST_THEMES = THEMES;
   const fam = ["Cinzel:wght@400;600", "Cormorant+Garamond:wght@400;500;600", "Cormorant+SC:wght@500", "EB+Garamond:ital,wght@0,400;0,500;1,400",
     "UnifrakturCook:wght@700", "Grenze+Gotisch:wght@700", "Marcellus+SC", "Spectral:wght@400;500", "Jost:wght@400;500", "IBM+Plex+Mono:wght@400;500;600"];
   document.write(`<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

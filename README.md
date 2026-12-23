@@ -52,5 +52,5 @@ softcore and hardcore). Not affiliated with or endorsed by Grinding Gear Games.
 ## Layout
 
 `index.html` Import · `character.html` Character · `item.html` Item ·
-`market.html` Market · `ledger.html` Purchases · `options.html` design options (temporary) · `scripts/snapshot.py` + `.github/workflows/snapshot.yml`.
+`market.html` Market · `ledger.html` Purchases · `scripts/snapshot.py` + `.github/workflows/snapshot.yml`.
 Local preview: `python3 scripts/snapshot.py && python3 -m http.server`.
