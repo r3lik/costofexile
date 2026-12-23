@@ -88,7 +88,7 @@
       const foot = document.createElement("footer");
       foot.className = "foot";
       foot.innerHTML = `<div class="wrap"><span>Prices: <a href="https://poe.ninja/poe2/economy">poe.ninja</a> economy data, snapshotted hourly. <span id="stamp" class="stamp"></span></span>
-        <span>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</span></div>`;
+        <span>Built by <a href="https://r3lik.com">r3lik</a> · This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</span></div>`;
       document.body.append(foot);
       // design picker: review aid while choosing an option, removed once one is picked
       const TH = window.COST_THEMES || {}, cur = document.documentElement.dataset.theme;
