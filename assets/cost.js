@@ -82,7 +82,7 @@
         <nav class="nav">${pages.map(([h, t]) => `<a href="${h}" ${h === active ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
         <div class="ctl"><label>League</label><div class="seg" id="seg-league"></div></div>
         <div class="ctl"><label>Show in</label><div class="seg" id="seg-unit">
-          ${["auto", "ex", "chaos", "div"].map((u) => `<button data-u="${u}" aria-pressed="${u === this.unit}">${u}</button>`).join("")}</div></div>
+          ${["auto", "ex", "chaos", "div"].map((u) => `<button data-u="${u}" aria-pressed="${u === this.unit}" title="${{ auto: "Pick the unit per price", ex: "Exalted Orbs", chaos: "Chaos Orbs", div: "Divine Orbs" }[u]}">${{ auto: "auto", ex: "ex", chaos: "c", div: "div" }[u]}</button>`).join("")}</div></div>
       </div>`;
       document.body.prepend(bar);
       const foot = document.createElement("footer");
