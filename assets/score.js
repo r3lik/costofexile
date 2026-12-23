@@ -81,12 +81,14 @@
     why.push([`${n} matching listing${n === 1 ? "" : "s"} on the trade site`, n >= 15 ? 1 : n < 5 ? -1 : 0]);
     if (p.spread != null) why.push([p.spread < 0.5 ? "The cheapest listings agree closely" : p.spread < 1.5 ? "The cheapest listings vary" : "The cheapest listings disagree a lot", p.spread < 0.5 ? 1 : p.spread < 1.5 ? 0 : -1]);
     const ageH = (Date.now() - (p.at || Date.now())) / 3600e3;
-    if (ageH > 2) why.push([`Searched ${Math.round(ageH)} h ago`, 0]);
+    if (ageH > 12) why.push([`Searched ${Math.round(ageH)} h ago: prices may have moved since`, -1]);
+    else if (ageH > 2) why.push([`Searched ${Math.round(ageH)} h ago`, 0]);
     why.push(["Rare item: similar listings, not this exact item", 0]);
     const L = clamp(Math.log10(Math.max(n, 1)) / Math.log10(200));
     const spreadF = p.spread == null ? 0.85 : 1 - 0.4 * clamp(p.spread / 2);
     const crowd = p.source === "shared" ? Math.min(1, 0.8 + 0.07 * (p.contributors || 1)) : 1;
-    return { score: Math.round(80 * (0.3 + 0.7 * L) * spreadF * crowd), why, flag: n < 3 ? "weak" : null };
+    const ageF = ageH > 12 ? 0.85 : 1;
+    return { score: Math.round(80 * (0.3 + 0.7 * L) * spreadF * crowd * ageF), why, flag: n < 3 ? "weak" : null };
   };
 
   T.scorePaid = () => ({ score: 100, why: [["You logged what you paid: the real price", 1]] });

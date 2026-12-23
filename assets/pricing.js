@@ -7,7 +7,7 @@
   const T = window.Cost;
   const local = ["127.0.0.1", "localhost"].includes(location.hostname);
   const API = window.COST_API || (local ? "http://127.0.0.1:8080" : "https://api.costofexile.gg");
-  const TTL = 6 * 3600e3;
+  const TTL = 24 * 3600e3;
   const lsKey = (league, key) => `cost.px.${league}.${key}`;
 
   const helper = { version: document.documentElement.dataset.coeHelper || null };

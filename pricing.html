@@ -26,11 +26,11 @@
   <p>The official trade site only answers logged-in players, and browsers don't let one website use your login on another. So the search runs in <b>your</b> browser, with <b>your</b> login, through the CostofExile helper, and only when you click <b>Price</b>.</p>
 
   <h2>What's shared</h2>
-  <p>When your helper prices an item, the asking prices it saw (in Divine Orbs) and a fingerprint of the item (base type, which mods, rolls rounded to about 10%) are sent to CostofExile. The next player with a similar item sees that price without searching. Shared prices expire after 6 hours.</p>
+  <p>When your helper prices an item, the asking prices it saw (in Divine Orbs) and a fingerprint of the item (base type, which mods, rolls rounded to about 10%) are sent to CostofExile. The next player with a similar item sees that price without searching. Shared prices expire after 24 hours, and the confidence bars drop a little once a price is more than half a day old.</p>
   <p>Never shared: your account name, characters, login or IP address. Contributors are counted with a scrambled code so one person can't outvote everyone, and the shared price is the middle value across contributors, so one bad submission can't drag it far.</p>
 
   <h2 id="limits">Staying under GGG's limits</h2>
-  <p>The trade site allows each player about 5 searches per 10 seconds, 15 per minute and 30 per 5 minutes. The helper uses at most half of each, counts searches you make yourself in another tab, and stops the moment GGG asks it to slow down. A character with a dozen rares takes about a minute; items already priced in the last 6 hours are skipped.</p>
+  <p>The trade site allows each player about 5 searches per 10 seconds, 15 per minute and 30 per 5 minutes. The helper uses at most half of each, counts searches you make yourself in another tab, and stops the moment GGG asks it to slow down. A character with a dozen rares takes about a minute; items already priced in the last 24 hours are skipped.</p>
 
   <h2 id="install">The helper</h2>
   <p>Open source. It can reach only <code>pathofexile.com/api/trade2</code> and runs only on costofexile.gg. It doesn't read your trade-site pages, stash or account.</p>
