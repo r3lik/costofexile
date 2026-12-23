@@ -15,7 +15,7 @@
   if (window.top !== window) document.documentElement.classList.add("in-frame");
   window.COST_THEMES = THEMES;
   const fam = ["Cinzel:wght@400;600", "Cormorant+Garamond:wght@400;500;600", "Cormorant+SC:wght@500", "EB+Garamond:ital,wght@0,400;0,500;1,400",
-    "UnifrakturCook:wght@700", "Marcellus+SC", "Spectral:wght@400;500", "Jost:wght@400;500", "IBM+Plex+Mono:wght@400;500;600"];
+    "UnifrakturCook:wght@700", "Grenze+Gotisch:wght@700", "Marcellus+SC", "Spectral:wght@400;500", "Jost:wght@400;500", "IBM+Plex+Mono:wght@400;500;600"];
   document.write(`<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fam.map((f) => "family=" + f).join("&")}&display=swap">`);
 })();

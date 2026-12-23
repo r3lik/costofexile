@@ -111,6 +111,19 @@ tbody tr:hover td{background:color-mix(in srgb,var(--ink) 3%,transparent)}
 footer.foot{border-top:1px solid var(--rule);margin-top:64px;padding:22px 0 36px;color:var(--ink-3);font-size:.8rem}
 footer.foot .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 .stamp{font:.7rem var(--f-num);color:var(--ink-3)}
+footer.foot .footnote{display:block;margin-top:14px;padding-top:12px;border-top:1px dashed var(--rule);font-size:.72rem;color:var(--ink-3)}
+
+/* occult layer: grain, vignette, ritual corners, glyph rules. Decoration only, never text. */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:30;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.panel,.why,.ap-slot,.it-tri{position:relative}
+.panel::before,.panel::after,.why::before,.why::after{content:"";position:absolute;width:12px;height:12px;border:1px solid var(--acc);opacity:.55;pointer-events:none}
+.panel::before,.why::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+.panel::after,.why::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+.rule b::before{content:"✶";margin-right:8px;opacity:.85}
+main h1:not(.sm-title)::before{content:"";display:inline-block;width:.55em;height:.55em;margin-right:.35em;vertical-align:.12em;border:1px solid var(--acc);transform:rotate(45deg);box-shadow:0 0 10px color-mix(in srgb,var(--acc) 50%,transparent)}
+.ap-slot:hover{box-shadow:0 0 0 1px var(--acc-dim),0 0 22px -6px color-mix(in srgb,var(--acc) 45%,transparent)}
 
 /* design picker (review only) */
 .picker{position:fixed;right:14px;bottom:14px;z-index:20;display:flex;gap:4px;align-items:center;padding:6px;background:var(--soot);border:1px solid var(--rule-hi);border-radius:20px;box-shadow:0 6px 24px rgba(0,0,0,.5)}

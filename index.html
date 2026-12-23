@@ -5,13 +5,27 @@
 <script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/cost.css">
 <style>
-.sm-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;padding:64px 0 0}
-@media (max-width:900px){.sm-grid{grid-template-columns:minmax(0,1fr);gap:40px;padding-top:36px}}
-.sm-title{font-size:clamp(2.6rem,6vw,4.6rem);line-height:.95;letter-spacing:.02em}
-.sm-title em{font-family:var(--f-body);font-style:italic;color:var(--acc);letter-spacing:0;text-transform:none}
-.sm-lede{color:var(--ink-2);max-width:34em;margin:18px 0 34px;font-size:1.08rem}
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);align-items:center;gap:24px;padding:56px 0 44px;isolation:isolate}
+.hero-sigil{width:100%;max-width:420px;aspect-ratio:1;justify-self:end;color:var(--acc);opacity:.55;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--acc) 35%,transparent))}
+.hero-sigil .spin{transform-origin:200px 200px;animation:spin 240s linear infinite}
+.hero-sigil .spin.rev{animation-direction:reverse;animation-duration:180s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.hero-sigil .spin{animation:none}}
+@media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr);padding-top:36px;overflow:clip}.hero-sigil{position:absolute;right:-18%;top:0;width:78%;opacity:.18;z-index:-1}}
+.sm-title{font-size:clamp(2.2rem,4.6vw,3.7rem);line-height:1.02;letter-spacing:.02em;font-weight:400}
+.sm-title .l1{display:block;color:var(--ink-2);font-size:.62em;letter-spacing:.14em;text-transform:uppercase;margin-bottom:.15em}
+.sm-title .ex{font-family:"Grenze Gotisch","UnifrakturCook",serif;font-weight:700;font-size:1.4em;line-height:.9;color:var(--acc);letter-spacing:0;text-transform:none;
+  text-shadow:0 0 22px color-mix(in srgb,var(--acc) 55%,transparent),0 0 2px color-mix(in srgb,var(--acc) 80%,transparent)}
+.sm-title .rest{white-space:nowrap}
+.sm-lede{color:var(--ink-2);max-width:36em;margin:22px 0 0;font-size:1.05rem}
+.orn{display:flex;align-items:center;gap:12px;color:var(--acc-dim);margin:26px 0 0;max-width:36em}
+.orn::before,.orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,currentColor,transparent)}
+.orn span{font-size:.9rem;letter-spacing:.6em;color:var(--acc);opacity:.8;padding-left:.6em}
+.sm-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;padding:20px 0 0}
+@media (max-width:900px){.sm-grid{grid-template-columns:minmax(0,1fr);gap:40px}}
 .sm-tabs{display:flex;gap:0;border-bottom:1px solid var(--rule)}
 .sm-tabs button{all:unset;cursor:pointer;padding:12px 16px;font-family:var(--f-display);letter-spacing:.08em;color:var(--ink-3);border-bottom:1px solid transparent;margin-bottom:-1px}
+@media (max-width:560px){.sm-tabs button{padding:12px 10px;font-size:.85rem}}
 .sm-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
 .sm-pane{padding:22px 0}
 .sm-pane[hidden]{display:none}
@@ -32,10 +46,16 @@
 </style></head>
 <body>
 <main class="wrap fade">
+  <header class="hero">
+    <div>
+      <h1 class="sm-title"><span class="l1">What does your</span><span class="rest"><span class="ex">exile</span> cost?</span></h1>
+      <p class="sm-lede">Import a character to see what each item it wears is worth at today's prices, in Exalted, Chaos or Divine Orbs. Add what you paid for an item and it's shown next to the market price.</p>
+      <div class="orn" aria-hidden="true"><span>✶ ☽ ✶</span></div>
+    </div>
+    <svg class="hero-sigil" id="sigil" viewBox="0 0 400 400" aria-hidden="true"></svg>
+  </header>
   <div class="sm-grid">
     <section>
-      <h1 class="sm-title">What does your<br><em>exile cost?</em></h1>
-      <p class="sm-lede">Import a character to see what each item it wears is worth at today's prices: in Exalted Orbs for cheap gear, Chaos Orbs for mid-range, Divine Orbs for expensive. Add what you paid for an item and it's shown next to the market price.</p>
 
       <div class="sm-tabs" role="tablist">
         <button role="tab" aria-selected="true" data-p="pob">Path of Building code</button>
@@ -75,6 +95,21 @@
 <script src="assets/score.js"></script>
 <script src="assets/samples.js"></script>
 <script>
+(() => { // ritual circle: rings, rune band, heptagram {7/3}, inner seal
+  const R = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ", c = 200, pt = (r, a) => [c + r * Math.sin(a), c - r * Math.cos(a)].map(v => v.toFixed(1)).join(" ");
+  const star = [...Array(7)].map((_, i) => pt(138, i * 3 * 2 * Math.PI / 7)).join(" L");
+  const ticks = [...Array(72)].map((_, i) => { const a = i * Math.PI / 36, l = i % 6 ? 6 : 14; return `<path d="M${pt(196, a)} L${pt(196 - l, a)}"/>`; }).join("");
+  const runes = [...R + R.slice(0, 10)].map((g, i, all) => { const a = i * 2 * Math.PI / all.length, [x, y] = pt(166, a).split(" ");
+    return `<text x="${x}" y="${y}" transform="rotate(${a * 180 / Math.PI} ${x} ${y})" text-anchor="middle" dominant-baseline="central">${g}</text>`; }).join("");
+  const nodes = [...Array(7)].map((_, i) => { const [x, y] = pt(138, i * 2 * Math.PI / 7).split(" "); return `<circle cx="${x}" cy="${y}" r="5"/>`; }).join("");
+  document.querySelector("#sigil").innerHTML = `<g fill="none" stroke="currentColor" stroke-width="1">
+    <g class="spin"><circle cx="200" cy="200" r="197"/>${ticks}<circle cx="200" cy="200" r="182"/></g>
+    <g class="spin rev"><g fill="currentColor" stroke="none" font-size="15" font-family="serif" opacity=".9">${runes}</g><circle cx="200" cy="200" r="150"/></g>
+    <path d="M${star} Z" stroke-linejoin="round"/>${nodes}
+    <circle cx="200" cy="200" r="62"/><circle cx="200" cy="200" r="54" stroke-dasharray="2 4"/>
+    <path d="M200 160 L234 220 L166 220 Z M200 240 L166 180 L234 180 Z" stroke-linejoin="round"/>
+    <circle cx="200" cy="200" r="6" fill="currentColor"/></g>`;
+})();
 document.querySelector(".sm-tabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   document.querySelectorAll(".sm-tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
