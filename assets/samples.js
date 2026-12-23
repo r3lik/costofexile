@@ -1,7 +1,7 @@
 /* SAMPLE characters for the templates. Uniques are priced live from the poe.ninja snapshot;
    rare estimates (est, in divine) and every "paid" figure are MOCK values until the trade
    comparables worker exists. Markers drive the crafting-footprint estimate. */
-window.TITHE_SAMPLES = {
+window.COST_SAMPLES = {
   novice: {
     name: "AshenNovice", cls: "Mercenary", asc: "—", level: 58, stage: "Campaign · Act III",
     items: [
@@ -44,7 +44,7 @@ window.TITHE_SAMPLES = {
   },
 };
 /* Visible craft markers -> the cheapest currency that must have been spent (lower bound, not a cost). */
-window.TITHE_MARKERS = {
+window.COST_MARKERS = {
   fractured: { label: "Fractured mod", ids: ["fracturing-orb"], note: "one Fracturing Orb, at least" },
   corrupted: { label: "Corrupted", ids: ["vaal"], note: "one Vaal Orb (could be a drop)" },
   desecrated: { label: "Desecrated mod", ids: [], note: "an Abyssal Bone: priced once the Abyss feed is added" },

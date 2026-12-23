@@ -1,10 +1,9 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Appraisal — Tithe</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/tithe.css">
+<title>Character — Cost</title>
+<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="assets/cost.css">
 <style>
 .ap-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 28px;padding:40px 0 26px;border-bottom:1px solid var(--rule)}
 .ap-head h1{font-size:clamp(1.8rem,4vw,2.8rem);overflow-wrap:anywhere}
@@ -14,16 +13,15 @@
 @media (max-width:980px){.ap-grid{grid-template-columns:minmax(0,1fr)}}
 .ap-doll{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"weapon helmet offhand" "weapon body amulet" "ring1 body ring2" "gloves belt boots";gap:10px}
 .ap-slot{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:104px;padding:12px 13px;background:var(--soot);border:1px solid var(--rule);border-radius:var(--r);color:var(--ink);position:relative}
-.ap-slot:hover{border-color:var(--gold-dim);text-decoration:none;background:var(--ash)}
+.ap-slot:hover{border-color:var(--acc-dim);text-decoration:none;background:var(--ash)}
 .ap-slot.empty{border-style:dashed;color:var(--ink-3)}
 .ap-slot .sl{font:.6rem var(--f-num);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
 .ap-slot .nm{font-size:.98rem;line-height:1.2;overflow-wrap:anywhere}
 .ap-slot .bs{font-size:.78rem;color:var(--ink-3)}
 .ap-slot .pv{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:1.05rem}
 .ap-slot.big .pv{font-size:1.3rem}
-.r-unique .nm{color:#d0884a}.r-rare .nm{color:#e6d77e}.r-magic .nm{color:#97a3e6}
 .src{font:.58rem var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
-.src.est{color:#c9b07a}.src.paid{color:var(--verd)}
+.src.est{color:var(--ink-2)}.src.paid{color:var(--verd)}
 .ap-extra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
 .ap-extra .ap-slot{min-height:84px}
 @media (max-width:560px){.ap-doll{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"weapon offhand" "helmet amulet" "body body" "ring1 ring2" "gloves boots" "belt belt"}.ap-extra{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -34,10 +32,10 @@
 .ap-total .alt{display:flex;gap:18px;flex-wrap:wrap;color:var(--ink-2);font-size:.95rem}
 .ap-mix{display:flex;height:6px;margin:18px 0 6px;background:var(--rule);gap:1px}
 .ap-mix span{display:block;height:100%}
-.ap-tbl td .bar{display:block;height:2px;background:var(--gold-dim);margin-top:5px}
+.ap-tbl td .bar{display:block;height:2px;background:var(--acc-dim);margin-top:5px}
 .ap-tbl td:first-child{width:46%}
 .ap-sec{margin-top:30px}
-.ap-delta.up{color:var(--verd)}.ap-delta.down{color:#d77b78}
+.ap-delta.up{color:var(--verd)}.ap-delta.down{color:var(--neg)}
 .ap-note{font-size:.85rem;color:var(--ink-3);margin:10px 0 0;max-width:40em}
 </style></head>
 <body>
@@ -45,25 +43,25 @@
   <header class="ap-head" id="head"></header>
   <div class="ap-grid">
     <section>
-      <div class="rule"><b>Equipped</b> click an item for its evidence</div>
+      <div class="rule"><b>Equipped</b> click an item for details</div>
       <div class="ap-doll" id="doll"></div>
       <div class="ap-extra" id="extra"></div>
     </section>
     <section>
       <div class="panel ap-total" id="total"></div>
-      <div class="ap-sec"><div class="rule"><b>Where the value sits</b></div><table class="ap-tbl"><thead><tr><th>Item</th><th>Source</th><th class="r">Value</th></tr></thead><tbody id="rows"></tbody></table></div>
-      <div class="ap-sec"><div class="rule"><b>Paid vs market</b> from your ledger</div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
+      <div class="ap-sec"><div class="rule"><b>Value by item</b></div><table class="ap-tbl"><thead><tr><th>Item</th><th>Source</th><th class="r">Value</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="ap-sec"><div class="rule"><b>Paid vs market</b> from your purchases</div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
         <p class="ap-note">Paid prices are converted at the Divine rate on the day you bought, so a 15 ex boot bought when 1 div = 290 ex stays 15 ex of that day's money.</p></div>
-      <div class="ap-sec"><div class="rule"><b>Crafting footprint</b> lower bound</div><table><tbody id="craft"></tbody></table>
+      <div class="ap-sec"><div class="rule"><b>Crafting spend</b> minimum</div><table><tbody id="craft"></tbody></table>
         <p class="ap-note">The game doesn't record what was spent crafting an item. Some mods do leave a mark, though (fractured, desecrated, corrupted, rune sockets), and each mark tells us the least that must have been used. Treat this as a floor, not a cost.</p></div>
     </section>
   </div>
 </main>
-<script src="assets/tithe.js"></script>
+<script src="assets/cost.js"></script>
 <script src="assets/samples.js"></script>
 <script>
 const key = new URLSearchParams(location.search).get("c") || "vigil";
-const C = TITHE_SAMPLES[key] || TITHE_SAMPLES.vigil;
+const C = COST_SAMPLES[key] || COST_SAMPLES.vigil;
 const LABEL = { weapon: "Weapon", offhand: "Off-hand", helmet: "Helmet", body: "Body", gloves: "Gloves", boots: "Boots", amulet: "Amulet", ring1: "Ring", ring2: "Ring", belt: "Belt", flask: "Flask", charm: "Charm", jewel1: "Jewel", jewel2: "Jewel" };
 function value(T, it) {
   if (it.rarity === "unique") { const u = T.unique(it.name, it.base); return { div: u?.primaryValue ?? null, src: "ninja", n: u?.listingCount }; }
@@ -71,13 +69,13 @@ function value(T, it) {
 }
 function paidDiv(T, p) { return p.cur === "divine" ? p.amount : p.cur === "exalted" ? p.amount / p.rateEx : p.amount / (p.rateC || T.snap.rates.chaos); }
 
-Tithe.boot("character.html", T => {
+Cost.boot("character.html", T => {
   const priced = C.items.map(it => ({ it, ...value(T, it) }));
   const total = priced.reduce((a, p) => a + (p.div || 0), 0);
   document.querySelector("#head").innerHTML = `<h1>${T.esc(C.name)}</h1>
     <div class="meta">Lv ${C.level} · ${T.esc(C.cls)}${C.asc !== "—" ? " · " + T.esc(C.asc) : ""} · ${T.esc(C.stage)}
       <span class="badge ${T.hc ? "hc" : "sc"}">${T.esc(T.snap.league)}</span><span class="badge mock">sample character</span></div>
-    <div class="pick">${Object.keys(TITHE_SAMPLES).map(k => `<a class="btn" href="?c=${k}" ${k === key ? 'style="border-color:var(--gold)"' : ""}>${T.esc(TITHE_SAMPLES[k].name.replace(/([a-z])([A-Z])/g, "$1 $2"))}</a>`).join("")}</div>`;
+    <div class="pick">${Object.keys(COST_SAMPLES).map(k => `<a class="btn" href="?c=${k}" ${k === key ? 'style="border-color:var(--acc)"' : ""}>${T.esc(COST_SAMPLES[k].name.replace(/([a-z])([A-Z])/g, "$1 $2"))}</a>`).join("")}</div>`;
 
   const slot = p => `<a class="ap-slot r-${p.it.rarity}${p.div >= 1 ? " big" : ""}" href="item.html?c=${key}&s=${p.it.slot}" style="grid-area:${p.it.slot}">
       <span><span class="sl">${LABEL[p.it.slot]}</span><div class="nm">${T.esc(p.it.name)}</div><div class="bs">${T.esc(p.it.base)}</div></span>
@@ -89,11 +87,11 @@ Tithe.boot("character.html", T => {
 
   const u = T.toUnits(total);
   const bySrc = s => priced.filter(p => p.src === s).reduce((a, p) => a + (p.div || 0), 0);
-  document.querySelector("#total").innerHTML = `<div class="lab">Worn value · ${T.esc(T.snap.league)}</div>
+  document.querySelector("#total").innerHTML = `<div class="lab">Total gear value · ${T.esc(T.snap.league)}</div>
     <div class="big">${T.price(total)}</div>
     <div class="alt"><span class="num">${T.fmtN(u.div)} div</span><span class="num">${T.fmtN(u.chaos)} chaos</span><span class="num">${T.fmtN(u.ex)} ex</span></div>
-    <div class="ap-mix" title="share by price source"><span style="flex:${bySrc("ninja")};background:var(--gold)"></span><span style="flex:${bySrc("est")};background:#7d6a45"></span></div>
-    <div class="small muted"><span style="color:var(--gold)">■</span> unique, poe.ninja ${T.fmtN(bySrc("ninja") / total * 100)}% &nbsp; <span style="color:#7d6a45">■</span> rare estimate ${T.fmtN(bySrc("est") / total * 100)}%</div>`;
+    <div class="ap-mix" title="share by price source"><span style="flex:${bySrc("ninja")};background:var(--acc)"></span><span style="flex:${bySrc("est")};background:var(--acc-dim)"></span></div>
+    <div class="small muted"><span style="color:var(--acc)">■</span> unique, poe.ninja ${T.fmtN(bySrc("ninja") / total * 100)}% &nbsp; <span style="color:var(--acc-dim)">■</span> rare estimate ${T.fmtN(bySrc("est") / total * 100)}%</div>`;
 
   const sorted = [...priced].sort((a, b) => (b.div || 0) - (a.div || 0)), max = sorted[0].div || 1;
   document.querySelector("#rows").innerHTML = sorted.map(p => `<tr><td><a href="item.html?c=${key}&s=${p.it.slot}">${T.esc(p.it.name)}</a><span class="bar" style="width:${Math.max(1, (p.div || 0) / max * 100)}%"></span></td>
@@ -103,10 +101,10 @@ Tithe.boot("character.html", T => {
   document.querySelector("#paid").innerHTML = paid.length ? paid.map(p => { const pd = paidDiv(T, p.it.paid), d = (p.div || 0) - pd;
     return `<tr><td>${T.esc(p.it.name)} <span class="badge mock">mock</span></td><td class="r">${T.price(pd)}</td><td class="r">${T.price(p.div)}</td>
       <td class="r ap-delta ${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : "−"}${T.price(Math.abs(d))}</td></tr>`; }).join("")
-    : `<tr><td colspan="4" class="muted">No purchases logged for this exile. <a href="ledger.html">Open the ledger</a>.</td></tr>`;
+    : `<tr><td colspan="4" class="muted">No purchases added for this character. <a href="ledger.html">Add one</a>.</td></tr>`;
 
   const cur = Object.fromEntries(T.snap.currency.map(c => [c.id, c]));
-  const marks = priced.flatMap(p => (p.it.markers || []).map(m => ({ p, m: TITHE_MARKERS[m] })));
+  const marks = priced.flatMap(p => (p.it.markers || []).map(m => ({ p, m: COST_MARKERS[m] })));
   let floor = 0;
   document.querySelector("#craft").innerHTML = marks.length ? marks.map(({ p, m }) => {
     const v = m.ids.length ? m.ids.reduce((a, id) => a + (cur[id]?.div || 0), 0) : null; floor += v || 0;

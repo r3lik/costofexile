@@ -1,10 +1,9 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Item — Tithe</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/tithe.css">
+<title>Item — Cost</title>
+<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="assets/cost.css">
 <style>
 .it-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:44px;padding-top:40px}
 @media (max-width:900px){.it-grid{grid-template-columns:minmax(0,1fr)}}
@@ -12,17 +11,16 @@
 .it-card .nm{font-family:var(--f-display);font-size:1.6rem;line-height:1.1}
 .it-card .bs{color:var(--ink-2);margin-top:2px}
 .it-card .sep{height:1px;background:linear-gradient(90deg,transparent,var(--rule-hi),transparent);margin:16px 0}
-.it-card .mod{color:#9fb0e8;font-size:.95rem;line-height:1.55}
-.it-card .mod.fr{color:#c9b07a}.it-card .mod.ds{color:#c98a8a}
+.it-card .mod{color:var(--r-magic);font-size:.95rem;line-height:1.55}
+.it-card .mod.fr{color:var(--div)}.it-card .mod.ds{color:var(--neg)}
 .it-card .tag{font:.62rem var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
-.r-unique .nm{color:#d0884a}.r-rare .nm{color:#e6d77e}.r-magic .nm{color:#97a3e6}
 .it-back{display:inline-block;margin-bottom:12px;font-size:.9rem}
 .it-tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--rule);border-radius:var(--r)}
 .it-tri>div{padding:18px 20px}.it-tri>div+div{border-left:1px solid var(--rule)}
 .it-tri .lab{font:.62rem var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
 .it-tri .v{font-size:1.7rem;margin-top:4px}
-.it-tri .pick{background:rgba(200,163,91,.07)}
-.it-tri .pick .lab{color:var(--gold)}
+.it-tri .pick{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.it-tri .pick .lab{color:var(--acc)}
 @media (max-width:560px){.it-tri{grid-template-columns:minmax(0,1fr)}.it-tri>div+div{border-left:0;border-top:1px solid var(--rule)}}
 .it-sec{margin-top:34px}
 .it-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
@@ -34,15 +32,15 @@
 </style></head>
 <body>
 <main class="wrap fade"><div class="it-grid" id="root"></div></main>
-<script src="assets/tithe.js"></script>
+<script src="assets/cost.js"></script>
 <script src="assets/samples.js"></script>
 <script>
 const q = new URLSearchParams(location.search);
 let IT = null, back = null;
-if (q.get("c")) { const c = TITHE_SAMPLES[q.get("c")]; IT = c?.items.find(i => i.slot === q.get("s")); back = q.get("c"); }
+if (q.get("c")) { const c = COST_SAMPLES[q.get("c")]; IT = c?.items.find(i => i.slot === q.get("s")); back = q.get("c"); }
 if (!IT) IT = { rarity: "unique", name: q.get("u") || "The Vertex", base: q.get("b") || "Tribal Mask", slot: "—" };
 
-Tithe.boot("character.html", T => {
+Cost.boot("character.html", T => {
   const isU = IT.rarity === "unique", u = isU ? T.unique(IT.name, IT.base) : null;
   const div = isU ? u?.primaryValue ?? null : IT.est, n = isU ? u?.listingCount : IT.listings;
   const units = div == null ? null : T.toUnits(div), best = div == null ? null : T.pickUnit(div);
@@ -51,13 +49,13 @@ Tithe.boot("character.html", T => {
   const comps = !isU && div != null ? [0.82, 0.93, 1, 1.04, 1.18, 1.4].map((f, i) => ({ f, ilvl: 80 + i * 2, age: ["2 h", "5 h", "1 d", "1 d", "3 d", "6 d"][i] })) : [];
   document.querySelector("#root").innerHTML = `
   <section>
-    ${back ? `<a class="it-back" href="character.html?c=${back}">← back to ${T.esc(TITHE_SAMPLES[back].name)}</a>` : ""}
+    ${back ? `<a class="it-back" href="character.html?c=${back}">← back to ${T.esc(COST_SAMPLES[back].name)}</a>` : ""}
     <div class="panel it-card r-${IT.rarity}">
       <div class="tag">${T.esc(IT.rarity)} · ${T.esc(u?.category || IT.slot)}</div>
       <div class="nm">${T.esc(IT.name)}</div><div class="bs">${T.esc(IT.base)}</div>
       <div class="sep"></div>
       ${(IT.mods || []).map(m => `<div class="mod ${modCls(m)}">${T.esc(m)}</div>`).join("") || `<div class="muted small">Unique modifiers come from the snapshot in the full build.</div>`}
-      ${(IT.markers || []).includes("corrupted") ? `<div class="sep"></div><div style="color:#d77b78">Corrupted</div>` : ""}
+      ${(IT.markers || []).includes("corrupted") ? `<div class="sep"></div><div style="color:var(--neg)">Corrupted</div>` : ""}
     </div>
     <p class="it-note">${isU ? "Unique prices come from poe.ninja's stash index: the asking price of real listings in this league." : "Rare prices come from comparable listings on the trade site, found by searching this item's strongest mods at about 80% of its rolls."}</p>
   </section>
@@ -77,7 +75,7 @@ Tithe.boot("character.html", T => {
       ${comps.map((c, i) => `<tr><td>${4 - Math.min(3, i >> 1)}/4 mods</td><td class="num">${c.ilvl}</td><td>${c.age} ago</td><td class="r">${T.price(div * c.f)}</td></tr>`).join("")}</tbody></table>
       <p class="it-note">Estimate = the median of the cheapest instant-buyout matches. Listings priced far below the rest are dropped as price-fixers.</p></div>` : ""}
     <div class="it-sec"><div class="rule"><b>What you paid</b> the best source of truth</div>
-      <form class="it-form" onsubmit="event.preventDefault();Tithe.logPaid(this)">
+      <form class="it-form" onsubmit="event.preventDefault();Cost.logPaid(this)">
         <label>Amount<input name="amount" type="number" step="any" min="0" placeholder="${IT.paid?.amount ?? 12}" required></label>
         <label>Currency<select name="cur"><option value="exalted">Exalted</option><option value="chaos">Chaos</option><option value="divine">Divine</option></select></label>
         <label>Date<input name="date" type="date"></label>
@@ -86,11 +84,11 @@ Tithe.boot("character.html", T => {
       <p class="it-note" id="paidmsg">${IT.paid ? `Logged (mock): ${IT.paid.amount} ${IT.paid.cur} when 1 div = ${IT.paid.rateEx} ex.` : "Saved in this browser only. The day's Divine rate is stored with it."}</p></div>
   </section>`;
   document.querySelector("[name=date]").valueAsDate = new Date();
-  Tithe.logPaid = f => {
-    const e = JSON.parse(localStorage.getItem("tithe.ledger") || "[]"), r = T.snap.rates;
+  Cost.logPaid = f => {
+    const e = JSON.parse(localStorage.getItem("cost.ledger") || "[]"), r = T.snap.rates;
     e.push({ name: IT.name, base: IT.base, league: T.snap.league, amount: +f.amount.value, cur: f.cur.value, date: f.date.value, rateEx: r.exalted, rateC: r.chaos, marketDiv: div });
-    localStorage.setItem("tithe.ledger", JSON.stringify(e));
-    document.querySelector("#paidmsg").innerHTML = `Logged. <a href="ledger.html">See the ledger →</a>`;
+    localStorage.setItem("cost.ledger", JSON.stringify(e));
+    document.querySelector("#paidmsg").innerHTML = `Logged. <a href="ledger.html">See purchases →</a>`;
   };
 });
 </script>

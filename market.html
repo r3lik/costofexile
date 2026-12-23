@@ -1,10 +1,9 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Market — Tithe</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/tithe.css">
+<title>Market — Cost</title>
+<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="assets/cost.css">
 <style>
 .mk-head{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:flex-end;padding:40px 0 22px}
 .mk-head h1{font-size:clamp(1.8rem,4vw,2.6rem)}
@@ -14,19 +13,19 @@
 .mk-ref h3{font-size:1.05rem;display:flex;gap:10px;align-items:center;margin-bottom:12px}
 .mk-ref dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0}
 .mk-ref dt{color:var(--ink-3);font-size:.88rem}.mk-ref dd{margin:0;font-size:1.15rem}
-.mk-ref .on{outline:1px solid var(--gold-dim);outline-offset:-1px}
+.mk-ref .on{outline:1px solid var(--acc-dim);outline-offset:-1px}
 @media (max-width:700px){.mk-ref{grid-template-columns:minmax(0,1fr)}}
 .mk-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;margin-top:36px}
 @media (max-width:1000px){.mk-cols{grid-template-columns:minmax(0,1fr)}}
 .mk-tools{display:flex;gap:10px;margin-bottom:10px}.mk-tools input{flex:1}.mk-tools select{width:auto}
 .mk-scroll{max-height:640px;overflow:auto;border-bottom:1px solid var(--rule)}
 .mk-scroll thead th{position:sticky;top:0;background:var(--void)}
-.up{color:var(--verd)}.down{color:#d77b78}
+
 .mk-u{display:flex;flex-direction:column}.mk-u small{color:var(--ink-3);font-size:.78rem}
 </style></head>
 <body>
 <main class="wrap fade">
-  <header class="mk-head"><h1>The market's omens</h1><p>Reference rates for both Conquerors leagues, then every currency and unique in the selected league. Data comes from poe.ninja about once an hour, and the time of the last refresh is shown at the bottom of the page.</p></header>
+  <header class="mk-head"><h1>Market prices</h1><p>Reference rates for both Conquerors leagues, then every currency and unique in the selected league. Data comes from poe.ninja about once an hour, and the time of the last refresh is shown at the bottom of the page.</p></header>
   <div class="mk-ref" id="ref"></div>
   <div class="mk-cols">
     <section><div class="rule"><b>Currency</b> exchange rates</div>
@@ -36,10 +35,10 @@
       <div class="mk-scroll"><table><thead><tr><th>Unique</th><th class="r">Listings</th><th class="r">Value</th></tr></thead><tbody id="uni"></tbody></table></div></section>
   </div>
 </main>
-<script src="assets/tithe.js"></script>
+<script src="assets/cost.js"></script>
 <script>
 let all = null;
-Tithe.boot("market.html", async T => {
+Cost.boot("market.html", async T => {
   all = all || await Promise.all(T.index.leagues.map(async l => [l, await (await fetch(l.file)).json()]));
   document.querySelector("#ref").innerHTML = all.map(([l, s], i) => `<div class="${i === T.leagueIdx ? "on" : ""}">
     <h3>${T.esc(l.id)} <span class="badge ${l.hardcore ? "hc" : "sc"}">${l.hardcore ? "HC" : "SC"}</span></h3>

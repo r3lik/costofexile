@@ -1,10 +1,9 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ledger — Tithe</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/tithe.css">
+<title>Purchases — Cost</title>
+<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="assets/cost.css">
 <style>
 .lg-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:end;padding:40px 0 26px;border-bottom:1px solid var(--rule)}
 .lg-head h1{font-size:clamp(1.8rem,4vw,2.6rem)}
@@ -14,8 +13,8 @@
 .lg-add{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;align-items:end;margin:26px 0}
 .lg-add label{font:.62rem var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);display:grid;gap:6px}
 @media (max-width:760px){.lg-add{grid-template-columns:1fr 1fr}}
-.up{color:var(--verd)}.down{color:#d77b78}
-.lg-x{all:unset;cursor:pointer;color:var(--ink-3);padding:4px 8px}.lg-x:hover{color:#d77b78}
+
+.lg-x{all:unset;cursor:pointer;color:var(--ink-3);padding:4px 8px}.lg-x:hover{color:var(--neg)}
 .lg-src{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;margin-top:44px}
 .lg-src h3{font-size:1.05rem;margin-bottom:6px}.lg-src p{color:var(--ink-2);font-size:.92rem;margin:0}
 .lg-src .st{font:.62rem var(--f-num);letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px;display:block}
@@ -23,35 +22,35 @@
 </style></head>
 <body>
 <main class="wrap fade">
-  <header class="lg-head"><div><h1>The ledger of debts</h1>
-    <p>What you actually paid, next to what the market says now. Each entry keeps the Divine rate from the day you bought, so a price paid in Exalted Orbs holds the value it had then even as the Exalt keeps falling.</p></div>
+  <header class="lg-head"><div><h1>Purchases</h1>
+    <p>What you paid for each item, next to what it's worth now. Each entry saves the Divine Orb rate from the day you bought it, so a price paid in Exalted Orbs is compared at that day's value.</p></div>
     <div class="lg-sum" id="sum"></div></header>
   <form class="lg-add" id="add">
     <label>Item<input name="name" list="names" placeholder="e.g. The Vertex" required></label>
     <label>Paid<input name="amount" type="number" step="any" min="0" required></label>
     <label>Currency<select name="cur"><option value="exalted">Exalted</option><option value="chaos">Chaos</option><option value="divine">Divine</option></select></label>
     <label>Date<input name="date" type="date"></label>
-    <button class="btn primary">Inscribe</button>
+    <button class="btn primary">Add</button>
     <datalist id="names"></datalist>
   </form>
   <div style="overflow-x:auto"><table><thead><tr><th>Item</th><th>League</th><th>Date</th><th class="r">Paid</th><th class="r">Market now</th><th class="r">Δ</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 
   <div class="lg-src">
     <div><span class="st" style="color:var(--verd)">Works today</span><h3>Manual entry</h3><p>Type in what you paid. It's stored in this browser and can be exported as JSON. It's the only fully reliable source.</p></div>
-    <div><span class="st" style="color:var(--gold)">To verify</span><h3>Trade history paste</h3><p>The trade site keeps a history for your account, but behind your login. If it lists purchases as well as sales, you'd paste it here and we'd read it in your browser, with no login shared.</p></div>
+    <div><span class="st" style="color:var(--acc)">To verify</span><h3>Trade history paste</h3><p>The trade site keeps a history for your account, but behind your login. If it lists purchases as well as sales, you'd paste it here and we'd read it in your browser, with no login shared.</p></div>
     <div><span class="st" style="color:var(--ink-3)">Not possible</span><h3>Automatic tracking</h3><p>GGG's public API has no trade or crafting history, and the poe.ninja profile API is closed to outside apps. Nothing can track what you spent automatically.</p></div>
   </div>
 </main>
-<script src="assets/tithe.js"></script>
+<script src="assets/cost.js"></script>
 <script>
-const KEY = "tithe.ledger";
+const KEY = "cost.ledger";
 const load = () => JSON.parse(localStorage.getItem(KEY) || "null") ?? [
   { name: "The Vertex", base: "Tribal Mask", league: "Conquerors of Wraeclast", amount: 6, cur: "divine", date: "2026-12-15", rateEx: 340, rateC: 27, sample: true },
   { name: "Seven-League Step", base: "Featherweight Boots", league: "Conquerors of Wraeclast", amount: 260, cur: "exalted", date: "2026-12-13", rateEx: 365, rateC: 28, sample: true },
   { name: "Mageblood", base: "Utility Belt", league: "HC Conquerors of Wraeclast", amount: 310, cur: "divine", date: "2026-12-20", rateEx: 118, rateC: 19, sample: true },
 ];
 const paidDiv = e => e.cur === "divine" ? e.amount : e.cur === "exalted" ? e.amount / e.rateEx : e.amount / e.rateC;
-Tithe.boot("ledger.html", async T => {
+Cost.boot("ledger.html", async T => {
   const snaps = Object.fromEntries(await Promise.all(T.index.leagues.map(async l => [l.id, await (await fetch(l.file)).json()])));
   const now = e => { const s = snaps[e.league]; if (!s) return null; const u = s.uniques.filter(x => x.name === e.name && (!e.base || x.baseType === e.base)).sort((a, b) => b.listingCount - a.listingCount)[0]; return u?.primaryValue ?? e.marketDiv ?? null; };
   document.querySelector("#names").innerHTML = T.snap.uniques.slice(0, 400).map(u => `<option value="${T.esc(u.name)}">`).join("");
@@ -62,7 +61,7 @@ Tithe.boot("ledger.html", async T => {
       return `<tr><td>${T.esc(e.name)} ${e.sample ? '<span class="badge mock">sample</span>' : ""}</td><td><span class="badge ${e.league.startsWith("HC") ? "hc" : "sc"}">${e.league.startsWith("HC") ? "HC" : "SC"}</span></td>
         <td class="num small">${T.esc(e.date || "")}</td><td class="r">${T.price(pd)}<div class="small muted num">${e.amount} ${e.cur} @ ${e.rateEx} ex/div</div></td>
         <td class="r">${T.price(nd)}</td><td class="r ${d == null ? "" : d >= 0 ? "up" : "down"}">${d == null ? "—" : (d >= 0 ? "+" : "−") + T.price(Math.abs(d))}</td>
-        <td><button class="lg-x" data-i="${i}" title="remove">✕</button></td></tr>`; }).join("") || `<tr><td colspan="7" class="muted">Nothing inscribed yet.</td></tr>`;
+        <td><button class="lg-x" data-i="${i}" title="remove">✕</button></td></tr>`; }).join("") || `<tr><td colspan="7" class="muted">No purchases yet.</td></tr>`;
     document.querySelector("#sum").innerHTML = `<div><div class="lab">Paid</div><div class="v">${T.price(p)}</div></div><div><div class="lab">Worth now</div><div class="v">${T.price(n)}</div></div>`;
   };
   f.onsubmit = e => { e.preventDefault(); const E = load(), r = T.snap.rates, u = T.unique(f.name.value);

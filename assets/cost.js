@@ -1,10 +1,10 @@
-/* Tithe — shared runtime: league + unit state, snapshot loading, price formatting, chrome. */
+/* Cost — shared runtime: league + unit state, snapshot loading, price formatting, chrome. */
 (() => {
-  const LS = { league: "tithe.league", unit: "tithe.unit" };
+  const LS = { league: "cost.league", unit: "cost.unit" };
   const SIGIL = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
     <circle cx="20" cy="20" r="18.5"/><circle cx="20" cy="20" r="14" stroke-dasharray="1 2.2"/>
     <path d="M20 4.5 29.1 32.5 5.3 15.2h29.4L10.9 32.5Z" stroke-linejoin="round"/><circle cx="20" cy="20" r="2.2" fill="currentColor"/></svg>`;
-  const T = (window.Tithe = {
+  const T = (window.Cost = {
     snap: null, index: null,
     unit: localStorage.getItem(LS.unit) || "auto",
     leagueIdx: +(localStorage.getItem(LS.league) || 0),
@@ -74,14 +74,14 @@
     esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); },
 
     chrome(active) {
-      const pages = [["index.html", "Summon"], ["character.html", "Appraisal"], ["market.html", "Market"], ["ledger.html", "Ledger"]];
+      const pages = [["index.html", "Import"], ["character.html", "Character"], ["market.html", "Market"], ["ledger.html", "Purchases"]];
       const bar = document.createElement("header");
       bar.className = "bar";
       bar.innerHTML = `<div class="wrap">
-        <a class="brand" href="index.html">${SIGIL}<span>TITHE</span></a>
+        <a class="brand" href="index.html">${SIGIL}<span>COST</span><small>PoE2</small></a>
         <nav class="nav">${pages.map(([h, t]) => `<a href="${h}" ${h === active ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
         <div class="ctl"><label>League</label><div class="seg" id="seg-league"></div></div>
-        <div class="ctl"><label>Tithe in</label><div class="seg" id="seg-unit">
+        <div class="ctl"><label>Show in</label><div class="seg" id="seg-unit">
           ${["auto", "ex", "chaos", "div"].map((u) => `<button data-u="${u}" aria-pressed="${u === this.unit}">${u}</button>`).join("")}</div></div>
       </div>`;
       document.body.prepend(bar);
@@ -90,6 +90,17 @@
       foot.innerHTML = `<div class="wrap"><span>Prices: <a href="https://poe.ninja/poe2/economy">poe.ninja</a> economy data, snapshotted hourly. <span id="stamp" class="stamp"></span></span>
         <span>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</span></div>`;
       document.body.append(foot);
+      // design picker: review aid while choosing an option, removed once one is picked
+      const TH = window.COST_THEMES || {}, cur = document.documentElement.dataset.theme;
+      const pk = document.createElement("div");
+      pk.className = "picker";
+      pk.innerHTML = `<span>Design</span>` + Object.entries(TH).map(([k, t]) =>
+        `<button title="${t.name}" aria-pressed="${k === cur}" data-t="${k}" style="background:radial-gradient(circle at 50% 50%,${t.swatch} 0 45%,${t.bg} 46%)"></button>`).join("") +
+        `<span><a href="options.html">compare</a></span>`;
+      pk.onclick = (e) => { const b = e.target.closest("button"); if (!b) return;
+        document.documentElement.dataset.theme = b.dataset.t; localStorage.setItem("cost.theme", b.dataset.t);
+        pk.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); };
+      document.body.append(pk);
       bar.querySelector("#seg-unit").addEventListener("click", (e) => {
         const b = e.target.closest("button"); if (!b) return;
         this.unit = b.dataset.u; localStorage.setItem(LS.unit, this.unit);

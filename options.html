@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design options — Cost</title>
+<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="assets/cost.css">
+<style>
+.op-head{padding:40px 0 10px}
+.op-head h1{font-size:clamp(1.8rem,4vw,2.6rem)}
+.op-head p{color:var(--ink-2);max-width:46em;margin:8px 0 0}
+.op-page{display:flex;gap:6px;margin:18px 0 6px;flex-wrap:wrap}
+.op-list{display:grid;gap:34px;margin-top:26px}
+.op{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:26px;align-items:start;padding-top:26px;border-top:1px solid var(--rule)}
+@media (max-width:860px){.op{grid-template-columns:minmax(0,1fr)}}
+.op h2{font-size:1.5rem;display:flex;gap:10px;align-items:center}
+.op .sw{display:flex;gap:4px;margin:10px 0}.op .sw i{width:26px;height:26px;border-radius:2px;border:1px solid rgba(255,255,255,.08)}
+.op p{color:var(--ink-2);font-size:.95rem;margin:6px 0}
+.op .meta{font:.66rem var(--f-num);letter-spacing:.08em;color:var(--ink-3);text-transform:uppercase}
+.op .rec{font:.62rem var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:var(--verd);border:1px solid currentColor;padding:3px 6px}
+.op .frame{position:relative;width:100%;aspect-ratio:1440/900;overflow:hidden;border:1px solid var(--rule-hi);border-radius:2px;background:#000}
+.op iframe{position:absolute;top:0;left:0;width:1440px;height:900px;border:0;transform-origin:0 0;pointer-events:none}
+.op .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+</style></head>
+<body>
+<main class="wrap fade">
+  <header class="op-head"><h1>Design options</h1>
+    <p>Same pages and words in five looks: dark backgrounds, one accent colour each, no browns. In every option, Hardcore swaps the accent to red (or to bone white in Blood Moon). Pick a page to preview, then open an option to click around in it. The small "Design" dots at the bottom right of every page switch between options too.</p>
+    <div class="op-page" id="pages"></div></header>
+  <div class="op-list" id="list"></div>
+</main>
+<script>
+const OPTS = [
+  ["obsidian", "Obsidian", "Black glass with silver-white type. The quietest option: the item colours and prices do all the talking.", "Cinzel · Cormorant Garamond", ["#09090b", "#26262e", "#d7dbe6", "#e0474f"]],
+  ["bloodmoon", "Blood Moon", "Black and crimson, blackletter headings. The most openly occult: grimoire on a dark altar.", "UnifrakturCook · EB Garamond", ["#0a0607", "#2c171b", "#d8343f", "#f4f0ea"]],
+  ["verdigris", "Verdigris", "Alchemical green on black-teal, like oxidised copper and spectral light. Distinctive, and the easiest on the eyes for long tables.", "Marcellus SC · Spectral", ["#060b0a", "#1a2a27", "#5fd3b1", "#ef5f6a"]],
+  ["astral", "Astral", "Night-sky navy with cold blue starlight and a clean sans body. The most modern and the easiest to read on a phone.", "Cinzel · Jost", ["#05070f", "#1a2236", "#9cb8ff", "#ff6b7a"]],
+  ["amethyst", "Amethyst", "Deep violet-black with a soft amethyst accent and elegant small caps. Ritual and arcane, but still restrained.", "Cormorant SC · Cormorant Garamond", ["#09070d", "#251c31", "#c39bf0", "#ff6370"]],
+];
+const PAGES = [["character.html?c=vigil", "Character"], ["index.html", "Import"], ["item.html?c=vigil&s=weapon", "Item"], ["market.html", "Market"], ["ledger.html", "Purchases"]];
+let page = PAGES[0][0];
+const fit = () => document.querySelectorAll(".op .frame").forEach(f => f.querySelector("iframe").style.transform = `scale(${f.clientWidth / 1440})`);
+function paint() {
+  document.querySelector("#pages").innerHTML = PAGES.map(([p, n]) => `<button class="btn ${p === page ? "primary" : ""}" data-p="${p}">${n}</button>`).join("");
+  document.querySelector("#list").innerHTML = OPTS.map(([k, n, d, fonts, sw], i) => {
+    const url = page + (page.includes("?") ? "&" : "?") + "theme=" + k;
+    return `<section class="op"><div>
+      <h2>${i + 1}. ${n} ${k === "verdigris" ? '<span class="rec">my pick</span>' : ""}</h2>
+      <div class="sw">${sw.map(c => `<i style="background:${c}"></i>`).join("")}</div>
+      <p>${d}</p><div class="meta">${fonts}</div>
+      <div class="acts"><a class="btn primary" href="${url}">Open ${n}</a></div></div>
+      <a class="frame" href="${url}"><iframe src="${url}" loading="lazy" tabindex="-1" title="${n} preview"></iframe></a></section>`;
+  }).join("");
+  fit();
+}
+document.querySelector("#pages").onclick = e => { const b = e.target.closest("button"); if (b) { page = b.dataset.p; paint(); } };
+addEventListener("resize", fit); paint();
+</script>
+</body></html>

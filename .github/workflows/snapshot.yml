@@ -30,7 +30,7 @@ jobs:
           python-version: "3.12"
       - run: python scripts/snapshot.py
         env:
-          TITHE_UA: "poe2-tithe/0.1 (+https://github.com/r3lik)"
+          COST_UA: "poe2-cost/0.1 (+https://github.com/r3lik)"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

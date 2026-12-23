@@ -12,7 +12,7 @@ import json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 BASE = "https://poe.ninja/poe2/api/economy"
-UA = os.environ.get("TITHE_UA", "poe2-tithe/0.1 (+https://github.com/r3lik)")
+UA = os.environ.get("COST_UA", "poe2-cost/0.1 (+https://github.com/r3lik)")
 OUT = os.path.join(os.path.dirname(__file__), "..", "data")
 # Current challenge league, softcore + hardcore. Picked from /leagues at run time.
 WANT = 2
