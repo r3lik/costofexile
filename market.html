@@ -36,6 +36,7 @@
   </div>
 </main>
 <script src="assets/cost.js"></script>
+<script src="assets/score.js"></script>
 <script>
 let all = null;
 Cost.boot("market.html", async T => {
@@ -55,7 +56,7 @@ Cost.boot("market.html", async T => {
     const q = document.querySelector("#qf").value.toLowerCase(), c = sel.value;
     const rows = T.snap.uniques.filter(u => (!c || u.category === c) && (!q || (u.name + " " + u.baseType).toLowerCase().includes(q))).slice(0, 200);
     document.querySelector("#uni").innerHTML = rows.map(u => `<tr><td><a class="mk-u" href="item.html?u=${encodeURIComponent(u.name)}&b=${encodeURIComponent(u.baseType)}">${T.esc(u.name)}<small>${T.esc(u.baseType)}</small></a></td>
-      <td class="r num small">${u.listingCount} ${T.conf(u.listingCount)}</td><td class="r">${T.price(u.primaryValue)}</td></tr>`).join("") || `<tr><td class="muted" colspan="3">Nothing found.</td></tr>`;
+      <td class="r num small">${u.listingCount} ${T.confHtml(T.scoreUnique(u))}</td><td class="r">${T.price(u.primaryValue)}</td></tr>`).join("") || `<tr><td class="muted" colspan="3">Nothing found.</td></tr>`;
   };
   document.querySelector("#qf").oninput = paint; sel.onchange = paint; paint();
 });

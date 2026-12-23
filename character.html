@@ -21,7 +21,9 @@
 .ap-slot .pv{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:1.05rem}
 .ap-slot.big .pv{font-size:1.3rem}
 .src{font:.58rem var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
-.src.est{color:var(--ink-2)}.src.paid{color:var(--verd)}
+.src.est{color:var(--ink-2)}.src .paid{color:var(--verd)}
+.ap-range{color:var(--ink-2);font-size:.95rem;margin-top:10px}
+.ap-warn{color:var(--neg);font-size:.88rem;margin:12px 0 0}
 .ap-extra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
 .ap-extra .ap-slot{min-height:84px}
 @media (max-width:560px){.ap-doll{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"weapon offhand" "helmet amulet" "body body" "ring1 ring2" "gloves boots" "belt belt"}.ap-extra{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -58,19 +60,16 @@
   </div>
 </main>
 <script src="assets/cost.js"></script>
+<script src="assets/score.js"></script>
 <script src="assets/samples.js"></script>
 <script>
 const key = new URLSearchParams(location.search).get("c") || "vigil";
 const C = COST_SAMPLES[key] || COST_SAMPLES.vigil;
 const LABEL = { weapon: "Weapon", offhand: "Off-hand", helmet: "Helmet", body: "Body", gloves: "Gloves", boots: "Boots", amulet: "Amulet", ring1: "Ring", ring2: "Ring", belt: "Belt", flask: "Flask", charm: "Charm", jewel1: "Jewel", jewel2: "Jewel" };
-function value(T, it) {
-  if (it.rarity === "unique") { const u = T.unique(it.name, it.base); return { div: u?.primaryValue ?? null, src: "ninja", n: u?.listingCount }; }
-  return { div: it.est, src: "est", n: it.listings };
-}
 function paidDiv(T, p) { return p.cur === "divine" ? p.amount : p.cur === "exalted" ? p.amount / p.rateEx : p.amount / (p.rateC || T.snap.rates.chaos); }
 
 Cost.boot("character.html", T => {
-  const priced = C.items.map(it => ({ it, ...value(T, it) }));
+  const priced = C.items.map(it => ({ it, ...T.appraise(it) }));
   const total = priced.reduce((a, p) => a + (p.div || 0), 0);
   document.querySelector("#head").innerHTML = `<h1>${T.esc(C.name)}</h1>
     <div class="meta">Lv ${C.level} · ${T.esc(C.cls)}${C.asc !== "—" ? " · " + T.esc(C.asc) : ""} · ${T.esc(C.stage)}
@@ -79,23 +78,29 @@ Cost.boot("character.html", T => {
 
   const slot = p => `<a class="ap-slot r-${p.it.rarity}${p.div >= 1 ? " big" : ""}" href="item.html?c=${key}&s=${p.it.slot}" style="grid-area:${p.it.slot}">
       <span><span class="sl">${LABEL[p.it.slot]}</span><div class="nm">${T.esc(p.it.name)}</div><div class="bs">${T.esc(p.it.base)}</div></span>
-      <span class="pv">${T.price(p.div)}<span class="src ${p.it.paid ? "paid" : p.src}">${p.it.paid ? "paid ✓" : p.src === "ninja" ? "ninja " + T.conf(p.n) : "est " + T.conf(p.n)}</span></span></a>`;
+      <span class="pv">${T.price(p.div)}<span class="src ${p.src}">${p.it.paid ? '<span class="paid">paid ✓</span> ' : ""}${p.src === "ninja" ? "ninja" : "est"} ${T.confHtml(p.conf)}</span></span></a>`;
   const main = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "amulet", "ring1", "ring2", "belt"];
   document.querySelector("#doll").innerHTML = main.map(s => { const p = priced.find(x => x.it.slot === s);
     return p ? slot(p) : `<div class="ap-slot empty" style="grid-area:${s}"><span class="sl">${LABEL[s]}</span><span class="small">${s === "offhand" && C.twoHanded ? "two-handed weapon" : "empty"}</span></div>`; }).join("");
   document.querySelector("#extra").innerHTML = priced.filter(p => !main.includes(p.it.slot)).map(slot).join("");
 
   const u = T.toUnits(total);
-  const bySrc = s => priced.filter(p => p.src === s).reduce((a, p) => a + (p.div || 0), 0);
+  // confidence -> a +/- band per item: 100 = exact, 0 = could be off by 90%
+  const err = p => Math.min(0.9, Math.max(0.05, (100 - p.conf.score) / 100));
+  const lo = priced.reduce((a, p) => a + (p.div || 0) * (1 - err(p)), 0), hi = priced.reduce((a, p) => a + (p.div || 0) * (1 + err(p)), 0);
+  const band = (a, b) => priced.filter(p => p.conf.score >= a && p.conf.score < b).reduce((s, p) => s + (p.div || 0), 0);
+  const H = band(50, 101), F = band(25, 50), Lw = band(0, 25), flagged = priced.filter(p => p.conf.flag === "outlier");
   document.querySelector("#total").innerHTML = `<div class="lab">Total gear value · ${T.esc(T.snap.league)}</div>
     <div class="big">${T.price(total)}</div>
     <div class="alt"><span class="num">${T.fmtN(u.div)} div</span><span class="num">${T.fmtN(u.chaos)} chaos</span><span class="num">${T.fmtN(u.ex)} ex</span></div>
-    <div class="ap-mix" title="share by price source"><span style="flex:${bySrc("ninja")};background:var(--acc)"></span><span style="flex:${bySrc("est")};background:var(--acc-dim)"></span></div>
-    <div class="small muted"><span style="color:var(--acc)">■</span> unique, poe.ninja ${T.fmtN(bySrc("ninja") / total * 100)}% &nbsp; <span style="color:var(--acc-dim)">■</span> rare estimate ${T.fmtN(bySrc("est") / total * 100)}%</div>`;
+    <div class="ap-range">Likely between ${T.price(lo)} and ${T.price(hi)}</div>
+    <div class="ap-mix" title="share of the total by confidence"><span style="flex:${H};background:var(--verd)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
+    <div class="small muted"><span style="color:var(--verd)">■</span> good or high ${T.fmtN(H / total * 100)}% &nbsp; <span style="color:var(--div)">■</span> fair ${T.fmtN(F / total * 100)}% &nbsp; <span style="color:var(--neg)">■</span> low ${T.fmtN(Lw / total * 100)}%</div>
+    ${flagged.length ? `<p class="ap-warn">! ${flagged.map(p => T.esc(p.it.name)).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}`;
 
   const sorted = [...priced].sort((a, b) => (b.div || 0) - (a.div || 0)), max = sorted[0].div || 1;
   document.querySelector("#rows").innerHTML = sorted.map(p => `<tr><td><a href="item.html?c=${key}&s=${p.it.slot}">${T.esc(p.it.name)}</a><span class="bar" style="width:${Math.max(1, (p.div || 0) / max * 100)}%"></span></td>
-    <td class="small">${p.src === "ninja" ? "poe.ninja" : "trade comps"} ${T.conf(p.n)}</td><td class="r">${T.price(p.div)}</td></tr>`).join("");
+    <td class="small">${p.src === "ninja" ? "poe.ninja" : "trade comps"} ${T.confHtml(p.conf)}</td><td class="r">${T.price(p.div)}</td></tr>`).join("");
 
   const paid = priced.filter(p => p.it.paid);
   document.querySelector("#paid").innerHTML = paid.length ? paid.map(p => { const pd = paidDiv(T, p.it.paid), d = (p.div || 0) - pd;

@@ -89,7 +89,12 @@ h1,h2,h3{font-family:var(--f-display);font-weight:400;letter-spacing:.03em;margi
 .badge{font:.66rem/1 var(--f-num);letter-spacing:.1em;text-transform:uppercase;padding:4px 7px;border:1px solid var(--rule-hi);color:var(--ink-2);border-radius:1px;white-space:nowrap}
 .badge.hc{color:var(--hc);border-color:var(--hc-dim)} .badge.sc{color:var(--acc);border-color:var(--acc-dim)}
 .badge.mock{color:var(--ink-3);border-style:dashed}
-.conf{display:inline-flex;gap:2px;vertical-align:middle} .conf i{width:5px;height:11px;background:var(--rule-hi)} .conf i.on{background:var(--verd)}
+.conf{display:inline-flex;gap:2px;align-items:center;vertical-align:middle;cursor:help} .conf i{width:5px;height:11px;background:var(--rule-hi)} .conf i.on{background:var(--verd)}
+.conf.l1 i.on{background:var(--neg)} .conf.l2 i.on{background:var(--div)}
+.conf b{font:700 .72rem/1 var(--f-num);color:var(--neg);margin-left:4px}
+.why{border:1px solid var(--rule);border-radius:var(--r);padding:14px 16px;background:var(--soot)}
+.why-h{display:flex;align-items:center;gap:10px;font-size:1rem;margin-bottom:8px}.why-h .num{font-size:1.5rem}
+.why ul{list-style:none;margin:0;padding:0;font-size:.92rem;display:grid;gap:4px}
 .btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;min-height:22px;border:1px solid var(--acc-dim);color:var(--ink);font:500 .78rem var(--f-num);text-transform:uppercase;letter-spacing:.1em;border-radius:var(--r)}
 .btn:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 7%,transparent)}
 .btn.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)} .btn.primary:hover{filter:brightness(1.1)}

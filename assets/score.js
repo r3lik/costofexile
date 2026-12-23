@@ -1,0 +1,97 @@
+/* Cost — price confidence scoring.
+   A score (0-100) says how much to trust a price, and every point lost comes with a reason.
+   Bars: 1 = 1-24, 2 = 25-49, 3 = 50-74, 4 = 75+. 0 bars = no price at all.
+
+   Sources and their ceilings:
+     paid     what the user logged             100  (it is the real price)
+     ninja    poe.ninja unique price            95
+     comps    trade comparables for a rare      70  (never 4 bars: rares are guesses)
+   Signals:
+     listings   more listings = a real market. log scale, 1 -> 0, 200+ -> 1
+     trend      7-day move. >25% = moving, >100% = unstable
+     outlier    unique priced >10x anything else in its slot on <100 listings, and no other
+                variant of it agrees -> likely price-fixed
+     floor      at poe.ninja's ~1 ex floor: price is "almost nothing", not a precise number
+     spread     comps only: how far apart the comparable asking prices are
+     match      comps only: share of the item's key mods the comparables matched            */
+(() => {
+  const T = window.Cost;
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const liquidity = (n) => clamp(Math.log10(Math.max(n || 0, 1)) / Math.log10(200));
+  const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))]; };
+
+  function peers() { // top two well-listed uniques per category, cached per snapshot
+    if (T._peerSnap === T.snap) return T._peers;
+    const top = {};
+    for (const u of T.snap.uniques) {
+      if ((u.listingCount || 0) < 10) continue;
+      const t = (top[u.category] ||= []);
+      if (!t.some((x) => x.name === u.name)) t.push(u);
+      t.sort((a, b) => b.primaryValue - a.primaryValue); t.length = Math.min(t.length, 2);
+    }
+    T._peerSnap = T.snap; T._peers = top;
+    return top;
+  }
+
+  function trendFactor(tr, why) {
+    const a = Math.abs(tr ?? 0);
+    if (a > 100) { why.push([`Price moved ${T.fmtN(tr)}% this week: unstable`, -1]); return 0.55; }
+    if (a > 25) { why.push([`Price moved ${T.fmtN(tr)}% this week`, -1]); return 0.8; }
+    if (tr != null) why.push([`Steady price this week (${tr > 0 ? "+" : ""}${T.fmtN(tr)}%)`, 1]);
+    return 1;
+  }
+
+  T.scoreUnique = (u) => {
+    const why = [];
+    if (!u || u.primaryValue == null) return { score: 0, why: [["No price for this item in this league", -1]] };
+    const n = u.listingCount || 0, L = liquidity(n);
+    why.push([`${n} listing${n === 1 ? "" : "s"}${n < 5 ? ": thin market" : n >= 200 ? ": deep market" : ""}`, n >= 50 ? 1 : n < 5 ? -1 : 0]);
+    let f = trendFactor(u.trend, why);
+    const top = peers()[u.category] || [], peer = top.find((x) => x.name !== u.name);
+    const ratio = peer ? u.primaryValue / peer.primaryValue : 0;
+    const twin = T.snap.uniques.find((x) => x.name === u.name && x !== u && (x.listingCount || 0) >= 3 &&
+      Math.abs(x.primaryValue / u.primaryValue - 1) < 0.3);
+    let flag = null;
+    if (ratio > 10 && n < 100 && !twin) {
+      flag = "outlier";
+      why.push([`${T.fmtN(ratio)}× the next ${u.category.replace(/[\[\]]/g, "").split("|").pop()} (${peer.name}) on only ${n} listings: may be price-fixed`, -1]);
+      f *= 0.35;
+    } else if (ratio > 10 && twin) why.push([`High for its slot, but the ${twin.baseType} version agrees`, 1]);
+    if (T.toUnits(u.primaryValue).ex < 1.5) why.push(["At the ~1 ex price floor: worth almost nothing", 0]);
+    return { score: Math.round(95 * (0.15 + 0.85 * L) * f), why, flag };
+  };
+
+  T.scoreComps = (it) => {
+    const why = [], c = it.comps || [], n = it.listings || c.length;
+    if (!c.length) return { score: 0, why: [["No comparable listings found", -1]] };
+    const L = liquidity(n), med = median(c), spread = (q(c, 0.75) - q(c, 0.25)) / med, m = it.match ?? 0.5;
+    why.push([`${n} comparable listing${n === 1 ? "" : "s"}`, n >= 15 ? 1 : n < 5 ? -1 : 0]);
+    why.push([spread < 0.25 ? "Comparable prices agree closely" : spread < 0.6 ? `Comparable prices spread ±${T.fmtN(spread * 50)}%` : "Comparable prices disagree a lot", spread < 0.25 ? 1 : spread < 0.6 ? 0 : -1]);
+    why.push([`Comparables match ${Math.round(m * 100)}% of this item's key mods`, m >= 0.75 ? 1 : m < 0.5 ? -1 : 0]);
+    why.push(["Rare item: an estimate, never certain", 0]);
+    const score = 70 * (0.25 + 0.75 * L) * (1 - 0.5 * clamp(spread)) * (0.5 + 0.5 * m);
+    return { score: Math.round(score), why, flag: spread >= 0.6 || m < 0.5 ? "weak" : null };
+  };
+
+  T.scorePaid = () => ({ score: 100, why: [["You logged what you paid: the real price", 1]] });
+
+  T.bars = (s) => (s >= 75 ? 4 : s >= 50 ? 3 : s >= 25 ? 2 : s > 0 ? 1 : 0);
+  T.confWord = (s) => ["none", "low", "fair", "good", "high"][T.bars(s)];
+  T.confHtml = (r) => {
+    const on = T.bars(r.score), tip = `Confidence ${r.score}/100 (${T.confWord(r.score)})\n` + r.why.map(([t, d]) => (d > 0 ? "+ " : d < 0 ? "− " : "· ") + t).join("\n");
+    return `<span class="conf l${on}${r.flag === "outlier" ? " warn" : ""}" title="${T.esc(tip)}" tabindex="0">${[0, 1, 2, 3].map((i) => `<i class="${i < on ? "on" : ""}"></i>`).join("")}${r.flag === "outlier" ? '<b aria-label="suspicious price">!</b>' : ""}</span>`;
+  };
+  T.whyHtml = (r) => `<div class="why"><div class="why-h"><span class="num">${r.score}</span>/100 · ${T.confWord(r.score)} ${T.confHtml(r)}</div>
+    <ul>${r.why.map(([t, d]) => `<li class="${d > 0 ? "up" : d < 0 ? "down" : "muted"}">${d > 0 ? "+" : d < 0 ? "−" : "·"} ${T.esc(t)}</li>`).join("")}</ul></div>`;
+
+  // one entry point for an equipped item. Confidence is for the MARKET value; a logged paid price is shown beside it at 100
+  T.appraise = (it) => {
+    if (it.rarity === "unique") {
+      const u = T.unique(it.name, it.base), r = T.scoreUnique(u);
+      return { div: u?.primaryValue ?? null, src: "ninja", n: u?.listingCount, conf: r, u };
+    }
+    const c = (it.comps || []).map((f) => f * it.est), r = T.scoreComps({ ...it, comps: c });
+    return { div: c.length ? median(c) : it.est, src: "est", n: it.listings, conf: r, comps: c };
+  };
+})();

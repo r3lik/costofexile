@@ -33,6 +33,11 @@ softcore and hardcore). Not affiliated with or endorsed by Grinding Gear Games.
 - Rares (phase 2): search the item's strongest mods at about 80% of its rolls, take the median of
   the cheapest instant-buyout matches, drop price-fixers.
 - Units: Auto = Exalted under 1 Chaos, Chaos under 1 Divine, otherwise Divine. Manual override.
+- Confidence (`assets/score.js`): 0-100 per price with reasons, shown as 1-4 bars (red/yellow/green).
+  Uniques: listings (log scale), 7-day trend (>25% moving, >100% unstable), outlier check (>10x the
+  next well-listed unique in its slot on <100 listings, unless another variant agrees). Rares: number
+  of comparables, their spread, share of key mods matched; capped at 70. Logged paid price = 100.
+  The character total shows a "likely between" range built from each item's confidence.
 - Paid price: logged by the user, stored with the Divine rate of that day.
 - Crafting: no API records it. We show a lower bound from visible marks (fractured, corrupted,
   desecrated, augment sockets) priced at current currency rates.

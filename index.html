@@ -34,7 +34,7 @@
 <main class="wrap fade">
   <div class="sm-grid">
     <section>
-      <h1 class="sm-title">What does your<br><em>character cost?</em></h1>
+      <h1 class="sm-title">What does your<br><em>exile cost?</em></h1>
       <p class="sm-lede">Import a character to see what each item it wears is worth at today's prices: in Exalted Orbs for cheap gear, Chaos Orbs for mid-range, Divine Orbs for expensive. Add what you paid for an item and it's shown next to the market price.</p>
 
       <div class="sm-tabs" role="tablist">
@@ -72,6 +72,7 @@
   </ol>
 </main>
 <script src="assets/cost.js"></script>
+<script src="assets/score.js"></script>
 <script src="assets/samples.js"></script>
 <script>
 document.querySelector(".sm-tabs").addEventListener("click", e => {
@@ -88,7 +89,7 @@ Cost.boot("index.html", async T => {
       <span class="k">1 Chaos</span><span class="num">${T.fmtN(s.rates.exalted / s.rates.chaos)}<span class="cur ex">ex</span></span><span class="stamp">${T.ago(s.fetched)}</span>
     </div>`).join("");
   document.querySelector("#samples").innerHTML = Object.entries(COST_SAMPLES).map(([k, c]) => {
-    const total = c.items.reduce((a, it) => a + (it.rarity === "unique" ? (T.unique(it.name, it.base)?.primaryValue || 0) : it.est), 0);
+    const total = c.items.reduce((a, it) => a + (T.appraise(it).div || 0), 0);
     return `<a href="character.html?c=${k}"><span>${T.esc(c.name)}<br><small>Lv ${c.level} ${T.esc(c.asc !== "—" ? c.asc : c.cls)} · ${T.esc(c.stage)}</small></span>${T.price(total)}</a>`;
   }).join("") + `<p class="small muted" style="margin-top:10px">Samples: uniques use live prices, rare estimates are placeholders.</p>`;
 });

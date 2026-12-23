@@ -33,6 +33,7 @@
 <body>
 <main class="wrap fade"><div class="it-grid" id="root"></div></main>
 <script src="assets/cost.js"></script>
+<script src="assets/score.js"></script>
 <script src="assets/samples.js"></script>
 <script>
 const q = new URLSearchParams(location.search);
@@ -41,12 +42,11 @@ if (q.get("c")) { const c = COST_SAMPLES[q.get("c")]; IT = c?.items.find(i => i.
 if (!IT) IT = { rarity: "unique", name: q.get("u") || "The Vertex", base: q.get("b") || "Tribal Mask", slot: "—" };
 
 Cost.boot("character.html", T => {
-  const isU = IT.rarity === "unique", u = isU ? T.unique(IT.name, IT.base) : null;
-  const div = isU ? u?.primaryValue ?? null : IT.est, n = isU ? u?.listingCount : IT.listings;
+  const A = T.appraise(IT), isU = IT.rarity === "unique", u = A.u || null, div = A.div, n = A.n;
   const units = div == null ? null : T.toUnits(div), best = div == null ? null : T.pickUnit(div);
   const modCls = m => m.startsWith("Fractured") ? "fr" : m.startsWith("Desecrated") ? "ds" : "";
   const variants = isU ? T.snap.uniques.filter(x => x.name === IT.name) : [];
-  const comps = !isU && div != null ? [0.82, 0.93, 1, 1.04, 1.18, 1.4].map((f, i) => ({ f, ilvl: 80 + i * 2, age: ["2 h", "5 h", "1 d", "1 d", "3 d", "6 d"][i] })) : [];
+  const comps = (A.comps || []).slice().sort((a, b) => a - b).map((v, i) => ({ v, ilvl: 80 + i * 2, age: ["2 h", "5 h", "1 d", "1 d", "3 d", "6 d"][i % 6] }));
   document.querySelector("#root").innerHTML = `
   <section>
     ${back ? `<a class="it-back" href="character.html?c=${back}">← back to ${T.esc(COST_SAMPLES[back].name)}</a>` : ""}
@@ -65,15 +65,16 @@ Cost.boot("character.html", T => {
       : `<p class="muted">No price for this item in ${T.esc(T.snap.league)} yet.</p>`}
     <div class="it-sec"><div class="it-facts">
       <div><div class="lab">Source</div>${isU ? "poe.ninja" : "trade comps <span class='badge mock'>mock</span>"}</div>
-      <div><div class="lab">Listings</div><span class="num">${n ?? "—"}</span> ${T.conf(n)}</div>
+      <div><div class="lab">Listings</div><span class="num">${n ?? "—"}</span></div>
       <div><div class="lab">7-day trend</div><span class="num">${u?.trend != null ? (u.trend > 0 ? "+" : "") + T.fmtN(u.trend) + "%" : "—"}</span></div>
       <div><div class="lab">Level req.</div><span class="num">${u?.levelRequired ?? "—"}</span></div>
     </div></div>
+    <div class="it-sec"><div class="rule"><b>Confidence</b> how much to trust this price</div>${T.whyHtml(A.conf)}</div>
     ${variants.length > 1 ? `<div class="it-sec"><div class="rule"><b>Variants</b> priced separately</div><table><thead><tr><th>Base</th><th class="r">Listings</th><th class="r">Value</th></tr></thead><tbody>
       ${variants.map(v => `<tr><td>${T.esc(v.baseType)}</td><td class="r num">${v.listingCount}</td><td class="r">${T.price(v.primaryValue)}</td></tr>`).join("")}</tbody></table></div>` : ""}
     ${comps.length ? `<div class="it-sec"><div class="rule"><b>Comparable listings</b> <span class="badge mock">mock</span></div><table><thead><tr><th>Match</th><th>Item level</th><th>Listed</th><th class="r">Asking</th></tr></thead><tbody>
-      ${comps.map((c, i) => `<tr><td>${4 - Math.min(3, i >> 1)}/4 mods</td><td class="num">${c.ilvl}</td><td>${c.age} ago</td><td class="r">${T.price(div * c.f)}</td></tr>`).join("")}</tbody></table>
-      <p class="it-note">Estimate = the median of the cheapest instant-buyout matches. Listings priced far below the rest are dropped as price-fixers.</p></div>` : ""}
+      ${comps.map((c, i) => `<tr><td>${Math.round((IT.match ?? 0.5) * 4)}/4 key mods</td><td class="num">${c.ilvl}</td><td>${c.age} ago</td><td class="r">${T.price(c.v)}</td></tr>`).join("")}</tbody></table>
+      <p class="it-note">Estimate = the median of these asking prices. Listings priced far below the rest are dropped as price-fixers.</p></div>` : ""}
     <div class="it-sec"><div class="rule"><b>What you paid</b> the best source of truth</div>
       <form class="it-form" onsubmit="event.preventDefault();Cost.logPaid(this)">
         <label>Amount<input name="amount" type="number" step="any" min="0" placeholder="${IT.paid?.amount ?? 12}" required></label>
