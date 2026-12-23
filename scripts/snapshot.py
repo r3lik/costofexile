@@ -100,9 +100,9 @@ def mirror_stats():
             body = r.read()
         if json.loads(body).get("result"):
             open(path, "wb").write(body)
-            print(f"stats.json: {len(body)} bytes")
+            print(f"::notice title=stat list::refreshed from GGG ({len(body)} bytes)")
     except Exception as e:
-        print("stats.json not refreshed:", repr(e))
+        print(f"::warning title=stat list::not refreshed from GGG: {e!r}")
 
 
 if __name__ == "__main__":
