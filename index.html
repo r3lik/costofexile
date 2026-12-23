@@ -33,6 +33,9 @@
 .sm-pane[hidden]{display:none}
 .sm-row{display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap}
 .sm-hint{font-size:.85rem;color:var(--ink-3);margin:10px 0 0}
+.sm-lg{display:flex;gap:8px;align-items:center;font:.66rem var(--f-num);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.sm-lg select{width:auto;padding:8px 10px;font:.85rem var(--f-body);text-transform:none;letter-spacing:0}
+.sm-err{color:var(--neg);margin:12px 0 0;font-size:.92rem}
 .sm-omens{padding:22px}
 .sm-rate{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--rule)}
 .sm-rate:last-of-type{border-bottom:0}
@@ -66,8 +69,13 @@
         <button role="tab" aria-selected="false" data-p="acct">PoE account</button>
       </div>
       <div class="sm-pane" data-p="pob">
-        <textarea rows="5" placeholder="Paste a PoB2 export code or a pobb.in link…"></textarea>
-        <div class="sm-row"><a class="btn primary" href="character.html?c=vigil">Show prices</a><span class="sm-hint">Decoded in your browser. Nothing leaves this page.</span></div>
+        <form id="pobform">
+        <textarea name="code" rows="5" placeholder="Paste a Path of Building 2 build code (Import/Export Build → Generate → Copy)" required></textarea>
+        <div class="sm-row"><button class="btn primary">Show prices</button>
+          <label class="sm-lg">Character is in <select name="league" id="implg"></select></label>
+          <span class="sm-hint">Decoded in your browser. Nothing leaves this page.</span></div>
+        <p class="sm-err" id="poberr" role="alert" hidden></p>
+        </form>
       </div>
       <div class="sm-pane" data-p="item" hidden>
         <textarea rows="8" placeholder="In game: hover an item, press Ctrl+C, paste here. One item or many."></textarea>
@@ -97,6 +105,7 @@
 <script src="assets/cost.js"></script>
 <script src="assets/score.js"></script>
 <script src="assets/samples.js"></script>
+<script src="assets/pob.js"></script>
 <script>
 (() => { // ritual circle: rings, rune band, heptagram {7/3}, inner seal
   const R = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ", c = 200, pt = (r, a) => [c + r * Math.sin(a), c - r * Math.cos(a)].map(v => v.toFixed(1)).join(" ");
@@ -120,6 +129,17 @@ document.querySelector(".sm-tabs").addEventListener("click", e => {
   document.querySelectorAll(".sm-pane").forEach(p => p.hidden = p.dataset.p !== b.dataset.p);
 });
 Cost.boot("index.html", async T => {
+  const lg = document.querySelector("#implg");
+  lg.innerHTML = T.index.leagues.map((l, i) => `<option value="${T.esc(l.id)}" ${i === T.leagueIdx ? "selected" : ""}>${T.esc(l.id)}</option>`).join("");
+  document.querySelector("#pobform").onsubmit = async e => {
+    e.preventDefault();
+    const err = document.querySelector("#poberr"), f = e.target; err.hidden = true;
+    try {
+      const char = await CostPoB.parse(f.code.value);
+      char.league = f.league.value;
+      location.href = "character.html?c=" + CostPoB.save(char, f.code.value);
+    } catch (x) { err.textContent = x.message; err.hidden = false; }
+  };
   // both leagues side by side, independent of the toggle
   const rows = await Promise.all(T.index.leagues.map(async l => [l, await (await fetch(l.file)).json()]));
   document.querySelector("#omens").innerHTML = rows.map(([l, s]) => `

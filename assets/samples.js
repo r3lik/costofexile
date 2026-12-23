@@ -49,5 +49,7 @@ window.COST_MARKERS = {
   corrupted: { label: "Corrupted", ids: ["vaal"], note: "one Vaal Orb (could be a drop)" },
   desecrated: { label: "Desecrated mod", ids: [], note: "an Abyssal Bone: priced once the Abyss feed is added" },
   perfectEx: { label: "Tier-1 mod, high ilvl", ids: ["perfect-exalted-orb"], note: "likely a Perfect Exalted Orb (inferred)" },
+  runes1: { label: "1 augment socket", ids: ["artificers"], note: "one Artificer's Orb (or it dropped with one)" },
   runes2: { label: "2 augment sockets", ids: ["artificers", "artificers"], note: "two Artificer's Orbs" },
+  runes3: { label: "3 augment sockets", ids: ["artificers", "artificers", "artificers"], note: "three Artificer's Orbs" },
 };

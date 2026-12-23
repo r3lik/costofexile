@@ -35,10 +35,11 @@
 <script src="assets/cost.js"></script>
 <script src="assets/score.js"></script>
 <script src="assets/samples.js"></script>
+<script src="assets/pob.js"></script>
 <script>
 const q = new URLSearchParams(location.search);
 let IT = null, back = null;
-if (q.get("c")) { const c = COST_SAMPLES[q.get("c")]; IT = c?.items.find(i => i.slot === q.get("s")); back = q.get("c"); }
+if (q.get("c")) { const k = q.get("c"), c = k.startsWith("pob-") ? CostPoB.load(k) : COST_SAMPLES[k]; IT = c?.items.find(i => i.slot === q.get("s")); back = c ? k : null; var BACKNAME = c?.name; }
 if (!IT) IT = { rarity: "unique", name: q.get("u") || "The Vertex", base: q.get("b") || "Tribal Mask", slot: "—" };
 
 Cost.boot("character.html", T => {
@@ -49,7 +50,7 @@ Cost.boot("character.html", T => {
   const comps = (A.comps || []).slice().sort((a, b) => a - b).map((v, i) => ({ v, ilvl: 80 + i * 2, age: ["2 h", "5 h", "1 d", "1 d", "3 d", "6 d"][i % 6] }));
   document.querySelector("#root").innerHTML = `
   <section>
-    ${back ? `<a class="it-back" href="character.html?c=${back}">← back to ${T.esc(COST_SAMPLES[back].name)}</a>` : ""}
+    ${back ? `<a class="it-back" href="character.html?c=${back}">← back to ${T.esc(BACKNAME)}</a>` : ""}
     <div class="panel it-card r-${IT.rarity}">
       <div class="tag">${T.esc(IT.rarity)} · ${T.esc(u?.category || IT.slot)}</div>
       <div class="nm">${T.esc(IT.name)}</div><div class="bs">${T.esc(IT.base)}</div>
@@ -62,9 +63,10 @@ Cost.boot("character.html", T => {
   <section>
     <div class="rule"><b>Market value</b> ${T.esc(T.snap.league)} · ${T.ago(T.snap.fetched)}</div>
     ${units ? `<div class="it-tri">${["ex", "chaos", "div"].map(k => `<div class="${k === best ? "pick" : ""}"><div class="lab">${{ ex: "Exalted", chaos: "Chaos", div: "Divine" }[k]}${k === best ? " · reads best" : ""}</div><div class="v">${T.price(div, k)}</div></div>`).join("")}</div>`
-      : `<p class="muted">No price for this item in ${T.esc(T.snap.league)} yet.</p>`}
+      : `<p class="muted">${isU ? `No price for this item in ${T.esc(T.snap.league)} yet.` : "Not priced yet: rare and magic items are priced from live trade listings, which aren't connected yet."}
+         <a href="${T.esc(T.tradeUrl(IT))}" target="_blank" rel="noopener">Check it on the trade site ↗</a></p>`}
     <div class="it-sec"><div class="it-facts">
-      <div><div class="lab">Source</div>${isU ? "poe.ninja" : "trade comps <span class='badge mock'>mock</span>"}</div>
+      <div><div class="lab">Source</div>${isU ? "poe.ninja" : A.src === "none" ? "not priced yet" : "trade comps <span class='badge mock'>mock</span>"}</div>
       <div><div class="lab">Listings</div><span class="num">${n ?? "—"}</span></div>
       <div><div class="lab">7-day trend</div><span class="num">${u?.trend != null ? (u.trend > 0 ? "+" : "") + T.fmtN(u.trend) + "%" : "—"}</span></div>
       <div><div class="lab">Level req.</div><span class="num">${u?.levelRequired ?? "—"}</span></div>

@@ -89,6 +89,12 @@
       const n = listings || 0, on = n >= 50 ? 4 : n >= 15 ? 3 : n >= 5 ? 2 : n >= 1 ? 1 : 0;
       return `<span class="conf" title="${n} listings">${[0, 1, 2, 3].map((i) => `<i class="${i < on ? "on" : ""}"></i>`).join("")}</span>`;
     },
+    /* Official trade site search for this base, cheapest first. A manual check until rare pricing is wired. */
+    tradeUrl(it, league) {
+      const q = { query: { status: { option: "any" }, type: it.base, stats: [{ type: "and", filters: [] }] }, sort: { price: "asc" } };
+      if (it.rarity === "unique") q.query.name = it.name;
+      return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league || this.snap.league)}?q=${encodeURIComponent(JSON.stringify(q))}`;
+    },
     esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); },
 
     chrome(active) {

@@ -91,6 +91,8 @@
       const u = T.unique(it.name, it.base), r = T.scoreUnique(u);
       return { div: u?.primaryValue ?? null, src: "ninja", n: u?.listingCount, conf: r, u };
     }
+    if (!it.est && !(it.comps || []).length) return { div: null, src: "none", n: 0,
+      conf: { score: 0, why: [[`${it.rarity === "magic" ? "Magic" : it.rarity === "normal" ? "Normal" : "Rare"} items are priced from live trade listings, which aren't connected yet`, -1]] } };
     const c = (it.comps || []).map((f) => f * it.est), r = T.scoreComps({ ...it, comps: c });
     return { div: c.length ? median(c) : it.est, src: "est", n: it.listings, conf: r, comps: c };
   };
