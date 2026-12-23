@@ -5,11 +5,18 @@
   const SKULL_D = "M32 5C18.5 5 9 14.6 9 27.2c0 7.3 3.2 12.6 7.6 15.8v6.3c0 1.9 1.4 3.2 3.2 3.2H23v-5.2h3.4v5.2h3.9v-5.2h3.4v5.2h3.9v-5.2H41v5.2h3.2c1.8 0 3.2-1.3 3.2-3.2V43c4.4-3.2 7.6-8.5 7.6-15.8C55 14.6 45.5 5 32 5Z" +
     "M17.5 27.5 30 30.5 28.2 37.4 20 36.4Z M46.5 27.5 34 30.5 35.8 37.4 44 36.4Z M32 38.6 29 44.6h6Z";
   const skull = (cls = "") => `<svg class="skull ${cls}" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${SKULL_D}"/></svg>`;
-  const SIGIL = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
+  /* Softcore gets a respawn mark instead of the skull: a circular "try again" arrow around a spare life.
+     Drawn in the same 64x64 box as the skull so either fits wherever the skull goes. */
+  const RESPAWN = `<path d="M14.7 22A20 20 0 1 1 14.7 42" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+    <path d="M7.6 34.6 19.9 39 9.5 47.2Z" fill="currentColor"/>
+    <path d="M32 41.5 23.6 33.2A4.9 4.9 0 0 1 32 26.4 4.9 4.9 0 0 1 40.4 33.2Z" fill="currentColor"/>`;
+  const markInner = (hc) => hc ? `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="${SKULL_D}"/>` : RESPAWN;
+  const sigil = (hc) => `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
     <circle cx="20" cy="20" r="18.5"/><circle cx="20" cy="20" r="15.5" stroke-dasharray="1 2.2"/>
-    <g transform="translate(8.6 8.2) scale(.36)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="${SKULL_D}"/></g></svg>`;
+    <g transform="translate(8.6 8.2) scale(.36)" stroke="none">${markInner(hc)}</g></svg>`;
+  const SIGIL = sigil(true);
   const T = (window.Cost = {
-    snap: null, index: null, skull, SKULL_D,
+    snap: null, index: null, skull, SKULL_D, markInner,
     unit: localStorage.getItem(LS.unit) || "auto",
     leagueIdx: +(localStorage.getItem(LS.league) || 0),
     listeners: [],
@@ -131,6 +138,11 @@
         this.leagueIdx = +b.dataset.i; localStorage.setItem(LS.league, this.leagueIdx);
         await this.load(); this.paintLeague(); this.emit();
       };
+      // the logo follows the league: skull for Hardcore, respawn arrow for Softcore
+      const brand = document.querySelector(".brand");
+      brand.querySelector("svg").outerHTML = sigil(this.hc);
+      brand.title = this.hc ? "Hardcore: one life" : "Softcore: respawns included";
+      document.querySelectorAll("[data-mark]").forEach((g) => { g.innerHTML = markInner(this.hc); });
       const r = this.snap.rates;
       document.querySelector("#stamp").textContent =
         `${this.snap.league} · updated ${this.ago(this.snap.fetched)} · 1 div = ${this.fmtN(r.exalted)} ex = ${this.fmtN(r.chaos)} c`;

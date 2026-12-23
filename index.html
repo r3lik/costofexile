@@ -123,7 +123,7 @@
     <g class="spin rev"><g fill="currentColor" stroke="none" font-size="15" font-family="serif" opacity=".9">${runes}</g><circle cx="200" cy="200" r="150"/></g>
     <path d="M${star} Z" stroke-linejoin="round"/>
     <circle cx="200" cy="200" r="62"/><circle cx="200" cy="200" r="54" stroke-dasharray="2 4"/>
-    <g class="crown" transform="translate(171 169) scale(.9)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="${Cost.SKULL_D}"/></g>
+    <g class="crown" data-mark transform="translate(171 169) scale(.9)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="${Cost.SKULL_D}"/></g>
     ${[...Array(7)].map((_, i) => { const [x, y] = pt(138, i * 2 * Math.PI / 7).split(" "); return `<g transform="translate(${x - 7} ${y - 7}) scale(.22)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="${Cost.SKULL_D}"/></g>`; }).join("")}</g>`;
   document.querySelector("#orn").innerHTML = Cost.skull("sm") + Cost.skull() + Cost.skull("sm");
 })();
@@ -157,7 +157,7 @@ Cost.boot("index.html", async T => {
   // both leagues side by side, independent of the toggle
   const rows = await Promise.all(T.index.leagues.map(async l => [l, await (await fetch(l.file)).json()]));
   document.querySelector("#omens").innerHTML = rows.map(([l, s]) => `
-    <div class="sm-rate"><h3>${T.esc(l.id)} <span class="badge ${l.hardcore ? "hc" : "sc"}">${l.hardcore ? "Hardcore" : "Softcore"}</span></h3>
+    <div class="sm-rate"><h3>${T.esc(l.id)} <span class="badge ${l.hardcore ? "hc" : "sc"}">${l.hardcore ? "HC" : "SC"}</span></h3>
       <span class="k">1 Divine</span><span class="num">${T.fmtN(s.rates.exalted)}<span class="cur ex">ex</span></span><span class="num">${T.fmtN(s.rates.chaos)}<span class="cur chaos">c</span></span>
       <span class="k">1 Chaos</span><span class="num">${T.fmtN(s.rates.exalted / s.rates.chaos)}<span class="cur ex">ex</span></span><span class="stamp">${T.ago(s.fetched)}</span>
     </div>`).join("");

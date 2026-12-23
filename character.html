@@ -179,11 +179,11 @@ Cost.boot("character.html", async T => {
   document.querySelector("#head").innerHTML = `<div><h1>${T.esc(C.name)}</h1>
     <div class="meta">${[C.level ? "Lv " + C.level : "", T.esc(C.cls || ""), C.asc && C.asc !== "—" ? T.esc(C.asc) : "", T.esc(C.stage || "")].filter(Boolean).join(" · ")}
       <span class="badge ${homeHC ? "hc" : "sc"}" title="the league this character is in now">${T.esc(home)}</span>
-      ${died ? `<span class="badge hc">${T.skull()}Died in Hardcore</span>` : ""}<span class="badge">${C.source === "paste" ? "pasted from the game" : "from Path of Building"}</span></div>
+      ${died ? `<span class="badge hc">${T.skull()}Died in HC</span>` : ""}<span class="badge">${C.source === "paste" ? "pasted from the game" : "from Path of Building"}</span></div>
     <div class="ap-played" id="played"></div>
     ${died ? '<div class="ap-played ap-rip" id="rip"></div>' : ""}</div>
     <div class="ap-ctl">
-      ${hcTwin && !C.diedInHC && C.source !== "paste" ? `<label class="ap-chk"><input type="checkbox" id="died" ${died ? "checked" : ""}> Died in Hardcore</label>` : ""}
+      ${hcTwin && !C.diedInHC && C.source !== "paste" ? `<label class="ap-chk"><input type="checkbox" id="died" ${died ? "checked" : ""}> Died in HC</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
         <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
       <div class="pick"><a class="btn" href="index.html">Import another</a>${SAVED.filter(c => c.id !== key).slice(0, 4).map(c => `<a class="btn" href="?c=${c.id}">${T.esc(c.name)}</a>`).join("")}</div>
