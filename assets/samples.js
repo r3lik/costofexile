@@ -3,7 +3,7 @@
    comparables worker exists. Markers drive the crafting-footprint estimate. */
 window.COST_SAMPLES = {
   novice: {
-    name: "AshenNovice", cls: "Mercenary", asc: "—", level: 58, stage: "Campaign · Act III",
+    name: "AshenNovice", league: "Conquerors of Wraeclast", cls: "Mercenary", asc: "—", level: 58, stage: "Campaign · Act III",
     items: [
       { slot: "weapon", rarity: "rare", name: "Gloom Thirst", comps: [0.9, 0.95, 1, 1, 1.1, 1.2], match: 0.9, base: "Bombard Crossbow", est: 0.012, listings: 22,
         mods: ["+38% Physical Damage", "Adds 9 to 17 Physical Damage", "+11% Attack Speed", "+14 to Dexterity"] },
@@ -20,7 +20,7 @@ window.COST_SAMPLES = {
     ],
   },
   vigil: {
-    name: "VigilOfTheBlackStar", cls: "Monk", asc: "Acolyte of Chayula", level: 94, stage: "Endgame · Tier 16 waystones", twoHanded: true,
+    name: "VigilOfTheBlackStar", league: "Conquerors of Wraeclast", diedInHC: true, cls: "Monk", asc: "Acolyte of Chayula", level: 94, stage: "Endgame · Tier 16 waystones", twoHanded: true,
     items: [
       { slot: "weapon", rarity: "rare", name: "Doom Spine", comps: [0.7, 0.9, 1, 1.3, 1.6, 2.1], match: 0.5, base: "Striking Quarterstaff", est: 12, listings: 6,
         mods: ["+3 to Level of all Melee Skills", "+168% Physical Damage", "+19% Attack Speed", "Fractured: +31% Critical Damage Bonus"],

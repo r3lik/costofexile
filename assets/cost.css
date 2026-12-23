@@ -40,7 +40,7 @@
   --f-display:"Cormorant SC",Georgia,serif; --f-body:"Cormorant Garamond",Georgia,serif; --body-w:500; --body-size:19px;
   --u:#ec9152; --r-rare:#ece08e; --r-magic:#a6b0f5;
 }
-:root{ --ex:#d9dde6; --chaos:#f0a35a; --div:#f2d675; --verd:#6fcf9c; --neg:#ef7b7f;
+:root{ --sc:#6fcf9c; --sc-dim:#24533b; --hcb:#ef5f6a; --hcb-dim:#5a1f26; --ex:#d9dde6; --chaos:#f0a35a; --div:#f2d675; --verd:#6fcf9c; --neg:#ef7b7f;
   --f-num:"IBM Plex Mono",ui-monospace,monospace; --r:2px; --pad:clamp(16px,3vw,32px); }
 body.hc{ --acc:var(--hc); --acc-dim:var(--hc-dim); --acc-ink:#0a0a0a; }
 *{box-sizing:border-box}
@@ -61,6 +61,8 @@ h1,h2,h3{font-family:var(--f-display);font-weight:400;letter-spacing:.03em;margi
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-family:var(--f-display);font-size:1.35rem;letter-spacing:.14em}
 .brand:hover{text-decoration:none}
 .brand svg{width:30px;height:30px;color:var(--acc)}
+.brand .wm{letter-spacing:.04em}
+.brand .wm i{font-family:var(--f-body);font-style:italic;font-size:.8em;color:var(--acc);letter-spacing:0;margin:0 .08em;text-transform:lowercase}
 .brand small{font:.6rem var(--f-num);letter-spacing:.12em;color:var(--ink-3);text-transform:uppercase;margin-left:2px}
 .nav{display:flex;gap:4px;margin-right:auto}
 .nav a{color:var(--ink-2);padding:8px 12px;font-family:var(--f-num);text-transform:uppercase;letter-spacing:.1em;font-size:.72rem;border-bottom:1px solid transparent}
@@ -87,7 +89,12 @@ h1,h2,h3{font-family:var(--f-display);font-weight:400;letter-spacing:.03em;margi
 .rule b{color:var(--acc);font-weight:400}
 .panel{background:var(--soot);border:1px solid var(--rule);border-radius:var(--r)}
 .badge{font:.66rem/1 var(--f-num);letter-spacing:.1em;text-transform:uppercase;padding:4px 7px;border:1px solid var(--rule-hi);color:var(--ink-2);border-radius:1px;white-space:nowrap}
-.badge.hc{color:var(--hc);border-color:var(--hc-dim)} .badge.sc{color:var(--acc);border-color:var(--acc-dim)}
+/* league colours are fixed in every theme: softcore green, hardcore red */
+.badge.hc{color:var(--hcb);border-color:var(--hcb-dim)} .badge.sc{color:var(--sc);border-color:var(--sc-dim)}
+#seg-league button.sc[aria-pressed=true],#pmode button.sc[aria-pressed=true]{background:var(--sc);color:#04130b}
+#seg-league button.hc[aria-pressed=true],#pmode button.hc[aria-pressed=true]{background:var(--hcb);color:#1a0507}
+#seg-league button.sc:not([aria-pressed=true]),#pmode button.sc:not([aria-pressed=true]){color:color-mix(in srgb,var(--sc) 70%,var(--ink-3))}
+#seg-league button.hc:not([aria-pressed=true]),#pmode button.hc:not([aria-pressed=true]){color:color-mix(in srgb,var(--hcb) 70%,var(--ink-3))}
 .badge.mock{color:var(--ink-3);border-style:dashed}
 .conf{display:inline-flex;gap:2px;align-items:center;vertical-align:middle;cursor:help} .conf i{width:5px;height:11px;background:var(--rule-hi)} .conf i.on{background:var(--verd)}
 .conf.l1 i.on{background:var(--neg)} .conf.l2 i.on{background:var(--div)}

@@ -1,14 +1,24 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Character — Cost</title>
+<title>Character — CostofExile</title>
 <script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/cost.css">
 <style>
 .ap-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 28px;padding:40px 0 26px;border-bottom:1px solid var(--rule)}
 .ap-head h1{font-size:clamp(1.8rem,4vw,2.8rem);overflow-wrap:anywhere}
 .ap-head .meta{color:var(--ink-2);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.ap-head .pick{margin-left:auto;display:flex;gap:8px}
+.ap-ctl{margin-left:auto;display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.ap-head .pick{display:flex;gap:8px;flex-wrap:wrap}
+.ap-chk{display:flex;gap:8px;align-items:center;font:.7rem var(--f-num);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);cursor:pointer}
+.ap-chk input{width:16px;height:16px;accent-color:var(--hcb);margin:0}
+.ap-why{flex-basis:100%;margin:0;color:var(--ink-2);font-size:.92rem}
+.ap-why b{color:var(--ink);font-weight:500}
+.pv2{display:flex;gap:8px;align-items:baseline;margin-top:6px;padding-top:6px;border-top:1px dashed var(--rule);font-size:.9rem;color:var(--ink-2)}
+.pv2 .badge{padding:2px 5px;font-size:.56rem}
+.ap-cmp{margin-top:18px;padding-top:16px;border-top:1px dashed var(--rule-hi)}
+.ap-cmp .big2{font-size:clamp(1.6rem,3.4vw,2.2rem);line-height:1.1;margin:6px 0 2px}
+.ap-total .lab .badge{margin-right:6px;padding:2px 5px;font-size:.56rem}
 .ap-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;padding-top:30px}
 @media (max-width:980px){.ap-grid{grid-template-columns:minmax(0,1fr)}}
 .ap-doll{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"weapon helmet offhand" "weapon body amulet" "ring1 body ring2" "gloves belt boots";gap:10px}
@@ -51,7 +61,7 @@
     </section>
     <section>
       <div class="panel ap-total" id="total"></div>
-      <div class="ap-sec"><div class="rule"><b>Value by item</b></div><table class="ap-tbl"><thead><tr><th>Item</th><th>Source</th><th class="r">Value</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="ap-sec"><div class="rule"><b>Value by item</b></div><table class="ap-tbl"><thead><tr id="rowhead"></tr></thead><tbody id="rows"></tbody></table></div>
       <div class="ap-sec"><div class="rule"><b>Paid vs market</b> from your purchases</div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
         <p class="ap-note">Paid prices are converted at the Divine rate on the day you bought, so a 15 ex boot bought when 1 div = 290 ex stays 15 ex of that day's money.</p></div>
       <div class="ap-sec"><div class="rule"><b>Crafting spend</b> minimum</div><table><tbody id="craft"></tbody></table>
@@ -68,39 +78,76 @@ const C = COST_SAMPLES[key] || COST_SAMPLES.vigil;
 const LABEL = { weapon: "Weapon", offhand: "Off-hand", helmet: "Helmet", body: "Body", gloves: "Gloves", boots: "Boots", amulet: "Amulet", ring1: "Ring", ring2: "Ring", belt: "Belt", flask: "Flask", charm: "Charm", jewel1: "Jewel", jewel2: "Jewel" };
 function paidDiv(T, p) { return p.cur === "divine" ? p.amount : p.cur === "exalted" ? p.amount / p.rateEx : p.amount / (p.rateC || T.snap.rates.chaos); }
 
-Cost.boot("character.html", T => {
+Cost.boot("character.html", async T => {
+  // Where the character lives vs which league's prices we use. A Hardcore death moves a character
+  // to the parent softcore league ("HC X" -> "X"), so its gear can be priced in either economy.
+  const home = C.league || T.index.leagues.find(l => !l.hardcore).id;
+  const hcTwin = T.index.leagues.find(l => l.id === "HC " + home);
+  const died = !!(C.diedInHC || localStorage.getItem("cost.died." + key));
+  const cmp = died && localStorage.getItem("cost.cmp") === "1";
+  const other = cmp ? await T.other(T.hc ? home : hcTwin.id) : null;
+  const tag = id => id.startsWith("HC ") ? "HC" : "SC";
+
   const priced = C.items.map(it => ({ it, ...T.appraise(it) }));
   const total = priced.reduce((a, p) => a + (p.div || 0), 0);
-  document.querySelector("#head").innerHTML = `<h1>${T.esc(C.name)}</h1>
-    <div class="meta">Lv ${C.level} · ${T.esc(C.cls)}${C.asc !== "—" ? " · " + T.esc(C.asc) : ""} · ${T.esc(C.stage)}
-      <span class="badge ${T.hc ? "hc" : "sc"}">${T.esc(T.snap.league)}</span><span class="badge mock">sample character</span></div>
-    <div class="pick">${Object.keys(COST_SAMPLES).map(k => `<a class="btn" href="?c=${k}" ${k === key ? 'style="border-color:var(--acc)"' : ""}>${T.esc(COST_SAMPLES[k].name.replace(/([a-z])([A-Z])/g, "$1 $2"))}</a>`).join("")}</div>`;
+  const B = other && T.withSnap(other, T2 => { const r = C.items.map(it => T2.appraise(it)), t = r.reduce((a, p) => a + (p.div || 0), 0);
+    return { r, total: t, fmt: v => T2.price(v), lab: tag(other.league) }; });
 
-  const slot = p => `<a class="ap-slot r-${p.it.rarity}${p.div >= 1 ? " big" : ""}" href="item.html?c=${key}&s=${p.it.slot}" style="grid-area:${p.it.slot}">
+  const mode = cmp ? "both" : T.hc ? "hc" : "sc";
+  document.querySelector("#head").innerHTML = `<div><h1>${T.esc(C.name)}</h1>
+    <div class="meta">Lv ${C.level} · ${T.esc(C.cls)}${C.asc !== "—" ? " · " + T.esc(C.asc) : ""} · ${T.esc(C.stage)}
+      <span class="badge sc" title="the league this character is in now">${T.esc(home)}</span>
+      ${died ? `<span class="badge hc">Died in Hardcore</span>` : ""}<span class="badge mock">sample character</span></div></div>
+    <div class="ap-ctl">
+      ${hcTwin && !C.diedInHC ? `<label class="ap-chk"><input type="checkbox" id="died" ${died ? "checked" : ""}> Died in Hardcore</label>` : ""}
+      ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
+        <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
+      <div class="pick">${Object.keys(COST_SAMPLES).map(k => `<a class="btn" href="?c=${k}" ${k === key ? 'style="border-color:var(--acc)"' : ""}>${T.esc(COST_SAMPLES[k].name.replace(/([a-z])([A-Z])/g, "$1 $2"))}</a>`).join("")}</div>
+    </div>
+    ${T.snap.league !== home && !cmp ? `<p class="ap-why">Priced at <b>${T.esc(T.snap.league)}</b> prices${died ? ", the league this character died in" : ""}. It now lives in ${T.esc(home)}.</p>` : ""}`;
+  const dEl = document.querySelector("#died");
+  if (dEl) dEl.onchange = () => { dEl.checked ? localStorage.setItem("cost.died." + key, "1") : localStorage.removeItem("cost.died." + key); T.emit(); };
+  const pm = document.querySelector("#pmode");
+  if (pm) pm.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    localStorage.setItem("cost.cmp", b.dataset.m === "both" ? "1" : "0");
+    const want = b.dataset.m === "hc" ? 1 : b.dataset.m === "sc" ? 0 : null;
+    const idx = want == null ? null : T.index.leagues.findIndex(l => !!l.hardcore === !!want);
+    if (idx != null && idx !== T.leagueIdx) document.querySelector(`#seg-league button[data-i="${idx}"]`).click(); else T.emit(); };
+
+  const slot = (p, i) => `<a class="ap-slot r-${p.it.rarity}${p.div >= 1 ? " big" : ""}" href="item.html?c=${key}&s=${p.it.slot}" style="grid-area:${p.it.slot}">
       <span><span class="sl">${LABEL[p.it.slot]}</span><div class="nm">${T.esc(p.it.name)}</div><div class="bs">${T.esc(p.it.base)}</div></span>
-      <span class="pv">${T.price(p.div)}<span class="src ${p.src}">${p.it.paid ? '<span class="paid">paid ✓</span> ' : ""}${p.src === "ninja" ? "ninja" : "est"} ${T.confHtml(p.conf)}</span></span></a>`;
+      <span><span class="pv">${T.price(p.div)}<span class="src ${p.src}">${p.it.paid ? '<span class="paid">paid ✓</span> ' : ""}${p.src === "ninja" ? "ninja" : "est"} ${T.confHtml(p.conf)}</span></span>
+      ${B ? `<span class="pv2"><span class="badge ${B.lab.toLowerCase()}">${B.lab}</span> ${B.fmt(B.r[i].div)}</span>` : ""}</span></a>`;
   const main = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "amulet", "ring1", "ring2", "belt"];
-  document.querySelector("#doll").innerHTML = main.map(s => { const p = priced.find(x => x.it.slot === s);
-    return p ? slot(p) : `<div class="ap-slot empty" style="grid-area:${s}"><span class="sl">${LABEL[s]}</span><span class="small">${s === "offhand" && C.twoHanded ? "two-handed weapon" : "empty"}</span></div>`; }).join("");
-  document.querySelector("#extra").innerHTML = priced.filter(p => !main.includes(p.it.slot)).map(slot).join("");
+  document.querySelector("#doll").innerHTML = main.map(s => { const i = priced.findIndex(x => x.it.slot === s);
+    return i >= 0 ? slot(priced[i], i) : `<div class="ap-slot empty" style="grid-area:${s}"><span class="sl">${LABEL[s]}</span><span class="small">${s === "offhand" && C.twoHanded ? "two-handed weapon" : "empty"}</span></div>`; }).join("");
+  document.querySelector("#extra").innerHTML = priced.map((p, i) => main.includes(p.it.slot) ? "" : slot(p, i)).join("");
 
   const u = T.toUnits(total);
   // confidence -> a +/- band per item: 100 = exact, 0 = could be off by 90%
   const err = p => Math.min(0.9, Math.max(0.05, (100 - p.conf.score) / 100));
-  const lo = priced.reduce((a, p) => a + (p.div || 0) * (1 - err(p)), 0), hi = priced.reduce((a, p) => a + (p.div || 0) * (1 + err(p)), 0);
+  const range = list => [list.reduce((a, p) => a + (p.div || 0) * (1 - err(p)), 0), list.reduce((a, p) => a + (p.div || 0) * (1 + err(p)), 0)];
+  const [lo, hi] = range(priced);
   const band = (a, b) => priced.filter(p => p.conf.score >= a && p.conf.score < b).reduce((s, p) => s + (p.div || 0), 0);
   const H = band(50, 101), F = band(25, 50), Lw = band(0, 25), flagged = priced.filter(p => p.conf.flag === "outlier");
-  document.querySelector("#total").innerHTML = `<div class="lab">Total gear value · ${T.esc(T.snap.league)}</div>
+  const cmpHtml = B ? (() => { const [l2, h2] = range(B.r), d = total ? (B.total - total) / total * 100 : 0;
+    return `<div class="ap-cmp"><div class="lab"><span class="badge ${B.lab.toLowerCase()}">${B.lab}</span> At ${T.esc(other.league)} prices</div>
+      <div class="big2">${B.fmt(B.total)}</div><div class="ap-range">Likely between ${B.fmt(l2)} and ${B.fmt(h2)} ·
+      <span class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : ""}${T.fmtN(d)}% in Divine terms</span></div></div>`; })() : "";
+  document.querySelector("#total").innerHTML = `<div class="lab"><span class="badge ${tag(T.snap.league).toLowerCase()}">${tag(T.snap.league)}</span> Total gear value · ${T.esc(T.snap.league)}</div>
     <div class="big">${T.price(total)}</div>
     <div class="alt"><span class="num">${T.fmtN(u.div)} div</span><span class="num">${T.fmtN(u.chaos)} chaos</span><span class="num">${T.fmtN(u.ex)} ex</span></div>
     <div class="ap-range">Likely between ${T.price(lo)} and ${T.price(hi)}</div>
     <div class="ap-mix" title="share of the total by confidence"><span style="flex:${H};background:var(--verd)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
     <div class="small muted"><span style="color:var(--verd)">■</span> good or high ${T.fmtN(H / total * 100)}% &nbsp; <span style="color:var(--div)">■</span> fair ${T.fmtN(F / total * 100)}% &nbsp; <span style="color:var(--neg)">■</span> low ${T.fmtN(Lw / total * 100)}%</div>
-    ${flagged.length ? `<p class="ap-warn">! ${flagged.map(p => T.esc(p.it.name)).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}`;
+    ${flagged.length ? `<p class="ap-warn">! ${flagged.map(p => T.esc(p.it.name)).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}
+    ${cmpHtml}`;
 
-  const sorted = [...priced].sort((a, b) => (b.div || 0) - (a.div || 0)), max = sorted[0].div || 1;
-  document.querySelector("#rows").innerHTML = sorted.map(p => `<tr><td><a href="item.html?c=${key}&s=${p.it.slot}">${T.esc(p.it.name)}</a><span class="bar" style="width:${Math.max(1, (p.div || 0) / max * 100)}%"></span></td>
-    <td class="small">${p.src === "ninja" ? "poe.ninja" : "trade comps"} ${T.confHtml(p.conf)}</td><td class="r">${T.price(p.div)}</td></tr>`).join("");
+  const order = priced.map((p, i) => i).sort((a, b) => (priced[b].div || 0) - (priced[a].div || 0)), max = priced[order[0]].div || 1;
+  document.querySelector("#rowhead").innerHTML = `<th>Item</th><th>Source</th><th class="r">${tag(T.snap.league)}</th>${B ? `<th class="r">${B.lab}</th>` : ""}`;
+  document.querySelector("#rows").innerHTML = order.map(i => { const p = priced[i];
+    return `<tr><td><a href="item.html?c=${key}&s=${p.it.slot}">${T.esc(p.it.name)}</a><span class="bar" style="width:${Math.max(1, (p.div || 0) / max * 100)}%"></span></td>
+    <td class="small">${p.src === "ninja" ? "poe.ninja" : "trade comps"} ${T.confHtml(p.conf)}</td><td class="r">${T.price(p.div)}</td>${B ? `<td class="r">${B.fmt(B.r[i].div)} ${T.confHtml(B.r[i].conf)}</td>` : ""}</tr>`; }).join("");
 
   const paid = priced.filter(p => p.it.paid);
   document.querySelector("#paid").innerHTML = paid.length ? paid.map(p => { const pd = paidDiv(T, p.it.paid), d = (p.div || 0) - pd;

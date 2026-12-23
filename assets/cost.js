@@ -18,13 +18,27 @@
       if (this.leagueIdx >= this.index.leagues.length) this.leagueIdx = 0;
       this.snap = await (await fetch(this.index.leagues[this.leagueIdx].file, { cache: "no-cache" })).json();
       document.body.classList.toggle("hc", this.hc);
-      this.byName = new Map();
-      for (const u of this.snap.uniques) {
+      this.byName = this.nameIndex(this.snap);
+      return this;
+    },
+    nameIndex(snap) {
+      const m = new Map();
+      for (const u of snap.uniques) {
         const k = u.name.toLowerCase();
         // keep the best-supported line per name (most listings), variants live in the full list
-        if (!this.byName.has(k) || (u.listingCount || 0) > (this.byName.get(k).listingCount || 0)) this.byName.set(k, u);
+        if (!m.has(k) || (u.listingCount || 0) > (m.get(k).listingCount || 0)) m.set(k, u);
       }
-      return this;
+      return m;
+    },
+    /* Run fn with another league's snapshot active (prices, rates, peers), then restore. */
+    async other(leagueId) {
+      const l = this.index.leagues.find((x) => x.id === leagueId);
+      return l ? (this._snaps ||= {})[l.id] ||= await (await fetch(l.file)).json() : null;
+    },
+    withSnap(snap, fn) {
+      const keep = [this.snap, this.byName];
+      this.snap = snap; this.byName = this.nameIndex(snap);
+      try { return fn(this); } finally { [this.snap, this.byName] = keep; }
     },
     unique(name, base) {
       if (base) {
@@ -78,7 +92,7 @@
       const bar = document.createElement("header");
       bar.className = "bar";
       bar.innerHTML = `<div class="wrap">
-        <a class="brand" href="index.html">${SIGIL}<span>COST</span><small>PoE2</small></a>
+        <a class="brand" href="index.html">${SIGIL}<span class="wm">Cost<i>of</i>Exile</span><small>PoE2</small></a>
         <nav class="nav">${pages.map(([h, t]) => `<a href="${h}" ${h === active ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
         <div class="ctl"><label>League</label><div class="seg" id="seg-league"></div></div>
         <div class="ctl"><label>Show in</label><div class="seg" id="seg-unit">
@@ -89,7 +103,7 @@
       foot.className = "foot";
       foot.innerHTML = `<div class="wrap"><span>Prices: <a href="https://poe.ninja/poe2/economy">poe.ninja</a> economy data, snapshotted hourly. <span id="stamp" class="stamp"></span></span>
         <span>Built by <a href="https://r3lik.com">r3lik</a></span></div>
-        <div class="wrap footnote">Cost is a fan-made tool. This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.</div>`;
+        <div class="wrap footnote">CostofExile is a fan-made tool. This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.</div>`;
       document.body.append(foot);
       // design picker: review aid while choosing an option, removed once one is picked
       const TH = window.COST_THEMES || {}, cur = document.documentElement.dataset.theme;
@@ -112,7 +126,7 @@
     paintLeague() {
       const seg = document.querySelector("#seg-league");
       seg.innerHTML = this.index.leagues.map((l, i) =>
-        `<button data-i="${i}" aria-pressed="${i === this.leagueIdx}" title="${this.esc(l.id)}">${l.hardcore ? "HC" : "SC"}</button>`).join("");
+        `<button class="${l.hardcore ? "hc" : "sc"}" data-i="${i}" aria-pressed="${i === this.leagueIdx}" title="${this.esc(l.id)}">${l.hardcore ? "HC" : "SC"}</button>`).join("");
       seg.onclick = async (e) => {
         const b = e.target.closest("button"); if (!b) return;
         this.leagueIdx = +b.dataset.i; localStorage.setItem(LS.league, this.leagueIdx);
