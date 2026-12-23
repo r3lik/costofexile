@@ -18,6 +18,12 @@
   text-shadow:0 0 22px color-mix(in srgb,var(--acc) 55%,transparent),0 0 2px color-mix(in srgb,var(--acc) 80%,transparent)}
 .sm-title .rest{white-space:nowrap}
 .sm-tag{margin:22px 0 0;font-family:var(--f-display);font-size:clamp(1.15rem,2vw,1.45rem);color:var(--ink);letter-spacing:.02em}
+.sm-feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:56px 0 0;background:var(--rule);border:1px solid var(--rule)}
+.sm-feat>div{background:var(--void);padding:18px 20px}
+.sm-feat h3{font-size:1.05rem;margin:0 0 6px;color:var(--ink)}
+.sm-feat p{margin:0;color:var(--ink-2);font-size:.92rem;line-height:1.5}
+@media (max-width:900px){.sm-feat{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media (max-width:560px){.sm-feat{grid-template-columns:minmax(0,1fr)}}
 .sm-lede{color:var(--ink-2);max-width:36em;margin:10px 0 0;font-size:1.05rem}
 .orn{display:flex;align-items:center;gap:12px;color:var(--acc-dim);margin:26px 0 0;max-width:36em}
 .orn::before,.orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,currentColor,transparent)}
@@ -44,10 +50,6 @@
 .sm-ex a{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--rule);color:var(--ink)}
 .sm-ex a:hover{text-decoration:none;color:var(--acc)}
 .sm-ex small{color:var(--ink-3);font-size:.8rem}
-.sm-steps{counter-reset:s;list-style:none;padding:0;margin:56px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--rule)}
-.sm-steps li{padding:18px 18px 0 0;color:var(--ink-2);font-size:.92rem}
-.sm-steps li::before{counter-increment:s;content:"Step " counter(s);display:block;font:.68rem var(--f-num);letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
-@media (max-width:900px){.sm-steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 </style></head>
 <body>
 <main class="wrap fade">
@@ -55,7 +57,7 @@
     <div>
       <h1 class="sm-title"><span class="l1">What is your</span><span class="rest"><span class="ex">exile</span> worth?</span></h1>
       <p class="sm-tag">To you, a lot. Track the actual market value of your character.</p>
-      <p class="sm-lede">Import a character to see what each item it wears is worth at today's prices, in Exalted, Chaos or Divine Orbs. Add what you paid for an item and it's shown next to the market price.</p>
+      <p class="sm-lede">Import a character and every item it wears is priced at today's market, in Exalted, Chaos or Divine Orbs, for Softcore or Hardcore. Uniques use live poe.ninja prices; rares are priced from similar listings on the official trade site. Log what you paid and see how your gear has gained or lost value since.</p>
       <div class="orn" aria-hidden="true"><span id="orn"></span></div>
     </div>
     <svg class="hero-sigil" id="sigil" viewBox="0 0 400 400" aria-hidden="true"></svg>
@@ -100,12 +102,17 @@
     </aside>
   </div>
 
-  <ol class="sm-steps">
-    <li>Import a character with a Path of Building code. Account sign-in comes once GGG approves the app.</li>
-    <li>Uniques are priced from poe.ninja. Rares are priced from comparable trade listings, with a confidence rating.</li>
-    <li>Each value shows in Exalted, Chaos or Divine Orbs, whichever reads best.</li>
-    <li>Add what you paid on the Purchases page. That figure beats any estimate.</li>
-  </ol>
+  <section class="sm-feat" aria-label="What CostofExile does">
+    <div><h3>Import in seconds</h3><p>Paste a Path of Building code, or copy items straight from the game (hover, Ctrl+C) and paste them. Everything is read in your browser.</p></div>
+    <div><h3>Every item priced</h3><p>Uniques and currency come from poe.ninja, refreshed hourly. Rares are matched by base and mods against live trade listings, and prices other players found are shared for 24 hours.</p></div>
+    <div><h3>One click for rares</h3><p>The optional helper extension searches the trade site with your own login and fills in rare prices for the whole character in about a minute.</p></div>
+    <div><h3>Ex, Chaos or Divine</h3><p>Each value shows in whichever currency reads best, or pick one. Switch between the Softcore and Hardcore economies at any time.</p></div>
+    <div><h3>Know how sure a price is</h3><p>Every price has a 1–4 bar confidence rating with the reasons: how many listings, how close they are, how recent. Character totals show a range.</p></div>
+    <div><h3>What you paid vs now</h3><p>Log purchases at the day's Divine rate and see the gain or loss against today's market, per item and for the whole character.</p></div>
+    <div><h3>Died in Hardcore?</h3><p>Compare your gear at Softcore and Hardcore prices side by side, and keep the date and cause of death with the character.</p></div>
+    <div><h3>Value per hour</h3><p>Paste your /played time to see how much gear value you have built per hour played.</p></div>
+    <div><h3>Market</h3><p>Browse current unique and currency prices for the live league, with listing counts and 7-day trends.</p></div>
+  </section>
 </main>
 <script src="assets/cost.js"></script>
 <script src="assets/score.js"></script>
