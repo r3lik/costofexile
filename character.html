@@ -16,6 +16,10 @@
 .ap-played b{color:var(--ink);font-weight:500}.ap-played .hg{color:var(--acc);font-size:1.1rem}
 .ap-pf{display:flex;gap:8px;align-items:center;width:min(560px,100%)}.ap-pf input{padding:8px 10px;font-size:.85rem}.ap-pf .btn{padding:8px 12px}
 .lnk{all:unset;cursor:pointer;color:var(--acc);font:.7rem var(--f-num);letter-spacing:.1em;text-transform:uppercase;margin-left:6px}.lnk:hover{text-decoration:underline}
+.ap-rip{color:var(--ink-2)} .ap-rip .rs{color:var(--hcb);width:18px;height:18px;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--hcb) 50%,transparent))}
+.ap-rip b{color:#f2b8bb}
+.ap-rf input[type=date]{width:auto;color-scheme:dark}.ap-rf .lnk{white-space:nowrap}
+.ap-hint{flex-basis:100%}
 .ap-why{flex-basis:100%;margin:0;color:var(--ink-2);font-size:.92rem}
 .ap-why b{color:var(--ink);font-weight:500}
 .pv2{display:flex;gap:8px;align-items:baseline;margin-top:6px;padding-top:6px;border-top:1px dashed var(--rule);font-size:.9rem;color:var(--ink-2)}
@@ -110,7 +114,8 @@ Cost.boot("character.html", async T => {
     <div class="meta">Lv ${C.level} · ${T.esc(C.cls)}${C.asc !== "—" ? " · " + T.esc(C.asc) : ""} · ${T.esc(C.stage)}
       <span class="badge sc" title="the league this character is in now">${T.esc(home)}</span>
       ${died ? `<span class="badge hc">${T.skull()}Died in Hardcore</span>` : ""}<span class="badge mock">sample character</span></div>
-    <div class="ap-played" id="played"></div></div>
+    <div class="ap-played" id="played"></div>
+    ${died ? '<div class="ap-played ap-rip" id="rip"></div>' : ""}</div>
     <div class="ap-ctl">
       ${hcTwin && !C.diedInHC ? `<label class="ap-chk"><input type="checkbox" id="died" ${died ? "checked" : ""}> Died in Hardcore</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
@@ -134,6 +139,40 @@ Cost.boot("character.html", async T => {
     pEl.querySelector("#pedit").onclick = () => paintPlayed(true);
   };
   paintPlayed();
+
+  // RIP: no API has the death date or killer. Date: typed, or found in the game's Client.txt log
+  // ("<name> has been slain." lines carry a timestamp; read locally, never uploaded). Killer: typed.
+  const ripKey = "cost.rip." + key, rip = JSON.parse(localStorage.getItem(ripKey) || "null") || C.rip || null, rEl = document.querySelector("#rip");
+  const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const paintRip = (edit) => {
+    if (!rEl) return;
+    if (edit || !rip) {
+      rEl.innerHTML = `<form class="ap-pf ap-rf">${T.skull("rs")}<input type="date" name="d" value="${rip?.date || ""}" required title="Date of death">
+        <input name="c" placeholder="Killed by (optional)" value="${T.esc(rip?.cause || "")}"><button class="btn">Save</button>
+        <label class="lnk" title="Find the date in your game log. The file is read in your browser and never uploaded.">Client.txt<input type="file" accept=".txt" hidden></label></form>
+        <span class="ap-hint small muted" id="riphint"></span>`;
+      const fm = rEl.querySelector("form");
+      fm.onsubmit = e => { e.preventDefault(); localStorage.setItem(ripKey, JSON.stringify({ date: fm.d.value, cause: fm.c.value.trim(), src: fm.dataset.src || "typed" })); T.emit(); };
+      fm.querySelector("input[type=file]").onchange = async e => {
+        const file = e.target.files[0], hint = rEl.querySelector("#riphint"); if (!file) return;
+        hint.textContent = "Reading the log…";
+        const needle = `: ${C.name} has been slain`, re = /^(\d{4})\/(\d{2})\/(\d{2}) /;
+        let last = null, tail = "";
+        const rd = file.stream().pipeThrough(new TextDecoderStream()).getReader();
+        for (;;) { const { value, done } = await rd.read(); if (done) break;
+          const lines = (tail + value).split("\n"); tail = lines.pop();
+          for (const l of lines) if (l.includes(needle)) { const m = l.match(re); if (m) last = `${m[1]}-${m[2]}-${m[3]}`; } }
+        if (last) { fm.d.value = last; fm.dataset.src = "Client.txt"; hint.textContent = `Found: ${C.name} was slain on ${fmtDate(last)}. The log doesn't say by what.`; }
+        else hint.textContent = `No death for ${C.name} in that log. It only covers sessions on this PC since the file was last cleared.`;
+      };
+      return;
+    }
+    rEl.innerHTML = `${T.skull("rs")} <b>RIP'd ${fmtDate(rip.date)}</b>${rip.cause ? ` to <b>${T.esc(rip.cause)}</b>` : ""}
+      ${rip.src === "Client.txt" ? '<span class="muted small">(date from Client.txt)</span>' : ""}
+      ${!localStorage.getItem(ripKey) && C.rip ? '<span class="badge mock">sample</span>' : ""} <button class="lnk" id="ripedit">edit</button>`;
+    rEl.querySelector("#ripedit").onclick = () => paintRip(true);
+  };
+  paintRip();
   const dEl = document.querySelector("#died");
   if (dEl) dEl.onchange = () => { dEl.checked ? localStorage.setItem("cost.died." + key, "1") : localStorage.removeItem("cost.died." + key); T.emit(); };
   const pm = document.querySelector("#pmode");

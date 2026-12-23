@@ -20,7 +20,7 @@ window.COST_SAMPLES = {
     ],
   },
   vigil: {
-    name: "VigilOfTheBlackStar", league: "Conquerors of Wraeclast", diedInHC: true, playedMin: 4870, cls: "Monk", asc: "Acolyte of Chayula", level: 94, stage: "Endgame · Tier 16 waystones", twoHanded: true,
+    name: "VigilOfTheBlackStar", league: "Conquerors of Wraeclast", diedInHC: true, playedMin: 4870, rip: { date: "2026-12-19", cause: "a Rare Abyssal monster", src: "typed" }, cls: "Monk", asc: "Acolyte of Chayula", level: 94, stage: "Endgame · Tier 16 waystones", twoHanded: true,
     items: [
       { slot: "weapon", rarity: "rare", name: "Doom Spine", comps: [0.7, 0.9, 1, 1.3, 1.6, 2.1], match: 0.5, base: "Striking Quarterstaff", est: 12, listings: 6,
         mods: ["+3 to Level of all Melee Skills", "+168% Physical Damage", "+19% Attack Speed", "Fractured: +31% Critical Damage Bonus"],
