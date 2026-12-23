@@ -12,7 +12,7 @@ import json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 BASE = "https://poe.ninja/poe2/api/economy"
-UA = os.environ.get("COST_UA", "poe2-cost/0.1 (+https://github.com/r3lik)")
+UA = os.environ.get("COST_UA", "CostofExile/0.1 (+https://costofexile.com)")
 OUT = os.path.join(os.path.dirname(__file__), "..", "data")
 # Current challenge league, softcore + hardcore. Picked from /leagues at run time.
 WANT = 2
@@ -84,6 +84,25 @@ def main():
         print(f"{lid}: 1 div = {snap['rates']}  uniques={len(snap['uniques'])}")
     json.dump(index, open(os.path.join(OUT, "index.json"), "w"), indent=1)
     json.dump(etags, open(ETAGS, "w"))
+    mirror_stats()
+
+
+def mirror_stats():
+    """Copy GGG's public trade stat list to data/stats.json once a day. The CostofExile API reads this copy when
+    GGG refuses its datacenter IP. A failure here never fails the snapshot: the previous copy stays."""
+    path = os.path.join(OUT, "stats.json")
+    if os.path.exists(path) and time.time() - os.path.getmtime(path) < 20 * 3600:
+        return
+    try:
+        req = urllib.request.Request("https://www.pathofexile.com/api/trade2/data/stats",
+                                     headers={"User-Agent": UA, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            body = r.read()
+        if json.loads(body).get("result"):
+            open(path, "wb").write(body)
+            print(f"stats.json: {len(body)} bytes")
+    except Exception as e:
+        print("stats.json not refreshed:", repr(e))
 
 
 if __name__ == "__main__":
