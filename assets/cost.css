@@ -80,6 +80,8 @@ h1,h2,h3{font-family:var(--f-display);font-weight:400;letter-spacing:.03em;margi
 .seg button:hover:not([aria-pressed=true]){color:var(--ink)}
 .ctl{display:flex;gap:10px;align-items:center}
 .ctl label{font:.65rem var(--f-num);color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em}
+.ctl .lgname{display:block;font:500 .8rem var(--f-body,inherit);letter-spacing:.02em;text-transform:none;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22ch}
+@media (max-width:560px){.ctl .lgname{max-width:14ch}}
 @media (max-width:860px){.bar .wrap{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:10px;gap:10px}.nav{order:3;width:100%;overflow-x:auto}.nav a{padding:10px}}
 
 /* currency tags */

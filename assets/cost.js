@@ -111,7 +111,7 @@
       bar.innerHTML = `<div class="wrap">
         <a class="brand" href="index.html">${SIGIL}<span class="wm">Cost<i>of</i>Exile</span></a>
         <nav class="nav">${pages.map(([h, t]) => `<a href="${h}" ${h === active ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
-        <div class="ctl"><label>League</label><div class="seg" id="seg-league"></div></div>
+        <div class="ctl ctl-lg"><label>League <b id="lgname" class="lgname"></b></label><div class="seg" id="seg-league"></div></div>
         <div class="ctl"><label>Show in</label><div class="seg" id="seg-unit">
           ${["auto", "ex", "chaos", "div"].map((u) => `<button data-u="${u}" aria-pressed="${u === this.unit}" title="${{ auto: "Pick the unit per price", ex: "Exalted Orbs", chaos: "Chaos Orbs", div: "Divine Orbs" }[u]}">${{ auto: "auto", ex: "ex", chaos: "c", div: "div" }[u]}</button>`).join("")}</div></div>
       </div>`;
@@ -138,6 +138,9 @@
         this.leagueIdx = +b.dataset.i; localStorage.setItem(LS.league, this.leagueIdx);
         await this.load(); this.paintLeague(); this.emit();
       };
+      // the live league's name (the softcore id; the HC league is the same name with "HC " in front)
+      const lgName = this.snap.league.replace(/^HC /, "");
+      const ln = document.querySelector("#lgname"); ln.textContent = lgName; ln.title = lgName;
       // the logo follows the league: skull for Hardcore, respawn arrow for Softcore
       const brand = document.querySelector(".brand");
       brand.querySelector("svg").outerHTML = sigil(this.hc);
