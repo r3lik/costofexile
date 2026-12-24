@@ -48,9 +48,8 @@
 @media (max-width:900px){.sm-grid{grid-template-columns:minmax(0,1fr);gap:40px}}
 .sm-tabs{display:flex;gap:0;border-bottom:1px solid var(--rule)}
 .sm-tabs button{all:unset;cursor:pointer;padding:12px 16px;font-family:var(--f-display);letter-spacing:.08em;color:var(--ink-3);border-bottom:1px solid transparent;margin-bottom:-1px;white-space:nowrap;text-align:center}
-.sm-tabs .sh{display:none}
 /* narrow screens: short labels, three equal tabs on one row */
-@media (max-width:640px){.sm-tabs button{flex:1;padding:12px 4px;font-size:.8rem;letter-spacing:.04em}.sm-tabs .lg{display:none}.sm-tabs .sh{display:inline}.sm-tabs .soon{margin-left:3px}}
+@media (max-width:640px){.sm-tabs button{flex:1;padding:12px 4px;font-size:.8rem;letter-spacing:.04em}.sm-tabs .soon{margin-left:3px}}
 .sm-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
 .sm-pane{padding:22px 0}
 .sm-pane[hidden]{display:none}
@@ -83,9 +82,9 @@
     <section id="import">
 
       <div class="sm-tabs" role="tablist">
-        <button role="tab" aria-selected="true" data-p="pob"><span class="lg">Path of Building code</span><span class="sh">PoB code</span></button>
+        <button role="tab" aria-selected="true" data-p="pob"><span title="Path of Building code">PoB code</span></button>
         <button role="tab" aria-selected="false" data-p="item">Item text</button>
-        <button role="tab" aria-selected="false" data-p="acct"><span class="lg">PoE account</span><span class="sh">Account</span> <span class="soon">soon</span></button>
+        <button role="tab" aria-selected="false" data-p="acct"><span title="Path of Exile account">Account</span> <span class="soon">soon</span></button>
       </div>
       <div class="sm-pane" data-p="pob">
         <form id="pobform">
