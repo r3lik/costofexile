@@ -30,6 +30,18 @@
     if (/(Charm|Ring|Amulet|Belt|Jewel|Quiver)$/.test(b)) return w.slice(-2).join(" ");
     return w.length >= 3 || /'s$/.test(w[0]) ? w.slice(1).join(" ") : b;
   }
+  /* Newer PoB exports write mods as ranges plus where the roll sits: "{range:0.21}+(105-124) to maximum Mana".
+     Turn that into the rolled value ("+109 to maximum Mana") the way PoB does: min + (max - min) * range, rounded
+     to the precision of the range bounds. Several ranges in one line use the listed positions in order. */
+  function rolled(text, pos) {
+    let k = 0;
+    return text.replace(/\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g, (_, a, b) => {
+      const lo = +a, hi = +b, r = pos ? (pos[Math.min(k, pos.length - 1)] ?? 0.5) : 0.5; k++;
+      const dec = Math.max((a.split(".")[1] || "").length, (b.split(".")[1] || "").length);
+      const v = lo + (hi - lo) * r;
+      return dec ? (+v.toFixed(dec)).toString() : String(Math.round(v));
+    });
+  }
   function parseItem(raw) {
     const lines = raw.split("\n").map((l) => l.trim()).filter(Boolean);
     const it = { mods: [], markers: [], runes: [] };
@@ -49,7 +61,8 @@
       if (/^Corrupted$/i.test(l)) { it.markers.push("corrupted"); continue; }
       if (!inMods) continue;
       const tags = [...l.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
-      const text = l.replace(/\{[^}]*\}/g, "").trim();
+      const rng = (l.match(/\{range:([\d.,]+)\}/) || [])[1];
+      const text = rolled(l.replace(/\{[^}]*\}/g, "").trim(), rng ? rng.split(",").map(Number) : null);
       if (!text) continue;
       if (tags.includes("rune") || tags.includes("enchant")) { implicits--; continue; } // socketed rune lines, not item mods
       if (implicits > 0) { implicits--; it.mods.push({ text, kind: "implicit" }); continue; }
@@ -136,7 +149,7 @@
   }
 
   window.CostPoB = {
-    parse, hash, parseItemText,
+    parse, hash, parseItemText, _parseItem: parseItem,
     save(char, code) { const id = "pob-" + hash(code.trim()); char.savedAt = Date.now(); localStorage.setItem("cost.char." + id, JSON.stringify(char)); return id; },
     load(id) { try { return JSON.parse(localStorage.getItem("cost.char." + id)); } catch { return null; } },
     /* characters saved in this browser, newest first */

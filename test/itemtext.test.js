@@ -67,3 +67,29 @@ test("several items in one paste, rings numbered, flavour text and Corrupted ski
 test("not item text -> clear error", () => {
   assert.throws(() => P.parseItemText("hello"), /doesn't look like item text/);
 });
+
+// PoB codes store mods as tier ranges + roll position; the importer must resolve them to numbers
+test("PoB item: (min-max) ranges resolve to the rolled value", () => {
+  const raw = `Rarity: RARE
+Empyrean Strap
+Fine Belt
+Charm Slots: 2
+Prefix: {range:0}IncreasedLife6
+Item Level: 81
+Implicits: 2
+{tags:charm}Has 2 Charm Slots
+{range:1}Flasks gain (0.25-0.33) charges per Second
+{tags:resource,mana}{prefix}{fractured}{range:0.210526}+(105-124) to maximum Mana
+{tags:resource,life}{prefix}{range:0}+(80-99) to maximum Life
+{tags:elemental_resistance}{suffix}{range:0.75}+(36-40)% to Lightning Resistance
+{tags:charm}{prefix}{desecrated}{custom}{range:0}(10-18)% chance for Charms you use to not consume Charges
+Adds (4-6) to (10-12) Fire Damage`;
+  const it = P._parseItem(raw);
+  assert.deepStrictEqual(it.mods, [
+    "Fractured: +109 to maximum Mana",
+    "+80 to maximum Life",
+    "+39% to Lightning Resistance",
+    "Desecrated: 10% chance for Charms you use to not consume Charges",
+    "Adds 5 to 11 Fire Damage",
+  ]);
+});
