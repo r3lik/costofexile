@@ -21,18 +21,19 @@
 .mk-scroll{max-height:640px;overflow:auto;border-bottom:1px solid var(--rule)}
 .mk-scroll thead th{position:sticky;top:0;background:var(--void)}
 
+@media (max-width:600px){.mk-opt{display:none}.spark{width:52px}.mk-scroll .trend{flex-direction:column;align-items:flex-end;gap:2px}}
 .mk-u{display:flex;flex-direction:column}.mk-u small{color:var(--ink-3);font-size:.78rem}
 </style></head>
 <body>
 <main class="wrap fade">
-  <header class="mk-head"><h1>Market prices</h1><p>Reference rates for both Conquerors leagues, then every currency and unique in the selected league. Data comes from poe.ninja about once an hour, and the time of the last refresh is shown at the bottom of the page.</p></header>
+  <header class="mk-head"><h1>Market prices</h1><p>Exchange rates for both leagues, then every currency and unique in the selected league, each with its last 7 days. Data comes from poe.ninja about once an hour; the time of the last refresh is at the bottom of the page.</p></header>
   <div class="mk-ref" id="ref"></div>
   <div class="mk-cols">
     <section><div class="rule"><b>Currency</b> exchange rates</div>
-      <div class="mk-scroll"><table><thead><tr><th>Currency</th><th class="r">Value</th><th class="r">7d</th><th class="r">Volume</th></tr></thead><tbody id="cur"></tbody></table></div></section>
+      <div class="mk-scroll"><table><thead><tr><th>Currency</th><th class="r">Value</th><th class="r">7 days</th><th class="r mk-opt">Volume</th></tr></thead><tbody id="cur"></tbody></table></div></section>
     <section><div class="rule"><b>Uniques</b> stash index</div>
       <div class="mk-tools"><input id="qf" placeholder="Search uniques…"><select id="cat"></select></div>
-      <div class="mk-scroll"><table><thead><tr><th>Unique</th><th class="r">Listings</th><th class="r">Value</th></tr></thead><tbody id="uni"></tbody></table></div></section>
+      <div class="mk-scroll"><table><thead><tr><th>Unique</th><th class="r mk-opt">Listings</th><th class="r">7 days</th><th class="r">Value</th></tr></thead><tbody id="uni"></tbody></table></div></section>
   </div>
 </main>
 <script src="assets/cost.js"></script>
@@ -41,14 +42,19 @@
 let all = null;
 Cost.boot("market.html", async T => {
   all = all || await Promise.all(T.index.leagues.map(async l => [l, await (await fetch(l.file)).json()]));
+  // 1 div in ex/c over 7 days: the ex and chaos lines are priced in div, so the rate is their inverse
+  const rateSpark = (s, id) => T.spark((s.currency.find(c => c.id === id) || {}).spark, { invert: true, w: 64, h: 18 });
+  const chaosInEx = (s) => { const e = (s.currency.find(c => c.id === "exalted") || {}).spark, c = (s.currency.find(c => c.id === "chaos") || {}).spark;
+    if (!e || !c) return ""; return T.spark(c.map((x, i) => x == null || e[i] == null ? null : ((1 + x / 100) / (1 + e[i] / 100) - 1) * 100), { w: 64, h: 18 }); };
   document.querySelector("#ref").innerHTML = all.map(([l, s], i) => `<div class="${i === T.leagueIdx ? "on" : ""}">
     <h3>${T.esc(l.id)} <span class="badge ${l.hardcore ? "hc" : "sc"}">${l.hardcore ? "HC" : "SC"}</span></h3>
-    <dl><dt>1 Divine Orb</dt><dd class="num">${T.fmtN(s.rates.exalted)} ex · ${T.fmtN(s.rates.chaos)} c</dd>
-        <dt>1 Chaos Orb</dt><dd class="num">${T.fmtN(s.rates.exalted / s.rates.chaos)} ex</dd>
+    <dl><dt>1 Divine in ex</dt><dd class="num trend" style="justify-content:flex-start">${T.fmtN(s.rates.exalted)} ex ${rateSpark(s, "exalted")}</dd>
+        <dt>1 Divine in c</dt><dd class="num trend" style="justify-content:flex-start">${T.fmtN(s.rates.chaos)} c ${rateSpark(s, "chaos")}</dd>
+        <dt>1 Chaos in ex</dt><dd class="num trend" style="justify-content:flex-start">${T.fmtN(s.rates.exalted / s.rates.chaos)} ex ${chaosInEx(s)}</dd>
         <dt>Updated</dt><dd class="stamp" style="font-size:.85rem">${T.ago(s.fetched)}</dd></dl></div>`).join("");
   const tr = t => t == null ? "—" : `<span class="${t >= 0 ? "up" : "down"}">${t > 0 ? "+" : ""}${T.fmtN(t)}%</span>`;
   document.querySelector("#cur").innerHTML = T.snap.currency.filter(c => c.div > 0).map(c => `<tr><td>${T.esc(c.name)}</td>
-    <td class="r">${T.price(c.div)}</td><td class="r num small">${tr(c.trend)}</td><td class="r num small muted">${c.volumeDiv != null ? T.fmtN(c.volumeDiv) + " div" : "—"}</td></tr>`).join("");
+    <td class="r">${T.price(c.div)}</td><td class="r num small"><span class="trend">${T.spark(c.spark, { trend: c.trend })}${tr(c.trend)}</span></td><td class="r num small muted mk-opt">${c.volumeDiv != null ? T.fmtN(c.volumeDiv) + " div" : "—"}</td></tr>`).join("");
   const cats = [...new Set(T.snap.uniques.map(u => u.category))].sort();
   const sel = document.querySelector("#cat"), prev = sel.value;
   sel.innerHTML = `<option value="">All slots</option>` + cats.map(c => `<option>${T.esc(c)}</option>`).join(""); sel.value = cats.includes(prev) ? prev : "";
@@ -56,7 +62,7 @@ Cost.boot("market.html", async T => {
     const q = document.querySelector("#qf").value.toLowerCase(), c = sel.value;
     const rows = T.snap.uniques.filter(u => (!c || u.category === c) && (!q || (u.name + " " + u.baseType).toLowerCase().includes(q))).slice(0, 200);
     document.querySelector("#uni").innerHTML = rows.map(u => `<tr><td><a class="mk-u" href="item.html?u=${encodeURIComponent(u.name)}&b=${encodeURIComponent(u.baseType)}">${T.esc(u.name)}<small>${T.esc(u.baseType)}</small></a></td>
-      <td class="r num small">${u.listingCount} ${T.confHtml(T.scoreUnique(u))}</td><td class="r">${T.price(u.primaryValue)}</td></tr>`).join("") || `<tr><td class="muted" colspan="3">Nothing found.</td></tr>`;
+      <td class="r num small mk-opt">${u.listingCount} ${T.confHtml(T.scoreUnique(u))}</td><td class="r num small"><span class="trend">${T.spark(u.spark, { trend: u.trend })}${tr(u.trend)}</span></td><td class="r">${T.price(u.primaryValue)}</td></tr>`).join("") || `<tr><td class="muted" colspan="4">Nothing found.</td></tr>`;
   };
   document.querySelector("#qf").oninput = paint; sel.onchange = paint; paint();
 });

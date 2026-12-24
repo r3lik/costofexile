@@ -17,6 +17,19 @@
   const SIGIL = sigil(true);
   const T = (window.Cost = {
     snap: null, index: null, skull, SKULL_D, markInner,
+    /* 7-day sparkline. `pts` = poe.ninja's daily % change (oldest first, nulls = no data).
+       Green/red follows `trend` (poe.ninja's 7-day change, the % shown beside it) or else last vs first point. Returns "" when there's too little data. */
+    spark(pts, { w = 72, h = 20, invert = false, trend = null } = {}) {
+      const v = (pts || []).map((x) => (x == null ? null : invert ? 100 / (1 + x / 100) - 100 : x));
+      const ok = v.filter((x) => x != null);
+      if (ok.length < 2) return "";
+      const lo = Math.min(...ok), hi = Math.max(...ok), span = hi - lo || 1, n = v.length - 1;
+      const xy = v.map((x, i) => (x == null ? null : [(i / n) * (w - 2) + 1, h - 1 - ((x - lo) / span) * (h - 2)]));
+      const d = xy.reduce((a, p, i) => (p ? a + (a && xy[i - 1] ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1) : a), "");
+      const last = ok[ok.length - 1], first = ok[0], chg = trend ?? last - first, cls = chg > 0 ? "up" : chg < 0 ? "down" : "flat";
+      const end = xy.filter(Boolean).pop();
+      return `<svg class="spark ${cls}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-label="7-day trend ${(chg > 0 ? "+" : "") + chg.toFixed(1)}%"><path d="${d}"/><circle cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="1.6"/></svg>`;
+    },
     unit: localStorage.getItem(LS.unit) || "auto",
     leagueIdx: +(localStorage.getItem(LS.league) || 0),
     listeners: [],
@@ -119,7 +132,7 @@
       const foot = document.createElement("footer");
       foot.className = "foot";
       foot.innerHTML = `<div class="wrap"><span>Prices: <a href="https://poe.ninja/poe2/economy">poe.ninja</a> economy data, snapshotted hourly. <span id="stamp" class="stamp"></span></span>
-        <span class="built"><a href="pricing.html">How pricing works</a> · ${skull()} Built by <a href="https://r3lik.com">r3lik</a></span></div>
+        <span class="built"><a href="pricing.html">How pricing works</a> · ${skull()} Built by <a href="https://r3lik.com">r3lik</a> · SS GL</span></div>
         <div class="wrap footnote">CostofExile is a fan-made tool. This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.</div>`;
       document.body.append(foot);
       bar.querySelector("#seg-unit").addEventListener("click", (e) => {

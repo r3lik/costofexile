@@ -18,7 +18,7 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "data")
 WANT = 2
 UNIQUE_TYPES = ["UniqueWeapons", "UniqueArmours", "UniqueAccessories",
                 "UniqueJewels", "UniqueFlasks", "UniqueCharms"]
-ETAGS = os.path.join(OUT, ".etags.json")
+ETAGS = os.path.join(OUT, ".etags-v2.json")  # v2: snapshot also keeps 7-day sparklines (new name = full refetch once)
 
 
 def get(url, etags):
@@ -41,7 +41,14 @@ def get(url, etags):
 def slim_unique(line):
     return {k: line.get(k) for k in ("name", "baseType", "category", "primaryValue",
                                      "listingCount", "levelRequired", "icon", "detailsId")} | {
-        "trend": (line.get("sparkLine") or {}).get("totalChange")}
+        "trend": (line.get("sparkLine") or {}).get("totalChange"),
+        "spark": spark(line.get("sparkLine"))}
+
+
+def spark(sl):
+    """poe.ninja's 7-day history: % change vs 7 days ago, one point per day (oldest first). Gaps are null."""
+    data = (sl or {}).get("data") or []
+    return [None if v is None else round(v, 1) for v in data] or None
 
 
 def main():
@@ -66,7 +73,8 @@ def main():
             snap["currency"] = sorted(
                 ({"id": l["id"], "name": names.get(l["id"]) or l["id"],
                   "div": l["primaryValue"], "volumeDiv": l.get("volumePrimaryValue"),
-                  "trend": (l.get("sparkline") or {}).get("totalChange")}
+                  "trend": (l.get("sparkline") or {}).get("totalChange"),
+                  "spark": spark(l.get("sparkline"))}
                  for l in cur["lines"]), key=lambda x: -x["div"])
         uniques = {u["name"] + "|" + u["baseType"]: u for u in prev.get("uniques", [])}
         for t in UNIQUE_TYPES:

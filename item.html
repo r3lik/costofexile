@@ -78,7 +78,7 @@ Cost.boot("character.html", async T => {
     <div class="it-sec"><div class="it-facts">
       <div><div class="lab">Source</div>${isU ? "poe.ninja" : A.src === "live" ? (IT._live.price.source === "you" ? "your trade search" : "shared trade searches") : "not priced yet"}</div>
       <div><div class="lab">Listings</div><span class="num">${n ?? "—"}</span></div>
-      <div><div class="lab">7-day trend</div><span class="num">${u?.trend != null ? (u.trend > 0 ? "+" : "") + T.fmtN(u.trend) + "%" : "—"}</span></div>
+      <div><div class="lab">7-day trend</div><span class="num trend" style="justify-content:flex-start">${u?.spark ? T.spark(u.spark, { w: 90, h: 22, trend: u.trend }) : ""}${u?.trend != null ? (u.trend > 0 ? "+" : "") + T.fmtN(u.trend) + "%" : "—"}</span></div>
       <div><div class="lab">Level req.</div><span class="num">${u?.levelRequired ?? "—"}</span></div>
     </div></div>
     <div class="it-sec"><div class="rule"><b>Confidence</b> how much to trust this price</div>${T.whyHtml(A.conf)}</div>

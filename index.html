@@ -57,7 +57,7 @@
   <header class="hero">
     <div>
       <h1 class="sm-title"><span class="l1">What is your</span><span class="rest"><span class="ex">exile</span> worth?</span></h1>
-      <p class="sm-tag"><span class="t1">Track the actual market value of your character, live. SS GL</span></p>
+      <p class="sm-tag"><span class="t1">Track the market value of your character.</span></p>
       <p class="sm-lede">Import a character and every item it wears is priced at today's market, in Exalted, Chaos or Divine Orbs. Uniques use live poe.ninja prices; rares are priced from similar listings on the official trade site. Log what you paid and see how your gear has gained or lost value since.</p>
       <div class="orn" aria-hidden="true"><span id="orn"></span></div>
     </div>
@@ -166,7 +166,7 @@ Cost.boot("index.html", async T => {
   const rows = await Promise.all(T.index.leagues.map(async l => [l, await (await fetch(l.file)).json()]));
   document.querySelector("#omens").innerHTML = rows.map(([l, s]) => `
     <div class="sm-rate"><h3>${T.esc(l.id)} <span class="badge ${l.hardcore ? "hc" : "sc"}">${l.hardcore ? "HC" : "SC"}</span></h3>
-      <span class="k">1 Divine</span><span class="num">${T.fmtN(s.rates.exalted)}<span class="cur ex">ex</span></span><span class="num">${T.fmtN(s.rates.chaos)}<span class="cur chaos">c</span></span>
+      <span class="k">1 Divine</span><span class="num">${T.fmtN(s.rates.exalted)}<span class="cur ex">ex</span> ${T.spark((s.currency.find(c => c.id === "exalted") || {}).spark, { invert: true, w: 48, h: 14 })}</span><span class="num">${T.fmtN(s.rates.chaos)}<span class="cur chaos">c</span></span>
       <span class="k">1 Chaos</span><span class="num">${T.fmtN(s.rates.exalted / s.rates.chaos)}<span class="cur ex">ex</span></span><span class="stamp">${T.ago(s.fetched)}</span>
     </div>`).join("");
   const mine = CostPoB.list().slice(0, 6);
