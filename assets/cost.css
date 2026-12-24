@@ -82,7 +82,22 @@ h1,h2,h3{font-family:var(--f-display);font-weight:400;letter-spacing:.03em;margi
 .ctl label{font:.65rem var(--f-num);color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em}
 .ctl .lgname{display:block;font:500 .8rem var(--f-body,inherit);letter-spacing:.02em;text-transform:none;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22ch}
 @media (max-width:560px){.ctl .lgname{max-width:14ch}}
-@media (max-width:860px){.bar .wrap{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:10px;gap:10px}.nav{order:3;width:100%;overflow-x:auto}.nav a{padding:10px}}
+/* phones / small tablets: three tidy rows
+   1) logo ............ SC|HC     2) HOME CHARACTER MARKET PURCHASES (evenly spread)
+   3) league name ..... auto|ex|c|div */
+@media (max-width:860px){
+  .bar .wrap{display:grid;height:auto;padding-top:10px;padding-bottom:8px;gap:10px 12px;align-items:center;
+    grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand league" "nav nav" "lname unit"}
+  .bar .brand{grid-area:brand}
+  .bar .ctl-lg{display:contents}
+  .bar .ctl-lg label{grid-area:lname;min-width:0}
+  .bar .ctl-lg label .lgname{max-width:none}
+  .bar #seg-league{grid-area:league;justify-self:end}
+  .bar .ctl:not(.ctl-lg){grid-area:unit;justify-self:end}
+  .bar .ctl:not(.ctl-lg) label{display:none}
+  .nav{grid-area:nav;margin:0;display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;border-top:1px solid var(--rule);padding-top:2px}
+  .nav a{padding:10px 2px;font-size:.68rem;letter-spacing:.08em}
+}
 
 /* currency tags */
 .cur{font:600 .62rem/1 var(--f-num);letter-spacing:.08em;text-transform:uppercase;padding:2px 4px;border:1px solid currentColor;border-radius:1px;vertical-align:.15em;margin-left:5px}
