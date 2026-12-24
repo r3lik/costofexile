@@ -119,7 +119,7 @@
     esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); },
 
     chrome(active) {
-      const pages = [["index.html", "Import"], ["character.html", "Character"], ["market.html", "Market"], ["ledger.html", "Purchases"]];
+      const pages = [["index.html", "Home"], ["character.html", "Character"], ["market.html", "Market"], ["ledger.html", "Purchases"]];
       const bar = document.createElement("header");
       bar.className = "bar";
       bar.innerHTML = `<div class="wrap">
