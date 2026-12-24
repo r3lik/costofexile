@@ -19,6 +19,7 @@
 .it-card .sep{height:1px;background:linear-gradient(90deg,transparent,var(--rule-hi),transparent);margin:16px 0}
 .it-card .mod{color:var(--r-magic);font-size:.95rem;line-height:1.55}
 .it-card .mod.fr{color:var(--div)}.it-card .mod.ds{color:var(--neg)}
+.it-icon{display:flex;justify-content:center;margin-bottom:12px}
 .it-card .tag{font:.62rem var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
 .it-back{display:inline-block;margin-bottom:12px;font-size:.9rem}
 .it-tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--rule);border-radius:var(--r)}
@@ -43,6 +44,7 @@
 <script src="assets/score.js"></script>
 <script src="assets/pricing.js"></script>
 <script src="assets/pob.js"></script>
+<script src="assets/icons.js"></script>
 <script>
 const q = new URLSearchParams(location.search);
 let IT = null, back = null;
@@ -69,7 +71,7 @@ Cost.boot("character.html", async T => {
   <section>
     ${back ? `<a class="it-back" href="character.html?c=${back}">← back to ${T.esc(BACKNAME)}</a>` : ""}
     <div class="panel it-card r-${IT.rarity}">
-      <div class="tag">${T.esc(IT.rarity)} · ${T.esc(u?.category || IT.slot)}</div>
+      <div class="it-icon">${CostIcons.itemIcon(IT, T, 84)}</div><div class="tag">${T.esc(IT.rarity)} · ${T.esc(u?.category || IT.slot)}</div>
       <div class="nm">${T.esc(IT.name)}</div><div class="bs">${T.esc(IT.base)}</div>
       <div class="sep"></div>
       ${(IT.mods || []).map(m => `<div class="mod ${modCls(m)}">${T.esc(m)}</div>`).join("")}

@@ -172,3 +172,14 @@ main h1:not(.sm-title)::before{content:"";display:inline-block;width:.55em;heigh
 ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink-3) 45%,transparent);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
 ::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--ink-2) 60%,transparent)}
 ::-webkit-scrollbar-corner{background:transparent}
+
+/* item icons (assets/icons.js): unique art, or a line drawing of the item class in its rarity colour */
+.ii{--ii:40px;flex:none;display:inline-grid;place-items:center;width:var(--ii);height:var(--ii);border:1px solid var(--rule);border-radius:var(--r);
+  background:radial-gradient(circle at 50% 40%,color-mix(in srgb,currentColor 12%,transparent),transparent 70%);color:var(--ink-2);vertical-align:middle}
+.ii svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.ii-art{border-color:color-mix(in srgb,var(--u) 35%,var(--rule))}
+.ii-art img{width:88%;height:88%;object-fit:contain;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+.ii-art svg{display:none}.ii-art.ii-fail img{display:none}.ii-art.ii-fail svg{display:block}
+.r-unique .ii{color:var(--u)}.r-rare .ii{color:var(--r-rare)}.r-magic .ii{color:var(--r-magic)}
+.ap-tbl .ii{--ii:22px;border:0;background:none;margin:-3px 8px -3px 0}
+.ap-tbl .ii svg{width:80%;height:80%}.ap-tbl .ii-art img{width:100%;height:100%}

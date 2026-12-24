@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+# per-browser pages (a character or item from this browser's storage): nothing to index
+Disallow: /character.html
+Disallow: /item.html
+Disallow: /ledger.html
+
+Sitemap: https://costofexile.com/sitemap.xml
