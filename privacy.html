@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy — CostofExile</title>
+<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="assets/cost.css">
+<style>
+.pw{max-width:760px;padding:40px 0}
+.pw h1{font-size:clamp(1.8rem,4vw,2.6rem);margin-bottom:10px}
+.pw h2{font-size:1.35rem;margin:36px 0 10px}
+.pw p,.pw li{color:var(--ink-2)}
+.pw table{margin:10px 0}
+.pw code{font:.85em var(--f-num);background:var(--ash);padding:1px 5px;border-radius:2px}
+.pw ol li{margin-bottom:6px}
+.pw-key{margin:18px 0 6px;padding:18px 22px;border:1px solid var(--acc-dim);border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 6%,transparent);border-radius:var(--r)}
+.pw-key h3{font-size:1.1rem;margin:0 0 8px;color:var(--ink)}
+.pw-key p{margin:0 0 8px}.pw-key p:last-child{margin:0}
+.pw-key ul{margin:0 0 10px;padding-left:18px}.pw-key li{margin-bottom:6px}
+</style></head>
+<body>
+<main class="wrap fade"><article class="pw">
+  <h1>Privacy</h1>
+  <p>CostofExile is built so it doesn't need to know who you are.</p>
+  <aside class="pw-key">
+    <h3>No personal data is logged or stored</h3>
+    <ul>
+      <li><b>No accounts.</b> CostofExile has no sign-up and never asks for your PoE login. Your trade-site login stays on pathofexile.com.</li>
+      <li><b>Your characters stay in your browser.</b> Path of Building codes, pasted items, purchases, /played and death notes are read and saved in this browser only, never uploaded. Clear your browser data and they're gone.</li>
+      <li><b>No IP addresses stored.</b> Our servers keep no access logs. Shared prices are counted per contributor with a salted, one-way hash, never the address itself.</li>
+      <li><b>What the price service receives:</b> an item's base type and mods, and the asking prices the helper saw. Nothing about you or your account.</li>
+      <li><b>Analytics without tracking.</b> Country-level visit counts, no cookies, no IPs. Details below.</li>
+    </ul>
+    <p class="small">The site files themselves are served by GitHub Pages, which keeps its own standard server logs under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>. Fonts load from Google Fonts.</p>
+  </aside>
+
+  <h2>What's shared</h2>
+  <p>When your helper prices an item, the asking prices it saw (in Divine Orbs) and a fingerprint of the item (base type, which mods, rolls rounded to about 10%) are sent to CostofExile. The next player with a similar item sees that price without searching. Shared prices expire after 24 hours, and the confidence bars drop a little once a price is more than half a day old.</p>
+  <p>Never shared: your account name, characters, login or IP address. Contributors are counted with a scrambled code so one person can't outvote everyone, and the shared price is the middle value across contributors, so one bad submission can't drag it far.</p>
+
+  <h2>Analytics</h2>
+  <p>We count visits with <a href="https://umami.is">Umami</a>, running on our own server: page, browser, screen size and country. No cookies, no IP addresses stored, nothing shared with anyone. Browsers that send Do Not Track or Global Privacy Control aren't counted at all, and visit data is deleted after 13 months.</p>
+  <p class="small muted">More on how prices are found: <a href="pricing.html">How pricing works</a>.</p>
+</article></main>
+<script src="assets/cost.js"></script>
+<script>Cost.boot("", () => {});</script>
+</body></html>
