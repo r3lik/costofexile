@@ -115,3 +115,14 @@
     return { div: c.length ? median(c) : it.est, src: "est", n: it.listings, conf: r, comps: c };
   };
 })();
+/* Craft marks: what a visible mark proves was spent at least (currency ids from the poe.ninja snapshot).
+   Used by the character page's "Crafting spend" floor. */
+window.COST_MARKERS = {
+  fractured: { label: "Fractured mod", ids: ["fracturing-orb"], note: "one Fracturing Orb, at least" },
+  corrupted: { label: "Corrupted", ids: ["vaal"], note: "one Vaal Orb (could be a drop)" },
+  desecrated: { label: "Desecrated mod", ids: [], note: "an Abyssal Bone: not priced yet" },
+  perfectEx: { label: "Tier-1 mod, high ilvl", ids: ["perfect-exalted-orb"], note: "likely a Perfect Exalted Orb (inferred)" },
+  runes1: { label: "1 augment socket", ids: ["artificers"], note: "one Artificer's Orb (or it dropped with one)" },
+  runes2: { label: "2 augment sockets", ids: ["artificers", "artificers"], note: "two Artificer's Orbs" },
+  runes3: { label: "3 augment sockets", ids: ["artificers", "artificers", "artificers"], note: "three Artificer's Orbs" },
+};

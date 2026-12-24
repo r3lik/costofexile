@@ -1,0 +1,3 @@
+# Repo allowlist for pii_check.py (one regex per line, matched against the flagged value).
+# Font author contact in the IM Fell English SC licence (assets/fonts/OFL-IMFellEnglishSC.txt): public, must stay verbatim (OFL).
+^mail@iginomarini\.com$

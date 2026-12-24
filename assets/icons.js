@@ -77,5 +77,23 @@
       return `<span class="ii ii-art" style="${box}" title="${title}"><img src="${src}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('ii-fail')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k] || P.item}"/></svg></span>`;
     return `<span class="ii" style="--ii:${size}px" title="${title}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k] || P.item}"/></svg></span>`;
   }
-  window.CostIcons = { itemIcon, kind, paths: P, ready: basesReady };
+  /* Art URL for an item: poe.ninja's unique art (GGG's CDN only), else the self-hosted base-type picture. */
+  function src(it, T) {
+    const u = it.rarity === "unique" && T && T.unique ? T.unique(it.name, it.base) : null, b = BASES && BASES[it.base];
+    return u && u.icon && /^https:\/\/web\.poecdn\.com\//.test(u.icon) ? u.icon : b ? `assets/bases/${b[0]}.webp` : null;
+  }
+  /* Inventory footprint [w, h] in cells (a 2x4 crossbow, a 1x2 flask). */
+  function size(it, T) {
+    const b = BASES && BASES[it.base];
+    if (b) return [b[1] || 1, b[2] || 1];
+    const u = it.rarity === "unique" && T && T.unique ? T.unique(it.name, it.base) : null;
+    if (u && u.icon) try { const j = JSON.parse(atob(u.icon.split("/gen/image/")[1].split("/")[0]))[2]; return [j.w || 1, j.h || 1]; } catch {}
+    return null;
+  }
+  /* The item's art inside an inventory cell (the doll and the value lists); a class glyph if there's no art. */
+  function cell(it, T) {
+    const s = src(it, T), k = kind(it);
+    return `<span class="cellbox r-${it.rarity}${s ? "" : " noart"}">${s ? `<img src="${s}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('fail')">` : ""}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k] || P.item}"/></svg></span>`;
+  }
+  window.CostIcons = { itemIcon, kind, paths: P, ready: basesReady, src, size, cell };
 })();

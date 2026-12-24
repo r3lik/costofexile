@@ -13,154 +13,187 @@
 <script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/cost.css">
 <style>
-.hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);align-items:center;gap:24px;padding:56px 0 44px;isolation:isolate}
-.hero-sigil{width:100%;max-width:420px;aspect-ratio:1;justify-self:end;color:var(--acc);opacity:.55;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--acc) 35%,transparent))}
-.hero-sigil .spin{transform-origin:200px 200px;animation:spin 240s linear infinite}
-.hero-sigil .spin.rev{animation-direction:reverse;animation-duration:180s}
+/* masthead: ritual sigil behind an edge-to-edge wordmark, then headline, tagline, description, facts and the three steps */
+.mast{position:relative;isolation:isolate;padding:26px 0 10px;overflow:clip;text-align:center}
+.mast .sig{position:absolute;left:50%;top:0;width:min(330px,80vw);height:min(330px,80vw);transform:translate(-50%,-6%);color:var(--blood);opacity:.3;z-index:-1;pointer-events:none}
+.mast .sig .spin{transform-origin:200px 200px;animation:spin 300s linear infinite}.mast .sig .spin.rev{animation-direction:reverse}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.hero-sigil .spin{animation:none}}
-@media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr);padding-top:36px;overflow:clip}.hero-sigil{position:absolute;right:-18%;top:0;width:78%;opacity:.18;z-index:-1}}
-.sm-title{font-size:clamp(2.2rem,4.6vw,3.7rem);line-height:1.02;letter-spacing:.02em;font-weight:400}
-.sm-title .l1{display:block;color:var(--ink-2);font-size:.62em;letter-spacing:.14em;text-transform:uppercase;margin-bottom:.15em}
-.sm-title .ex{font-family:"Grenze Gotisch","UnifrakturCook",serif;font-weight:700;font-size:1.4em;line-height:.9;color:var(--acc);letter-spacing:0;text-transform:none;
-  text-shadow:0 0 22px color-mix(in srgb,var(--acc) 55%,transparent),0 0 2px color-mix(in srgb,var(--acc) 80%,transparent)}
-.sm-title .rest{white-space:nowrap}
-.sm-tag{margin:22px 0 0}
-.sm-tag .t1{display:block;font-family:"Grenze Gotisch",var(--f-display);font-weight:700;font-size:clamp(1.35rem,2.3vw,1.75rem);color:var(--ink);letter-spacing:.01em;line-height:1.2;max-width:26em}
-.sm-feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:56px 0 0;background:var(--rule);border:1px solid var(--rule)}
-.sm-feat>div{background:var(--void);padding:18px 20px}
-.sm-feat h3{font-size:1.05rem;margin:0 0 6px;color:var(--ink)}
-.sm-feat p{margin:0;color:var(--ink-2);font-size:.92rem;line-height:1.5}
-@media (max-width:900px){.sm-feat{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media (max-width:560px){.sm-feat{grid-template-columns:minmax(0,1fr)}}
-#import{scroll-margin-top:90px}
-@media (max-width:860px){#import{scroll-margin-top:170px}}
-.sm-tabs .soon{font:.55rem var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--rule-hi);padding:1px 5px;margin-left:4px;vertical-align:.15em}
-.sm-soon{border:1px dashed var(--rule-hi);padding:16px 18px;border-radius:var(--r)}.sm-soon p{margin:6px 0 0}
-.sm-soon .lnk{all:unset;cursor:pointer;color:var(--acc);text-decoration:underline;text-underline-offset:3px}
-.sm-name{width:100%;margin-top:8px}
-.sm-lede{color:var(--ink-2);max-width:36em;margin:10px 0 0;font-size:1.05rem}
-.orn{display:flex;align-items:center;gap:12px;color:var(--acc-dim);margin:26px 0 0;max-width:36em}
-.orn::before,.orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,currentColor,transparent)}
-.orn span{display:flex;gap:14px;align-items:center;color:var(--acc)}.orn .skull{width:22px;height:22px}.orn .skull.sm{width:13px;height:13px;opacity:.6}
-.hero-sigil .crown{filter:drop-shadow(0 0 10px currentColor)}
-.sm-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;padding:20px 0 0}
-@media (max-width:900px){.sm-grid{grid-template-columns:minmax(0,1fr);gap:40px}}
-.sm-tabs{display:flex;gap:0;border-bottom:1px solid var(--rule)}
-.sm-tabs button{all:unset;cursor:pointer;padding:12px 16px;font-family:var(--f-display);letter-spacing:.08em;color:var(--ink-3);border-bottom:1px solid transparent;margin-bottom:-1px;white-space:nowrap;text-align:center}
-/* narrow screens: short labels, three equal tabs on one row */
-@media (max-width:640px){.sm-tabs button{flex:1;padding:12px 4px;font-size:.8rem;letter-spacing:.04em}.sm-tabs .soon{margin-left:3px}}
-.sm-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
-.sm-pane{padding:22px 0}
-.sm-pane[hidden]{display:none}
-.sm-row{display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap}
-.sm-hint{font-size:.85rem;color:var(--ink-3);margin:10px 0 0}
-.sm-lg{display:flex;gap:8px;align-items:center;font:.66rem var(--f-num);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.sm-lg select{width:auto;padding:8px 10px;font:.85rem var(--f-body);text-transform:none;letter-spacing:0}
-.sm-err{color:var(--neg);margin:12px 0 0;font-size:.92rem}
-.sm-omens{padding:22px}
-.sm-rate{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--rule)}
-.sm-rate:last-of-type{border-bottom:0}
-.sm-rate h3{font-size:1rem;grid-column:1/-1;display:flex;gap:10px;align-items:center}
-.sm-rate .k{color:var(--ink-3);font-size:.85rem}
-.sm-ex a{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--rule);color:var(--ink)}
-.sm-ex a:hover{text-decoration:none;color:var(--acc)}
-.sm-ex small{color:var(--ink-3);font-size:.8rem}
-</style></head>
-<body>
-<main class="wrap fade">
-  <header class="hero">
-    <div>
-      <h1 class="sm-title"><span class="l1">What is your</span><span class="rest"><span class="ex">Exile</span> worth?</span></h1>
-      <p class="sm-tag"><span class="t1">Track the market value of your character</span></p>
-      <p class="sm-lede">Import a character and every item it wears is priced at today's market, in Exalted, Chaos or Divine Orbs. Uniques use live poe.ninja prices; rares are priced from similar listings on the official trade site. Log what you paid and see how your gear has gained or lost value since.</p>
-      <div class="orn" aria-hidden="true"><span id="orn"></span></div>
-    </div>
-    <svg class="hero-sigil" id="sigil" viewBox="0 0 400 400" aria-hidden="true"></svg>
-  </header>
-  <div class="sm-grid">
-    <section id="import">
+.mast .word{display:inline-block;white-space:nowrap;font:700 100px/1 var(--f-logo);margin:0;color:var(--ink);text-shadow:0 4px 0 #000,0 0 40px #000}
+.mast .word i{font-style:normal;color:var(--blood);font-size:.55em;vertical-align:.34em;margin:0 .03em}
+.mast .sub{display:flex;align-items:flex-start;justify-content:space-between;gap:clamp(24px,5vw,80px);text-align:left;border-top:1px solid var(--t-rule);margin-top:8px;padding-top:16px}
+.mast .sub>div{flex:1 1 0;min-width:0}
+.mast h1{font:400 clamp(1.7rem,3.4vw,2.6rem)/1.1 var(--f-head)}
+.mast p{margin:4px 0 0;font-size:1.08rem}
+.mast p.tagline{font:400 clamp(1.15rem,1.8vw,1.4rem)/1.3 var(--f-head);color:var(--t-text);margin:8px 0 6px}
+.mast p.lede{color:var(--ink-3);max-width:38em}
+.facts{list-style:none;display:flex;flex-wrap:wrap;gap:6px 22px;margin:14px 0 0;padding:0;color:var(--ink-4);font-size:.98rem}
+.facts li{display:flex;align-items:center;gap:9px}
+.facts li::before{content:"";width:6px;height:6px;transform:rotate(45deg);background:var(--t-dim);flex:none}
+.rite{list-style:none;margin:6px 0 0;padding:0;flex:0 1 380px;display:grid;border-left:1px solid var(--t-rule)}
+.rite li{display:grid;grid-template-columns:54px 1fr;align-items:baseline;padding:14px 0 14px 4px;border-bottom:1px solid var(--rule)}
+.rite li:last-child{border-bottom:0}
+.rite .rn{font:400 1.25rem/1 var(--f-head);color:var(--t-mid);text-align:center}
+.rite div{color:var(--ink-3);font-size:1.05rem;line-height:1.45}.rite b{color:var(--ink-2);font-weight:600}
+@media (max-width:900px){.mast .sub{flex-wrap:wrap}.rite{flex-basis:100%;border-left:0;border-top:1px solid var(--t-rule);margin-top:4px}}
+@media (max-width:640px){.rite{display:none}.mast .sub{display:block}}
+/* the hero carries the wordmark, so the bar shows just the sigil until the hero wordmark scrolls away */
+body.home-pg .brand .wm{display:inline-block;max-width:12em;overflow:hidden;white-space:nowrap;transition:max-width .35s ease,opacity .25s ease}
+body.home-pg:not(.wm-gone) .brand .wm{max-width:0;opacity:0}
 
-      <div class="sm-tabs" role="tablist">
-        <button role="tab" aria-selected="true" data-p="pob"><span title="Path of Building code">PoB code</span></button>
-        <button role="tab" aria-selected="false" data-p="item">Item text</button>
-        <button role="tab" aria-selected="false" data-p="acct"><span title="Path of Exile account">Account</span> <span class="soon">soon</span></button>
-      </div>
-      <div class="sm-pane" data-p="pob">
-        <form id="pobform">
-        <textarea name="code" rows="5" placeholder="Paste a Path of Building 2 build code (Import/Export Build → Generate → Copy)" required></textarea>
-        <input name="cname" maxlength="40" autocomplete="off" placeholder="Character name (optional: build codes don't include it)" class="sm-name">
-        <div class="sm-row"><button class="btn primary">Show prices</button>
-          <label class="sm-lg">Character is in <select name="league" id="implg"></select></label></div>
-        <p class="sm-err" id="poberr" role="alert" hidden></p>
-        </form>
-      </div>
-      <div class="sm-pane" data-p="item" hidden>
-        <form id="itemform">
-        <textarea name="text" rows="8" placeholder="In game: hover an item, press Ctrl+C, paste here. Paste several one after another to price them together." required></textarea>
-        <div class="sm-row"><button class="btn primary">Show prices</button>
-          <label class="sm-lg">Prices from <select name="league" id="itemlg"></select></label></div>
-        <p class="sm-err" id="itemerr" role="alert" hidden></p>
-        </form>
-      </div>
-      <div class="sm-pane" data-p="acct" hidden>
-        <div class="sm-soon">
-          <b>Coming soon: sign in with Path of Exile</b>
-          <p class="muted">Pick a character from your account instead of pasting a build code. This needs an approved app from Grinding Gear Games, and GGG isn't accepting new applications right now. Until then, use a <button class="lnk" data-go="pob">Path of Building code</button> or <button class="lnk" data-go="item">item text</button>.</p>
+/* import + rates */
+.home{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:36px;align-items:start;margin-top:28px}
+.home h2{margin-bottom:10px}
+@media (max-width:980px){.home{grid-template-columns:minmax(0,1fr)}}
+#import{scroll-margin-top:calc(var(--bar-h) + 16px)}
+@media (max-width:860px){#import{scroll-margin-top:16px}}
+.tabs{display:flex;border-bottom:1px solid var(--rule)}
+.tabs button{all:unset;cursor:pointer;padding:14px 18px;font:600 1rem var(--f-body);color:var(--ink-2);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;text-align:center}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blood)}
+.tabs button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.tabs .soon{font-weight:500;color:var(--ink-3)}
+.pane{padding:18px 20px 20px}.pane[hidden]{display:none}.pane input{margin-top:10px}
+.irow{display:flex;gap:14px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.irow label{display:flex;gap:8px;align-items:center;color:var(--ink-2)}.irow select{width:auto;padding:9px 10px}
+.err{color:var(--neg);margin:12px 0 0;font-size:.95rem}
+.soonbox{border:1px dashed var(--rule-hi);padding:16px 18px}.soonbox p{margin:6px 0 0;color:var(--ink-3)}
+.how{color:var(--ink-3);font-size:.95rem;margin:12px 0 0}
+@media (max-width:640px){.tabs button{flex:1;padding:13px 4px}.pane{padding:16px 14px}.irow .btn{width:100%}.irow label{width:100%}.irow select{flex:1}}
+.rates{padding:4px 20px}
+.rate{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:14px 0;border-bottom:1px solid var(--rule);align-items:center}.rate:last-child{border:0}
+.rate .h{grid-column:1/-1;display:flex;gap:10px;align-items:center;font-weight:600;min-width:0}
+.rate .k{color:var(--ink-3)}
+.rate .foot{grid-column:1/-1;color:var(--ink-3);font-size:.92rem}
+
+/* your characters: full-width row, cards fill left to right, ending in an "import another" card */
+section.chars{margin:40px 0 0}
+section.chars h2{margin-bottom:14px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.saved{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:14px 16px;text-decoration:none;align-items:center}
+.saved:hover{border-color:var(--rule-hi);background:var(--panel-2)}
+.saved .nm{font-weight:600;font-size:1.1rem;overflow-wrap:anywhere}.saved small{color:var(--ink-3);font-size:.95rem;grid-column:1}
+.saved .v{grid-column:2;grid-row:1/3;text-align:right;font-size:1.1rem}
+.saved .art{grid-column:1/-1;display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}.saved .art .cellbox{width:34px;height:34px}
+.addc{display:flex;align-items:center;justify-content:center;gap:12px;min-height:120px;border:1px dashed var(--rule-hi);color:var(--ink-2);text-decoration:none;background:transparent}
+.addc .plus{font:400 2rem/1 var(--f-head);color:var(--t-mid)}
+.addc:hover{color:var(--ink);border-color:var(--ink-3)}
+
+/* what it does: nine numbered plates */
+.feats{margin:56px 0 8px}
+.fhd{display:flex;align-items:center;gap:18px;margin-bottom:22px}
+.fhd h2{font:400 clamp(1.5rem,2.6vw,2rem)/1 var(--f-head);white-space:nowrap}
+.fhd .rl{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--t-rule) 30%,var(--t-rule) 70%,transparent)}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--rule);background:var(--rule);gap:1px}
+.ft{background:var(--bg);padding:24px 26px 26px;position:relative;min-width:0}
+.ft .rn{position:absolute;top:18px;right:20px;font:400 1.25rem/1 var(--f-head);letter-spacing:.04em;color:var(--t-dim)}
+.ft h3{font:400 1.32rem/1.2 var(--f-head);color:var(--ink);margin:0 2.2em 10px 0}
+.ft p{margin:0;color:var(--ink-2);font-size:1.02rem;line-height:1.6}
+.ft:hover{background:#0b0909}.ft:hover .rn{color:var(--t-mid)}
+@media (max-width:980px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.fgrid{grid-template-columns:1fr}.ft{padding:20px 18px}.feats{margin-top:40px}}
+</style></head>
+<body class="home-pg">
+<main class="wrap fade">
+  <header class="mast">
+    <svg class="sig" id="sig" aria-hidden="true"></svg>
+    <p class="word" aria-label="CostofExile">Cost<i>of</i>Exile</p>
+    <div class="sub">
+      <div><h1>What is your Exile worth?</h1>
+        <p class="tagline">Track the market value of your character.</p>
+        <p class="lede">Paste a Path of Building code and see what every piece of gear your character wears is worth today: uniques, rares, charms, flasks and jewels, with a total for the whole build. Log what you paid, watch your gear gain or lose value over the league, and share your character with a single link.</p>
+        <ul class="facts" aria-label="At a glance">
+          <li>Prices refresh hourly</li><li>Softcore and Hardcore</li><li>Rares priced in about a minute</li><li>Shareable links</li>
+        </ul></div>
+      <ol class="rite" aria-label="How it works">
+        <li><span class="rn">I</span><div><b>Paste</b> a Path of Building code or item text</div></li>
+        <li><span class="rn">II</span><div><b>See</b> every item priced, with a confidence rating</div></li>
+        <li><span class="rn">III</span><div><b>Track</b> its value against what you paid, league by league</div></li>
+      </ol>
+    </div>
+  </header>
+  <div class="home">
+    <section id="import" aria-label="Import">
+      <div class="panel">
+        <div class="tabs" role="tablist">
+          <button role="tab" aria-selected="true" data-p="pob" title="Path of Building code">PoB code</button>
+          <button role="tab" aria-selected="false" data-p="item" title="Item text copied from the game">Item text</button>
+          <button role="tab" aria-selected="false" data-p="acct" title="Path of Exile account">Account <span class="soon">(soon)</span></button>
+        </div>
+        <div class="pane" data-p="pob">
+          <form id="pobform">
+          <textarea name="code" rows="4" aria-label="Build code" placeholder="Paste a Path of Building 2 build code (Import/Export Build → Generate → Copy)" required></textarea>
+          <input name="cname" maxlength="40" autocomplete="off" aria-label="Character name" placeholder="Character name (optional: build codes don't include it)">
+          <div class="irow"><button class="btn primary">Show prices</button>
+            <label>League <select name="league" id="implg"></select></label></div>
+          <p class="err" id="poberr" role="alert" hidden></p>
+          </form>
+        </div>
+        <div class="pane" data-p="item" hidden>
+          <form id="itemform">
+          <textarea name="text" rows="7" aria-label="Item text" placeholder="In game: hover an item, press Ctrl+C, paste here. Paste several one after another to price them together." required></textarea>
+          <div class="irow"><button class="btn primary">Show prices</button>
+            <label>Prices from <select name="league" id="itemlg"></select></label></div>
+          <p class="err" id="itemerr" role="alert" hidden></p>
+          </form>
+        </div>
+        <div class="pane" data-p="acct" hidden>
+          <div class="soonbox">
+            <b>Coming soon: sign in with Path of Exile</b>
+            <p>Pick a character from your account instead of pasting a build code. This needs an approved app from Grinding Gear Games, and GGG isn't accepting new applications right now. Until then, use a <button class="lnk" data-go="pob">Path of Building code</button> or <button class="lnk" data-go="item">item text</button>.</p>
+          </div>
         </div>
       </div>
+      <p class="how">Uniques use live poe.ninja prices. Rares are priced from similar listings on the official trade site. <a href="pricing.html">How pricing works</a></p>
     </section>
-
     <aside>
-      <div class="rule"><b>Exchange rates</b> now</div>
-      <div class="panel sm-omens" id="omens"><span class="muted">Loading…</span></div>
-      <div class="rule" style="margin-top:34px"><b>Your characters</b></div>
-      <div class="sm-ex" id="samples"></div>
+      <h2>Exchange rates</h2>
+      <div class="panel rates" id="rates"><div class="rate"><span class="k">Loading…</span></div></div>
     </aside>
   </div>
-
-  <section class="sm-feat" aria-label="What CostofExile does">
-    <div><h3>Import in seconds</h3><p>Paste a Path of Building code, or copy items straight from the game (hover, Ctrl+C) and paste them.</p></div>
-    <div><h3>Every item priced</h3><p>Uniques and currency come from poe.ninja, refreshed hourly. Rares are matched by base and mods against live trade listings, and prices other players found are shared for 24 hours.</p></div>
-    <div><h3>One click for rares</h3><p>The optional helper extension searches the trade site with your own login and fills in rare prices for the whole character in about a minute.</p></div>
-    <div><h3>Ex, Chaos or Divine</h3><p>Each value shows in whichever currency reads best, or pick one. Switch between the Softcore and Hardcore economies at any time.</p></div>
-    <div><h3>Know how sure a price is</h3><p>Every price has a 1–4 bar confidence rating with the reasons: how many listings, how close they are, how recent. Character totals show a range.</p></div>
-    <div><h3>What you paid vs now</h3><p>Log purchases at the day's Divine rate and see the gain or loss against today's market, per item and for the whole character.</p></div>
-    <div><h3>Died in Hardcore?</h3><p>Compare your gear at Softcore and Hardcore prices side by side, and keep the date and cause of death with the character.</p></div>
-    <div><h3>Value per hour</h3><p>Paste your /played time to see how much gear value you have built per hour played.</p></div>
-    <div><h3>Market</h3><p>Browse current unique and currency prices for the live league, with listing counts and 7-day trends.</p></div>
+  <section class="chars" aria-labelledby="ych">
+    <h2 id="ych">Your characters</h2>
+    <div class="cgrid" id="mine"></div>
+  </section>
+  <section class="feats" aria-labelledby="fth">
+    <div class="fhd"><span class="rl"></span><h2 id="fth">What it does</h2><span class="rl"></span></div>
+    <div class="fgrid">
+    <div class="ft"><span class="rn" aria-hidden="true">I</span><h3>Import in seconds</h3><p>Paste a Path of Building code, or copy items straight from the game (hover, Ctrl+C) and paste them.</p></div>
+    <div class="ft"><span class="rn" aria-hidden="true">II</span><h3>Every item priced</h3><p>Uniques and currency come from poe.ninja, refreshed hourly. Rares are matched by base and mods against live trade listings, and prices other players found are shared for 24 hours.</p></div>
+    <div class="ft"><span class="rn" aria-hidden="true">III</span><h3>One click for rares</h3><p>The optional helper extension searches the trade site with your own login and fills in rare prices for the whole character in about a minute.</p></div>
+    <div class="ft"><span class="rn" aria-hidden="true">IV</span><h3>Ex, Chaos or Divine</h3><p>Each value shows in whichever currency reads best, or pick one. Switch between the Softcore and Hardcore economies at any time.</p></div>
+    <div class="ft"><span class="rn" aria-hidden="true">V</span><h3>Know how sure a price is</h3><p>Every price has a 1–4 bar confidence rating with the reasons: how many listings, how close they are, how recent. Character totals show a range.</p></div>
+    <div class="ft"><span class="rn" aria-hidden="true">VI</span><h3>What you paid vs now</h3><p>Log purchases at the day's Divine rate and see the gain or loss against today's market, per item and for the whole character.</p></div>
+    <div class="ft"><span class="rn" aria-hidden="true">VII</span><h3>Died in Hardcore?</h3><p>Compare your gear at Softcore and Hardcore prices side by side, and keep the date and cause of death with the character.</p></div>
+    <div class="ft"><span class="rn" aria-hidden="true">VIII</span><h3>Value per hour</h3><p>Paste your /played time to see how much gear value you have built per hour played.</p></div>
+    <div class="ft"><span class="rn" aria-hidden="true">IX</span><h3>Market</h3><p>Browse current unique and currency prices for the live league, with listing counts and 7-day trends.</p></div>
+    </div>
   </section>
 </main>
 <script src="assets/cost.js"></script>
 <script src="assets/score.js"></script>
 <script src="assets/pob.js"></script>
+<script src="assets/icons.js"></script>
 <script>
-(() => { // ritual circle: rings, rune band, heptagram {7/3}, inner seal
-  const R = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ", c = 200, pt = (r, a) => [c + r * Math.sin(a), c - r * Math.cos(a)].map(v => v.toFixed(1)).join(" ");
-  const star = [...Array(7)].map((_, i) => pt(138, i * 3 * 2 * Math.PI / 7)).join(" L");
-  const ticks = [...Array(72)].map((_, i) => { const a = i * Math.PI / 36, l = i % 6 ? 6 : 14; return `<path d="M${pt(196, a)} L${pt(196 - l, a)}"/>`; }).join("");
-  const runes = [...R + R.slice(0, 10)].map((g, i, all) => { const a = i * 2 * Math.PI / all.length, [x, y] = pt(166, a).split(" ");
-    return `<text x="${x}" y="${y}" transform="rotate(${a * 180 / Math.PI} ${x} ${y})" text-anchor="middle" dominant-baseline="central">${g}</text>`; }).join("");
-  const nodes = [...Array(7)].map((_, i) => { const [x, y] = pt(138, i * 2 * Math.PI / 7).split(" "); return `<circle cx="${x}" cy="${y}" r="5"/>`; }).join("");
-  document.querySelector("#sigil").innerHTML = `<g fill="none" stroke="currentColor" stroke-width="1">
-    <g class="spin"><circle cx="200" cy="200" r="197"/>${ticks}<circle cx="200" cy="200" r="182"/></g>
-    <g class="spin rev"><g fill="currentColor" stroke="none" font-size="15" font-family="serif" opacity=".9">${runes}</g><circle cx="200" cy="200" r="150"/></g>
-    <path d="M${star} Z" stroke-linejoin="round"/>
-    <circle cx="200" cy="200" r="62"/><circle cx="200" cy="200" r="54" stroke-dasharray="2 4"/>
-    <g class="crown" data-mark transform="translate(171 169) scale(.9)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="${Cost.SKULL_D}"/></g>
-    ${[...Array(7)].map((_, i) => { const [x, y] = pt(138, i * 2 * Math.PI / 7).split(" "); return `<g transform="translate(${x - 7} ${y - 7}) scale(.22)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="${Cost.SKULL_D}"/></g>`; }).join("")}</g>`;
-  document.querySelector("#orn").innerHTML = Cost.skull("sm") + Cost.skull() + Cost.skull("sm");
-})();
-document.querySelector(".sm-soon").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) document.querySelector(`.sm-tabs [data-p="${b.dataset.go}"]`).click(); });
-document.querySelector(".sm-tabs").addEventListener("click", e => {
+Cost.heroSigil(document.querySelector("#sig"));
+// fit the masthead wordmark to the column width
+(() => { const w = document.querySelector(".mast .word");
+  const fit = () => { w.style.fontSize = "100px"; const avail = w.parentElement.clientWidth; w.style.fontSize = Math.min(100 * avail / w.scrollWidth, 168) + "px"; };
+  fit(); document.fonts.ready.then(fit); addEventListener("resize", fit); })();
+// one wordmark in view: the bar's small wordmark slides in once the big one has scrolled away
+new IntersectionObserver(([e]) => document.body.classList.toggle("wm-gone", !e.isIntersecting), { rootMargin: "-70px 0px 0px 0px" })
+  .observe(document.querySelector(".mast .word"));
+document.querySelector(".soonbox").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) document.querySelector(`.tabs [data-p="${b.dataset.go}"]`).click(); });
+document.querySelector(".tabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  document.querySelectorAll(".sm-tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
-  document.querySelectorAll(".sm-pane").forEach(p => p.hidden = p.dataset.p !== b.dataset.p);
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll(".pane").forEach(p => p.hidden = p.dataset.p !== b.dataset.p);
 });
+let rates = null;
 Cost.boot("index.html", async T => {
-  const lg = document.querySelector("#implg");
+  await CostIcons.ready;
+  const lg = document.querySelector("#implg"), il = document.querySelector("#itemlg");
+  // the League pickers follow the SC/HC toggle
   lg.innerHTML = T.index.leagues.map((l, i) => `<option value="${T.esc(l.id)}" ${i === T.leagueIdx ? "selected" : ""}>${T.esc(l.id)}</option>`).join("");
-  document.querySelector("#itemlg").innerHTML = lg.innerHTML;
+  il.innerHTML = lg.innerHTML;
   document.querySelector("#itemform").onsubmit = e => {
     e.preventDefault();
     const err = document.querySelector("#itemerr"), f = e.target; err.hidden = true;
@@ -181,18 +214,27 @@ Cost.boot("index.html", async T => {
     } catch (x) { err.textContent = x.message; err.hidden = false; }
   };
   // both leagues side by side, independent of the toggle
-  const rows = await Promise.all(T.index.leagues.map(async l => [l, await (await fetch(l.file)).json()]));
-  document.querySelector("#omens").innerHTML = rows.map(([l, s]) => `
-    <div class="sm-rate"><h3>${T.esc(l.id)} <span class="badge ${l.hardcore ? "hc" : "sc"}">${l.hardcore ? "HC" : "SC"}</span></h3>
-      <span class="k">1 Divine</span><span class="num">${T.fmtN(s.rates.exalted)}<span class="cur ex">ex</span> ${T.spark((s.currency.find(c => c.id === "exalted") || {}).spark, { invert: true, w: 48, h: 14 })}</span><span class="num">${T.fmtN(s.rates.chaos)}<span class="cur chaos">c</span></span>
-      <span class="k">1 Chaos</span><span class="num">${T.fmtN(s.rates.exalted / s.rates.chaos)}<span class="cur ex">ex</span></span><span class="stamp">${T.ago(s.fetched)}</span>
-    </div>`).join("");
+  rates = rates || await Promise.all(T.index.leagues.map(async l => [l, await (await fetch(l.file)).json()]));
+  document.querySelector("#rates").innerHTML = rates.map(([l, s]) => `<div class="rate"><span class="h">${T.seal(l.hardcore, 40)}${T.esc(l.id)}</span>
+      <span class="k">1 Divine</span><span class="num">${T.fmtN(s.rates.exalted)}<span class="cur ex">ex</span> &nbsp;${T.fmtN(s.rates.chaos)}<span class="cur chaos">c</span></span>
+      <span class="k">1 Chaos</span><span class="num">${T.fmtN(s.rates.exalted / s.rates.chaos)}<span class="cur ex">ex</span></span>
+      <span class="k">7-day trend, 1 Divine in ex</span><span>${T.spark((s.currency.find(c => c.id === "exalted") || {}).spark, { invert: true, w: 52, h: 16 })}</span></div>`).join("")
+    + `<div class="rate"><span class="foot">poe.ninja · updated ${T.ago(rates[0][1].fetched)}</span></div>`;
   CostPoB.dedupe();
-  const mine = CostPoB.list().slice(0, 6);
-  document.querySelector("#samples").innerHTML = mine.length ? mine.map(c => {
-    const meta = [c.level ? "Lv " + c.level : "", c.asc && c.asc !== "—" ? c.asc : c.cls, c.stage].filter(Boolean).join(" · ");
-    return `<a href="character.html?c=${c.id}"><span>${T.esc(c.name)}<br><small>${T.esc(meta)}</small></span><small class="muted">${c.items.length} items</small></a>`;
-  }).join("") : `<p class="small muted">Characters you import show up here.</p>`;
+  // saved characters, with the gear value the character page last worked out for this league
+  const mine = CostPoB.list();
+  const ART = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "amulet", "ring1", "ring2", "belt"];
+  document.querySelector("#mine").innerHTML = mine.map(c => {
+    const meta = [c.level ? "Lv " + c.level : "", c.asc && c.asc !== "—" ? c.asc : c.cls, c.stage].filter(Boolean);
+    let last = null; try { last = (JSON.parse(localStorage.getItem("cost.last." + c.id) || "null") || {})[T.snap.league] || null; } catch {}
+    if (last) meta.push(`${last.priced} of ${last.n} priced`); else meta.push(`${c.items.length} items`);
+    const art = c.items.filter(i => ART.includes(i.slot)).sort((a, b) => ART.indexOf(a.slot) - ART.indexOf(b.slot)).slice(0, 8);
+    return `<a class="panel saved" href="character.html?c=${encodeURIComponent(c.id)}"><span class="nm">${T.esc(c.name)}</span><span class="v">${last && last.priced ? T.price(last.div) : ""}</span>
+      <small>${T.esc(meta.join(" · "))}</small><span class="art">${art.map(i => CostIcons.cell(i, T)).join("")}</span></a>`;
+  }).join("") + `<a class="addc" href="#import" id="addc"><span class="plus" aria-hidden="true">+</span><span>${mine.length ? "Import another character" : "Import a character"}</span></a>`;
+  document.querySelector("#addc").onclick = () => setTimeout(() => document.querySelector("#pobform textarea").focus({ preventScroll: true }), 0);
 });
+// keep the import League pickers in step with the SC/HC toggle
+Cost.onChange(T => { const id = T.snap.league; ["#implg", "#itemlg"].forEach(s => { const el = document.querySelector(s); if (el && [...el.options].some(o => o.value === id)) el.value = id; }); });
 </script>
 </body></html>

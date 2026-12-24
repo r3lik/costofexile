@@ -14,16 +14,16 @@
 .lg-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:end;padding:40px 0 26px;border-bottom:1px solid var(--rule)}
 .lg-head h1{font-size:clamp(1.8rem,4vw,2.6rem)}
 .lg-head p{color:var(--ink-2);margin:8px 0 0;max-width:42em}
-.lg-sum{display:flex;gap:28px}.lg-sum div{text-align:right}.lg-sum .lab{font:.62rem var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}.lg-sum .v{font-size:1.5rem}
+.lg-sum{display:flex;gap:28px}.lg-sum div{text-align:right}.lg-sum .lab{font:600 .9rem var(--f-body);color:var(--ink-3)}.lg-sum .v{font-size:1.5rem}
 @media (max-width:760px){.lg-head{grid-template-columns:minmax(0,1fr)}.lg-sum div{text-align:left}}
 .lg-add{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;align-items:end;margin:26px 0}
-.lg-add label{font:.62rem var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);display:grid;gap:6px}
+.lg-add label{font:600 .9rem var(--f-body);color:var(--ink-3);display:grid;gap:6px}
 @media (max-width:760px){.lg-add{grid-template-columns:1fr 1fr}}
 
 .lg-x{all:unset;cursor:pointer;color:var(--ink-3);padding:4px 8px}.lg-x:hover{color:var(--neg)}
 .lg-src{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;margin-top:44px}
 .lg-src h3{font-size:1.05rem;margin-bottom:6px}.lg-src p{color:var(--ink-2);font-size:.92rem;margin:0}
-.lg-src .st{font:.62rem var(--f-num);letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px;display:block}
+.lg-src .st{font:600 .9rem var(--f-body);margin-bottom:8px;display:block}
 @media (max-width:860px){.lg-src{grid-template-columns:minmax(0,1fr)}}
 </style></head>
 <body>
@@ -43,7 +43,7 @@
 
   <div class="lg-src">
     <div><span class="st" style="color:var(--verd)">Works today</span><h3>Manual entry</h3><p>Type in what you paid. It's the only fully reliable source.</p></div>
-    <div><span class="st" style="color:var(--acc)">To verify</span><h3>Trade history paste</h3><p>The trade site keeps a history for your account, but behind your login. If it lists purchases as well as sales, you'd paste it here, with no login shared.</p></div>
+    <div><span class="st" style="color:var(--div)">To verify</span><h3>Trade history paste</h3><p>The trade site keeps a history for your account, but behind your login. If it lists purchases as well as sales, you'd paste it here, with no login shared.</p></div>
     <div><span class="st" style="color:var(--ink-3)">Not possible</span><h3>Automatic tracking</h3><p>GGG's public API has no trade or crafting history, and the poe.ninja profile API is closed to outside apps. Nothing can track what you spent automatically.</p></div>
   </div>
 </main>

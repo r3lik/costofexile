@@ -11,32 +11,36 @@
 <script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/cost.css">
 <style>
-.it-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:44px;padding-top:40px}
+.it-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:44px;padding-top:36px}
 @media (max-width:900px){.it-grid{grid-template-columns:minmax(0,1fr)}}
-.it-card{padding:26px 24px;text-align:center;border-color:var(--rule-hi)}
-.it-card .nm{font-family:var(--f-display);font-size:1.6rem;line-height:1.1}
-.it-card .bs{color:var(--ink-2);margin-top:2px}
-.it-card .sep{height:1px;background:linear-gradient(90deg,transparent,var(--rule-hi),transparent);margin:16px 0}
-.it-card .mod{color:var(--r-magic);font-size:.95rem;line-height:1.55}
+/* the item card reads like the in-game tooltip: rarity header band, opaque body, centred mods */
+.it-card{text-align:center;background:var(--tip-bg);border:1px solid var(--line,var(--rule-hi));border-top:3px solid var(--line,var(--rule-hi))}
+.it-card .tt-h{padding:12px 14px 10px}
+.it-card .tt-h .nm{font-size:1.5rem}.it-card .tt-h .bs{font-size:1.1rem}
+.it-card .bd{padding:18px 20px 22px}
+.it-card .sep{height:1px;background:var(--line,var(--rule-hi));margin:14px 24px}
+.it-card .mod{color:var(--magic);font-size:1rem;line-height:1.55}
 .it-card .mod.fr{color:var(--div)}.it-card .mod.ds{color:var(--neg)}
 .it-icon{display:flex;justify-content:center;margin-bottom:12px}
-.it-card .tag{font:.62rem var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
-.it-back{display:inline-block;margin-bottom:12px;font-size:.9rem}
-.it-tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--rule);border-radius:var(--r)}
+.it-card .tag{color:var(--ink-3);font-size:.95rem}
+.it-back{display:inline-block;margin-bottom:12px}
+.it-tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--rule);background:var(--panel)}
 .it-tri>div{padding:18px 20px}.it-tri>div+div{border-left:1px solid var(--rule)}
-.it-tri .lab{font:.62rem var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
-.it-tri .v{font-size:1.7rem;margin-top:4px}
-.it-tri .pick{background:color-mix(in srgb,var(--acc) 8%,transparent)}
-.it-tri .pick .lab{color:var(--acc)}
+.it-tri .lab{color:var(--ink-3)}
+.it-tri .v{font-size:1.7rem;margin-top:4px;font-weight:700}
+.it-tri .pick{background:var(--panel-2);box-shadow:inset 0 -2px 0 var(--t-mid)}
+.it-tri .pick .lab{color:var(--ink)}
 @media (max-width:560px){.it-tri{grid-template-columns:minmax(0,1fr)}.it-tri>div+div{border-left:0;border-top:1px solid var(--rule)}}
 .it-sec{margin-top:34px}
 .it-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
-.it-facts div{background:var(--void);padding:12px 14px}.it-facts .lab{font:.6rem var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.it-facts div{background:var(--bg);padding:12px 14px}.it-facts .lab{color:var(--ink-3);font-weight:600}
 .it-form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end}
-.it-form label{font:.62rem var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);display:grid;gap:6px}
+.it-form label{color:var(--ink-2);font-weight:600;font-size:.92rem;display:grid;gap:6px}
 @media (max-width:640px){.it-form{grid-template-columns:1fr 1fr}}
-.it-flt{margin:0;padding-left:0;list-style:none}.it-flt li{padding:5px 0;border-bottom:1px solid var(--rule);font-size:.95rem}
-.it-note{font-size:.86rem;color:var(--ink-3);max-width:44em}
+.it-flt{margin:0;padding-left:0;list-style:none}.it-flt li{padding:6px 0;border-bottom:1px solid var(--rule)}
+.it-flt small{color:var(--ink-3)}
+.it-note{font-size:.95rem;color:var(--ink-3);max-width:44em}
+.it-empty{padding:40px 0}.it-empty h1{font-size:2.2rem;margin-bottom:8px}
 </style></head>
 <body>
 <main class="wrap fade"><div class="it-grid" id="root"></div></main>
@@ -55,7 +59,7 @@ if (!IT && q.get("u")) IT = { rarity: "unique", name: q.get("u"), base: q.get("b
 Cost.boot("character.html", async T => {
   await CostIcons.ready;   // base-type art list for the item icons
   if (!IT) {
-    document.querySelector("#root").innerHTML = `<section style="padding:40px 0"><h1>No item selected</h1>
+    document.querySelector("#root").innerHTML = `<section class="it-empty"><h1>No item selected</h1>
       <p class="muted">Open an item from a character, or pick a unique on the Market page.</p>
       <a class="btn primary" href="./#import">Import a character</a> <a class="btn" href="market.html">Market</a></section>`;
     return;
@@ -71,12 +75,12 @@ Cost.boot("character.html", async T => {
   document.querySelector("#root").innerHTML = `
   <section>
     ${back ? `<a class="it-back" href="character.html?c=${back}">← back to ${T.esc(BACKNAME)}</a>` : ""}
-    <div class="panel it-card r-${IT.rarity}">
-      <div class="it-icon">${CostIcons.itemIcon(IT, T, 92, true)}</div><div class="tag">${T.esc(IT.rarity)} · ${T.esc(u?.category || IT.slot)}</div>
-      <div class="nm">${T.esc(IT.name)}</div><div class="bs">${T.esc(IT.base)}</div>
-      <div class="sep"></div>
+    <div class="it-card r-${IT.rarity}">
+      <div class="tt-h"><div class="nm">${T.esc(IT.name)}</div>${IT.base && IT.base !== IT.name ? `<div class="bs">${T.esc(IT.base)}</div>` : ""}</div>
+      <div class="bd"><div class="it-icon">${CostIcons.itemIcon(IT, T, 92, true)}</div><div class="tag">${T.esc(IT.rarity[0].toUpperCase() + IT.rarity.slice(1))} · ${T.esc(u?.category || IT.slot)}</div>
+      ${(IT.mods || []).length ? `<div class="sep"></div>` : ""}
       ${(IT.mods || []).map(m => `<div class="mod ${modCls(m)}">${T.esc(m)}</div>`).join("")}
-      ${(IT.markers || []).includes("corrupted") ? `<div class="sep"></div><div style="color:var(--neg)">Corrupted</div>` : ""}
+      ${(IT.markers || []).includes("corrupted") ? `<div class="sep"></div><div style="color:var(--neg)">Corrupted</div>` : ""}</div>
     </div>
     <p class="it-note">${isU ? "Unique prices come from poe.ninja's stash index: the asking price of real listings in this league." : "Rare prices come from comparable listings on the trade site, found by searching this item's strongest mods at about 80% of its rolls."}</p>
   </section>

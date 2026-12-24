@@ -43,7 +43,7 @@
       // new visit: Hardcore; within a visit, whatever the visitor last picked
       if (this.leagueIdx == null || this.leagueIdx >= this.index.leagues.length) this.leagueIdx = Math.max(0, this.index.leagues.findIndex((l) => l.hardcore));
       this.snap = await (await fetch(this.index.leagues[this.leagueIdx].file, { cache: "no-cache" })).json();
-      document.body.classList.toggle("hc", this.hc);
+      document.body.classList.toggle("hc", this.hc); document.body.classList.toggle("sc", !this.hc);
       this.byName = this.nameIndex(this.snap);
       return this;
     },
@@ -124,10 +124,10 @@
       const bar = document.createElement("header");
       bar.className = "bar";
       bar.innerHTML = `<div class="wrap">
-        <a class="brand" href="./">${SIGIL}<span class="wm">Cost<i>of</i>Exile</span></a>
-        <nav class="nav">${pages.map(([h, t]) => `<a href="${h === "index.html" ? "./#import" : h}" ${h === active ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
-        <div class="ctl ctl-lg"><label>League <b id="lgname" class="lgname"></b></label><div class="seg" id="seg-league"></div></div>
-        <div class="ctl"><label>Show in</label><div class="seg" id="seg-unit">
+        <a class="brand" href="./" aria-label="CostofExile home">${SIGIL}<span class="wm">Cost<i>of</i>Exile</span></a>
+        <nav class="nav" aria-label="Main">${pages.map(([h, t]) => `<a href="${h === "index.html" ? "./#import" : h}" ${h === active ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+        <div class="lg"><span id="lgname" class="lgname" title="League"></span><div class="seg league" id="seg-league" role="group" aria-label="League"></div></div>
+        <div class="unit"><span class="lab">Show in</span><div class="seg" id="seg-unit" role="group" aria-label="Currency">
           ${["auto", "ex", "chaos", "div"].map((u) => `<button data-u="${u}" aria-pressed="${u === this.unit}" title="${{ auto: "Pick the unit per price", ex: "Exalted Orbs", chaos: "Chaos Orbs", div: "Divine Orbs" }[u]}">${{ auto: "auto", ex: "ex", chaos: "c", div: "div" }[u]}</button>`).join("")}</div></div>
       </div>`;
       document.body.prepend(bar);
@@ -146,6 +146,33 @@
         this.emit();
       });
     },
+    /* The league mark as an inline icon: skull on Hardcore, respawn arrow on Softcore. */
+    mark(hc = this.hc) { return `<svg class="skull" viewBox="0 0 64 64" aria-hidden="true">${markInner(hc)}</svg>`; },
+    /* Wax seal for a league: scalloped disc, skull + HC (red) or respawn mark + SC (green). */
+    seal(hc, size) {
+      const n = 22, c = 50, pts = [];
+      for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2, r = i % 2 ? 44 : 48; pts.push(`${(c + r * Math.cos(a)).toFixed(1)} ${(c + r * Math.sin(a)).toFixed(1)}`); }
+      const [fill, rim] = hc ? ["#6e1219", "#a8242e"] : ["#164a31", "#2a7a52"], id = "sg" + (hc ? "h" : "s");
+      return `<span class="seal ${hc ? "hc" : "sc"}" role="img" aria-label="${hc ? "Hardcore" : "Softcore"}"${size ? ` style="--s:${size}px"` : ""}><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${id}" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="${rim}"/><stop offset="1" stop-color="${fill}"/></radialGradient></defs>
+        <path d="M${pts.join(" L")}Z" fill="url(#${id})"/><circle cx="50" cy="50" r="35" fill="none" stroke="#00000055" stroke-width="2"/><circle cx="50" cy="50" r="38" fill="none" stroke="#ffffff22" stroke-width="1"/></svg>
+        <span class="t"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true">${markInner(hc)}</svg>${hc ? "HC" : "SC"}</span></span>`;
+    },
+    /* The large ritual circle (rings, rune band, heptagram {7/3}, skulls) for the home-page masthead. */
+    heroSigil(el) {
+      const R = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ", c = 200, pt = (r, a) => [c + r * Math.sin(a), c - r * Math.cos(a)].map((v) => v.toFixed(1)).join(" ");
+      const star = [...Array(7)].map((_, i) => pt(138, (i * 3 * 2 * Math.PI) / 7)).join(" L");
+      const ticks = [...Array(72)].map((_, i) => { const a = (i * Math.PI) / 36, l = i % 6 ? 6 : 14; return `<path d="M${pt(196, a)} L${pt(196 - l, a)}"/>`; }).join("");
+      const runes = [...R + R.slice(0, 10)].map((g, i, all) => { const a = (i * 2 * Math.PI) / all.length, [x, y] = pt(166, a).split(" ");
+        return `<text x="${x}" y="${y}" transform="rotate(${(a * 180) / Math.PI} ${x} ${y})" text-anchor="middle" dominant-baseline="central">${g}</text>`; }).join("");
+      el.setAttribute("viewBox", "0 0 400 400");
+      el.innerHTML = `<g fill="none" stroke="currentColor" stroke-width="1">
+        <g class="spin"><circle cx="200" cy="200" r="197"/>${ticks}<circle cx="200" cy="200" r="182"/></g>
+        <g class="spin rev"><g fill="currentColor" stroke="none" font-size="15" font-family="serif" opacity=".9">${runes}</g><circle cx="200" cy="200" r="150"/></g>
+        <path d="M${star} Z" stroke-linejoin="round"/>
+        <circle cx="200" cy="200" r="62"/><circle cx="200" cy="200" r="54" stroke-dasharray="2 4"/>
+        <g data-mark transform="translate(171 169) scale(.9)">${markInner(true)}</g>
+        ${[...Array(7)].map((_, i) => { const [x, y] = pt(138, (i * 2 * Math.PI) / 7).split(" "); return `<g transform="translate(${x - 7} ${y - 7}) scale(.22)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="${SKULL_D}"/></g>`; }).join("")}</g>`;
+    },
     paintLeague() {
       const seg = document.querySelector("#seg-league");
       seg.innerHTML = this.index.leagues.map((l, i) =>
@@ -163,6 +190,7 @@
       brand.querySelector("svg").outerHTML = sigil(this.hc);
       brand.title = this.hc ? "Hardcore: one life" : "Softcore: respawns included";
       document.querySelectorAll("[data-mark]").forEach((g) => { g.innerHTML = markInner(this.hc); });
+      document.querySelectorAll("[data-seal]").forEach((s) => { s.innerHTML = this.seal(s.dataset.seal === "league" ? this.hc : s.dataset.seal === "hc", +s.dataset.size || 0); });
       const r = this.snap.rates;
       document.querySelector("#stamp").textContent =
         `updated ${this.ago(this.snap.fetched)}`;
