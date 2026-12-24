@@ -12,6 +12,9 @@
 .pw table{margin:10px 0}
 .pw code{font:.85em var(--f-num);background:var(--ash);padding:1px 5px;border-radius:2px}
 .pw ol li{margin-bottom:6px}
+.pw-key{margin:18px 0 6px;padding:18px 22px;border:1px solid var(--acc-dim);border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 6%,transparent);border-radius:var(--r)}
+.pw-key h3{font-size:1.1rem;margin:0 0 8px;color:var(--ink)}
+.pw-key p{margin:0 0 8px}.pw-key p:last-child{margin:0}
 </style></head>
 <body>
 <main class="wrap fade"><article class="pw">
@@ -23,7 +26,12 @@
 
   <h2>Rare and magic items</h2>
   <p>Every rare is different, so we look for similar items for sale right now: same base type, its strongest mods at about 80% of its rolls, instant-buyout listings only. The price is the middle of the cheapest listings, after dropping suspiciously cheap ones (price-fixer bait).</p>
-  <p>The official trade site only answers logged-in players, and browsers don't let one website use your login on another. So the search runs in <b>your</b> browser, with <b>your</b> login, through the CostofExile helper, and only when you click <b>Price</b>.</p>
+  <aside class="pw-key">
+    <h3>Why you need to be logged in to pathofexile.com</h3>
+    <p><b>Grinding Gear Games has no public API for trade.</b> Their developer API covers characters, stashes and leagues, but not trade listings, and the official trade site only answers players who are logged in to pathofexile.com. GGG also blocks the trade site for servers like ours.</p>
+    <p>So CostofExile can't look up rare prices on its own. The search has to run in <b>your</b> browser, with <b>your</b> login: the CostofExile helper does that when you click <b>Price</b>, the same search you'd make by hand on the trade site. Your login never leaves pathofexile.com; we never see your account name, password or session.</p>
+    <p class="small">Not logged in, or no helper? Every rare still has a “check trade ↗” link to the exact search, and prices other players found in the last 24 hours show up automatically.</p>
+  </aside>
 
   <h2>What's shared</h2>
   <p>When your helper prices an item, the asking prices it saw (in Divine Orbs) and a fingerprint of the item (base type, which mods, rolls rounded to about 10%) are sent to CostofExile. The next player with a similar item sees that price without searching. Shared prices expire after 24 hours, and the confidence bars drop a little once a price is more than half a day old.</p>
