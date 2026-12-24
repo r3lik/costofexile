@@ -31,7 +31,7 @@
       return `<svg class="spark ${cls}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-label="7-day trend ${(chg > 0 ? "+" : "") + chg.toFixed(1)}%"><path d="${d}"/><circle cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="1.6"/></svg>`;
     },
     unit: localStorage.getItem(LS.unit) || "auto",
-    leagueIdx: +(localStorage.getItem(LS.league) || 0),
+    leagueIdx: localStorage.getItem(LS.league) == null ? null : +localStorage.getItem(LS.league),  // null = not chosen yet
     listeners: [],
     onChange(fn) { this.listeners.push(fn); },
     emit() { this.listeners.forEach((f) => f(this)); },
@@ -39,7 +39,8 @@
 
     async load() {
       this.index = await (await fetch("data/index.json", { cache: "no-cache" })).json();
-      if (this.leagueIdx >= this.index.leagues.length) this.leagueIdx = 0;
+      // first visit: Hardcore by default; after that, whatever the visitor last picked
+      if (this.leagueIdx == null || this.leagueIdx >= this.index.leagues.length) this.leagueIdx = Math.max(0, this.index.leagues.findIndex((l) => l.hardcore));
       this.snap = await (await fetch(this.index.leagues[this.leagueIdx].file, { cache: "no-cache" })).json();
       document.body.classList.toggle("hc", this.hc);
       this.byName = this.nameIndex(this.snap);
@@ -122,8 +123,8 @@
       const bar = document.createElement("header");
       bar.className = "bar";
       bar.innerHTML = `<div class="wrap">
-        <a class="brand" href="index.html">${SIGIL}<span class="wm">Cost<i>of</i>Exile</span></a>
-        <nav class="nav">${pages.map(([h, t]) => `<a href="${h}" ${h === active ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+        <a class="brand" href="./">${SIGIL}<span class="wm">Cost<i>of</i>Exile</span></a>
+        <nav class="nav">${pages.map(([h, t]) => `<a href="${h === "index.html" ? "./" : h}" ${h === active ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
         <div class="ctl ctl-lg"><label>League <b id="lgname" class="lgname"></b></label><div class="seg" id="seg-league"></div></div>
         <div class="ctl"><label>Show in</label><div class="seg" id="seg-unit">
           ${["auto", "ex", "chaos", "div"].map((u) => `<button data-u="${u}" aria-pressed="${u === this.unit}" title="${{ auto: "Pick the unit per price", ex: "Exalted Orbs", chaos: "Chaos Orbs", div: "Divine Orbs" }[u]}">${{ auto: "auto", ex: "ex", chaos: "c", div: "div" }[u]}</button>`).join("")}</div></div>
@@ -183,3 +184,6 @@
   s.dataset.doNotTrack = "true";
   document.head.appendChild(s);
 })();
+
+/* Show the bare domain instead of /index.html in the address bar (old links and bookmarks still work). */
+if (/\/index\.html$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);

@@ -149,7 +149,7 @@ Cost.boot("character.html", async T => {
       <h1>No character yet</h1>
       <p class="muted">${key ? "That character isn't saved in this browser." : "Import a character and its gear shows up here, priced at today's market."}
         Characters are saved in this browser only.</p>
-      <a class="btn primary" href="index.html">Import a character</a></section>`;
+      <a class="btn primary" href="./">Import a character</a></section>`;
     return;
   }
   // purchases logged on the Purchases page or an item page, matched to this character's items by name (+ base)
@@ -186,7 +186,7 @@ Cost.boot("character.html", async T => {
       ${hcTwin && !C.diedInHC && C.source !== "paste" ? `<label class="ap-chk"><input type="checkbox" id="died" ${died ? "checked" : ""}> Died in HC</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
         <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
-      <div class="pick"><a class="btn" href="index.html">Import another</a>${SAVED.filter(c => c.id !== key).slice(0, 4).map(c => `<a class="btn" href="?c=${c.id}">${T.esc(c.name)}</a>`).join("")}</div>
+      <div class="pick"><a class="btn" href="./">Import another</a>${SAVED.filter(c => c.id !== key).slice(0, 4).map(c => `<a class="btn" href="?c=${c.id}">${T.esc(c.name)}</a>`).join("")}</div>
     </div>
     ${T.snap.league !== home && !cmp ? `<p class="ap-why">Priced at <b>${T.esc(T.snap.league)}</b> prices${died ? ", the league this character died in" : ""}. It now lives in ${T.esc(home)}.</p>` : ""}`;
   const playedKey = "cost.played." + key, playedMin = +(localStorage.getItem(playedKey) || 0);
