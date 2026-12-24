@@ -132,7 +132,8 @@ const srcLabel = (p, i) => {
   if (p.src === "ninja") return "ninja " + T.confHtml(p.conf);
   if (p.src === "est") return "est " + T.confHtml(p.conf);
   if (p.src === "live") return (p.it._live.price.source === "you" ? "you " : "shared ") + T.confHtml(p.conf) + ` <span class="tr" data-u="${T.esc(url)}" title="open these listings on the trade site">↗</span>`;
-  return `<span class="tr" data-u="${T.esc(url)}">check trade ↗</span>`;
+  return p.it._live ? `<span class="tr" data-u="${T.esc(url)}">check trade ↗</span>`
+    : `<span class="tr" data-u="${T.esc(url)}" title="The pricing service didn't answer, so this search only filters the base type">base type only ↗</span>`;
 };
 function startPricing(T, league, jobs) {
   RUN.active = true; RUN.msg = ""; jobs.forEach(j => RUN.state[j.index] = "queued"); T.emit();

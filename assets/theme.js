@@ -1,6 +1,8 @@
 /* CostofExile — runs in <head>: sets the theme (Obsidian), the tab icon and the web fonts before the page paints.
    The other themes stay defined in cost.css but are no longer selectable. */
 (() => {
+  // always use HTTPS on the live site (the price API only answers https://costofexile.com)
+  if (location.protocol === "http:" && /costofexile\.com$/.test(location.hostname)) { location.replace("https://" + location.host + location.pathname + location.search + location.hash); return; }
   document.documentElement.dataset.theme = "obsidian";
   try { localStorage.removeItem("cost.theme"); } catch (e) {}
   // tab icon: a skull, drawn as an emoji inside an SVG (no image file needed)
