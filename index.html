@@ -25,6 +25,8 @@
 .sm-feat p{margin:0;color:var(--ink-2);font-size:.92rem;line-height:1.5}
 @media (max-width:900px){.sm-feat{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media (max-width:560px){.sm-feat{grid-template-columns:minmax(0,1fr)}}
+#import{scroll-margin-top:90px}
+@media (max-width:860px){#import{scroll-margin-top:170px}}
 .sm-lede{color:var(--ink-2);max-width:36em;margin:10px 0 0;font-size:1.05rem}
 .orn{display:flex;align-items:center;gap:12px;color:var(--acc-dim);margin:26px 0 0;max-width:36em}
 .orn::before,.orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,currentColor,transparent)}
@@ -64,7 +66,7 @@
     <svg class="hero-sigil" id="sigil" viewBox="0 0 400 400" aria-hidden="true"></svg>
   </header>
   <div class="sm-grid">
-    <section>
+    <section id="import">
 
       <div class="sm-tabs" role="tablist">
         <button role="tab" aria-selected="true" data-p="pob">Path of Building code</button>

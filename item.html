@@ -47,7 +47,7 @@ Cost.boot("character.html", async T => {
   if (!IT) {
     document.querySelector("#root").innerHTML = `<section style="padding:40px 0"><h1>No item selected</h1>
       <p class="muted">Open an item from a character, or pick a unique on the Market page.</p>
-      <a class="btn primary" href="./">Import a character</a> <a class="btn" href="market.html">Market</a></section>`;
+      <a class="btn primary" href="./#import">Import a character</a> <a class="btn" href="market.html">Market</a></section>`;
     return;
   }
   if (IT.rarity !== "unique") {   // exact trade search + any shared/own price, from our API

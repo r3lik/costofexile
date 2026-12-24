@@ -56,7 +56,7 @@ h1,h2,h3{font-family:var(--f-display);font-weight:400;letter-spacing:.03em;margi
 .wrap{max-width:1240px;margin:0 auto;padding:0 var(--pad)}
 
 /* top bar */
-.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--void) 92%,transparent);border-bottom:1px solid var(--rule)}
+.bar{position:sticky;top:0;z-index:5;background:var(--void);border-bottom:1px solid var(--rule)}
 .bar .wrap{display:flex;align-items:center;gap:22px;height:60px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink)}
 .brand:hover{text-decoration:none}

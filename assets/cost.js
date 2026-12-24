@@ -119,12 +119,12 @@
     esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); },
 
     chrome(active) {
-      const pages = [["index.html", "Home"], ["character.html", "Character"], ["market.html", "Market"], ["ledger.html", "Purchases"]];
+      const pages = [["index.html", "Import"], ["character.html", "Character"], ["market.html", "Market"], ["ledger.html", "Purchases"]];
       const bar = document.createElement("header");
       bar.className = "bar";
       bar.innerHTML = `<div class="wrap">
         <a class="brand" href="./">${SIGIL}<span class="wm">Cost<i>of</i>Exile</span></a>
-        <nav class="nav">${pages.map(([h, t]) => `<a href="${h === "index.html" ? "./" : h}" ${h === active ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+        <nav class="nav">${pages.map(([h, t]) => `<a href="${h === "index.html" ? "./#import" : h}" ${h === active ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
         <div class="ctl ctl-lg"><label>League <b id="lgname" class="lgname"></b></label><div class="seg" id="seg-league"></div></div>
         <div class="ctl"><label>Show in</label><div class="seg" id="seg-unit">
           ${["auto", "ex", "chaos", "div"].map((u) => `<button data-u="${u}" aria-pressed="${u === this.unit}" title="${{ auto: "Pick the unit per price", ex: "Exalted Orbs", chaos: "Chaos Orbs", div: "Divine Orbs" }[u]}">${{ auto: "auto", ex: "ex", chaos: "c", div: "div" }[u]}</button>`).join("")}</div></div>
