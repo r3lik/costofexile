@@ -162,7 +162,7 @@
    Loaded only on the live site, and not at all when the browser sends Do Not Track or Global Privacy Control. */
 (() => {
   const n = navigator;
-  if (!/(^|\.)costofexile\.com$/.test(location.hostname) || n.globalPrivacyControl || n.doNotTrack === "1" || window.doNotTrack === "1") return;
+  if (!/^(www\.)?costofexile\.com$/.test(location.hostname) || n.globalPrivacyControl || n.doNotTrack === "1" || window.doNotTrack === "1") return;
   const s = document.createElement("script");
   s.defer = true; s.src = "https://stats.costofexile.com/script.js";
   s.dataset.websiteId = "09c9cd9f-e7f6-4f18-afc7-67f7b559abb8";
