@@ -268,7 +268,8 @@ Cost.boot("character.html", async T => {
     try {
       const r = await fetch(`${T.live.api}/v1/share`, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ payload: packed }), signal: AbortSignal.timeout(6000) });
-      if (r.ok) { const id = (await r.json()).id; url = page + "#s=" + id;
+      // live site: the short preview link (s.costofexile.com/<id>, shows a card in Discord etc.); local dev: the page link
+      if (r.ok) { const id = (await r.json()).id; url = /api\.costofexile\.com/.test(T.live.api) ? "https://s.costofexile.com/" + id : page + "#s=" + id;
         localStorage.setItem(viewedKey(id), "1");                  // your own opens don't count
         if (!SHARED) { localStorage.setItem("cost.share." + key, id); loadMyViews(id); } }
     } catch {}
