@@ -15,6 +15,7 @@
 .pw-key{margin:18px 0 6px;padding:18px 22px;border:1px solid var(--acc-dim);border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 6%,transparent);border-radius:var(--r)}
 .pw-key h3{font-size:1.1rem;margin:0 0 8px;color:var(--ink)}
 .pw-key p{margin:0 0 8px}.pw-key p:last-child{margin:0}
+.pw-key ul{margin:0 0 10px;padding-left:18px}.pw-key li{margin-bottom:6px}
 </style></head>
 <body>
 <main class="wrap fade"><article class="pw">
@@ -51,8 +52,18 @@
     <li>Back on your character, click <b>Price … automatically</b>.</li>
   </ol>
 
-  <h2>Analytics</h2>
-  <p>We count visits with <a href="https://umami.is">Umami</a>, running on our own server: page, browser, screen size and country. No cookies, no IP addresses stored, nothing shared with anyone. Browsers that send Do Not Track or Global Privacy Control aren't counted at all.</p>
+  <h2 id="privacy">Privacy</h2>
+  <aside class="pw-key">
+    <h3>No personal data is logged or stored</h3>
+    <ul>
+      <li><b>No accounts.</b> CostofExile has no sign-up and never asks for your PoE login. Your trade-site login stays on pathofexile.com.</li>
+      <li><b>Your characters stay in your browser.</b> Path of Building codes, pasted items, purchases, /played and death notes are read and saved in this browser only, never uploaded. Clear your browser data and they're gone.</li>
+      <li><b>No IP addresses stored.</b> Our servers keep no access logs. Shared prices are counted per contributor with a salted, one-way hash, never the address itself.</li>
+      <li><b>What the price service receives:</b> an item's base type and mods, and the asking prices the helper saw. Nothing about you or your account.</li>
+      <li><b>Analytics without tracking.</b> We count visits with <a href="https://umami.is">Umami</a> on our own server: page, browser, screen size and country only. No cookies, no IP addresses, no cross-site tracking, nothing sold or shared. Do Not Track and Global Privacy Control switch it off completely, and visit data is deleted after 13 months.</li>
+    </ul>
+    <p class="small">The site files themselves are served by GitHub Pages, which keeps its own standard server logs under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>. Fonts load from Google Fonts.</p>
+  </aside>
 
   <h2>Confidence</h2>
   <p>Every price has 1–4 bars. Hover them for the reasons: how many listings, how much they agree, how old the search is. Rare prices never get four bars: they come from similar items, not your exact one.</p>
