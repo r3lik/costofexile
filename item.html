@@ -53,6 +53,7 @@ if (q.get("c")) { const k = q.get("c"), c = CostPoB.load(k); IT = c?.items.find(
 if (!IT && q.get("u")) IT = { rarity: "unique", name: q.get("u"), base: q.get("b") || "", slot: "—" };
 
 Cost.boot("character.html", async T => {
+  await CostIcons.ready;   // base-type art list for the item icons
   if (!IT) {
     document.querySelector("#root").innerHTML = `<section style="padding:40px 0"><h1>No item selected</h1>
       <p class="muted">Open an item from a character, or pick a unique on the Market page.</p>
@@ -71,7 +72,7 @@ Cost.boot("character.html", async T => {
   <section>
     ${back ? `<a class="it-back" href="character.html?c=${back}">← back to ${T.esc(BACKNAME)}</a>` : ""}
     <div class="panel it-card r-${IT.rarity}">
-      <div class="it-icon">${CostIcons.itemIcon(IT, T, 84)}</div><div class="tag">${T.esc(IT.rarity)} · ${T.esc(u?.category || IT.slot)}</div>
+      <div class="it-icon">${CostIcons.itemIcon(IT, T, 92, true)}</div><div class="tag">${T.esc(IT.rarity)} · ${T.esc(u?.category || IT.slot)}</div>
       <div class="nm">${T.esc(IT.name)}</div><div class="bs">${T.esc(IT.base)}</div>
       <div class="sep"></div>
       ${(IT.mods || []).map(m => `<div class="mod ${modCls(m)}">${T.esc(m)}</div>`).join("")}

@@ -55,13 +55,27 @@
     return "item";
   }
   const LABEL = { lifeflask: "life flask", manaflask: "mana flask", body: "body armour" };
+  /* Base-type art (assets/bases/*.webp, listed in assets/bases.json: name -> [file, width, height]).
+     Loaded once, synchronously from the browser cache after the first visit; pages render icons after it's in. */
+  let BASES = null;
+  const basesReady = fetch("assets/bases.json").then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => (BASES = m));
   /* HTML for one icon. T = the Cost app (for unique art lookups); size in px. */
-  function itemIcon(it, T, size = 40) {
+  function itemIcon(it, T, size = 40, inv = false) {
     const k = kind(it), u = it.rarity === "unique" && T && T.unique ? T.unique(it.name, it.base) : null;
     const title = (LABEL[k] || k).replace(/^./, c => c.toUpperCase());
-    if (u && u.icon && /^https:\/\/web\.poecdn\.com\//.test(u.icon))
-      return `<span class="ii ii-art" style="--ii:${size}px" title="${title}"><img src="${u.icon}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('ii-fail')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg></span>`;
+    const b = BASES && BASES[it.base];
+    const src = u && u.icon && /^https:\/\/web\.poecdn\.com\//.test(u.icon) ? u.icon : b ? `assets/bases/${b[0]}.webp` : null;
+    // inv: size the box like the item's inventory footprint (a 2x4 crossbow is tall), for the big item-page picture
+    let box = `--ii:${size}px`;
+    if (inv && src) {
+      let w = b ? b[1] : 1, h = b ? b[2] : 1;
+      if (u && !b) try { const j = JSON.parse(atob(u.icon.split("/gen/image/")[1].split("/")[0]))[2]; w = j.w || 1; h = j.h || 1; } catch {}
+      const cell = size / 2;
+      box = `--ii:${size}px;width:${Math.max(w, 2) * cell}px;height:${Math.max(h, 2) * cell}px`;
+    }
+    if (src)
+      return `<span class="ii ii-art" style="${box}" title="${title}"><img src="${src}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('ii-fail')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k] || P.item}"/></svg></span>`;
     return `<span class="ii" style="--ii:${size}px" title="${title}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k] || P.item}"/></svg></span>`;
   }
-  window.CostIcons = { itemIcon, kind, paths: P };
+  window.CostIcons = { itemIcon, kind, paths: P, ready: basesReady };
 })();

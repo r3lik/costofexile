@@ -61,7 +61,8 @@
 .ap-slot .sl{font:.6rem var(--f-num);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
 .ap-slot .nm{font-size:.98rem;line-height:1.2;overflow-wrap:anywhere}
 .ap-slot .bs{font-size:.78rem;color:var(--ink-3)}
-.ap-slot .pv{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:1.05rem}
+.ap-slot .pv{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 8px;font-size:1.05rem;min-width:0}
+.ap-slot .pv .src{min-width:0;overflow-wrap:anywhere}
 .ap-slot.big .pv{font-size:1.3rem}
 .src{font:.58rem var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
 .src.est{color:var(--ink-2)}.src .tr{color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--rule-hi);text-underline-offset:3px;cursor:pointer;white-space:nowrap;text-transform:none;letter-spacing:0;font-size:.75rem}.src .tr:hover{color:var(--ink)}.src .paid{color:var(--verd)}
@@ -202,6 +203,7 @@ function startPricing(T, league, jobs) {
   });
 }
 Cost.boot("character.html", async T => {
+  await CostIcons.ready;   // base-type art list for the item icons
   await sharedReady;
   if (SHARED && !leagueSynced) {   // show a shared character in the league it was priced in
     leagueSynced = true;
