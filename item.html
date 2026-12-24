@@ -91,7 +91,7 @@ Cost.boot("character.html", async T => {
         <label>Date<input name="date" type="date"></label>
         <button class="btn primary">Log it</button>
       </form>
-      <p class="it-note" id="paidmsg">Saved in this browser only. The day's Divine rate is stored with it.</p></div>
+      <p class="it-note" id="paidmsg">The day's Divine rate is stored with it.</p></div>
   </section>`;
   document.querySelector("[name=date]").valueAsDate = new Date();
   Cost.logPaid = f => {

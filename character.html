@@ -147,8 +147,7 @@ Cost.boot("character.html", async T => {
   if (!C) {   // nothing imported in this browser yet (or an old link)
     document.querySelector("main").innerHTML = `<section class="ap-empty">
       <h1>No character yet</h1>
-      <p class="muted">${key ? "That character isn't saved in this browser." : "Import a character and its gear shows up here, priced at today's market."}
-        Characters are saved in this browser only.</p>
+      <p class="muted">${key ? "That character isn't saved in this browser." : "Import a character and its gear shows up here, priced at today's market."}</p>
       <a class="btn primary" href="./#import">Import a character</a></section>`;
     return;
   }
@@ -214,7 +213,7 @@ Cost.boot("character.html", async T => {
     if (edit || !rip) {
       rEl.innerHTML = `<form class="ap-pf ap-rf">${T.skull("rs")}<input type="date" name="d" value="${rip?.date || ""}" required title="Date of death">
         <input name="c" placeholder="Killed by (optional)" value="${T.esc(rip?.cause || "")}"><button class="btn">Save</button>
-        <label class="lnk" title="Find the date in your game log. The file is read in your browser and never uploaded.">Client.txt<input type="file" accept=".txt" hidden></label></form>
+        <label class="lnk" title="Find the date of death in your game log (Client.txt).">Client.txt<input type="file" accept=".txt" hidden></label></form>
         <span class="ap-hint small muted" id="riphint"></span>`;
       const fm = rEl.querySelector("form");
       fm.onsubmit = e => { e.preventDefault(); localStorage.setItem(ripKey, JSON.stringify({ date: fm.d.value, cause: fm.c.value.trim(), src: fm.dataset.src || "typed" })); T.emit(); };

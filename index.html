@@ -82,8 +82,7 @@
         <form id="pobform">
         <textarea name="code" rows="5" placeholder="Paste a Path of Building 2 build code (Import/Export Build → Generate → Copy)" required></textarea>
         <div class="sm-row"><button class="btn primary">Show prices</button>
-          <label class="sm-lg">Character is in <select name="league" id="implg"></select></label>
-          <span class="sm-hint">Decoded in your browser. Nothing leaves this page.</span></div>
+          <label class="sm-lg">Character is in <select name="league" id="implg"></select></label></div>
         <p class="sm-err" id="poberr" role="alert" hidden></p>
         </form>
       </div>
@@ -91,8 +90,7 @@
         <form id="itemform">
         <textarea name="text" rows="8" placeholder="In game: hover an item, press Ctrl+C, paste here. Paste several one after another to price them together." required></textarea>
         <div class="sm-row"><button class="btn primary">Show prices</button>
-          <label class="sm-lg">Prices from <select name="league" id="itemlg"></select></label>
-          <span class="sm-hint">Read in your browser.</span></div>
+          <label class="sm-lg">Prices from <select name="league" id="itemlg"></select></label></div>
         <p class="sm-err" id="itemerr" role="alert" hidden></p>
         </form>
       </div>
@@ -107,13 +105,13 @@
     <aside>
       <div class="rule"><b>Exchange rates</b> now</div>
       <div class="panel sm-omens" id="omens"><span class="muted">Loading…</span></div>
-      <div class="rule" style="margin-top:34px"><b>Your characters</b> saved in this browser</div>
+      <div class="rule" style="margin-top:34px"><b>Your characters</b></div>
       <div class="sm-ex" id="samples"></div>
     </aside>
   </div>
 
   <section class="sm-feat" aria-label="What CostofExile does">
-    <div><h3>Import in seconds</h3><p>Paste a Path of Building code, or copy items straight from the game (hover, Ctrl+C) and paste them. Everything is read in your browser.</p></div>
+    <div><h3>Import in seconds</h3><p>Paste a Path of Building code, or copy items straight from the game (hover, Ctrl+C) and paste them.</p></div>
     <div><h3>Every item priced</h3><p>Uniques and currency come from poe.ninja, refreshed hourly. Rares are matched by base and mods against live trade listings, and prices other players found are shared for 24 hours.</p></div>
     <div><h3>One click for rares</h3><p>The optional helper extension searches the trade site with your own login and fills in rare prices for the whole character in about a minute.</p></div>
     <div><h3>Ex, Chaos or Divine</h3><p>Each value shows in whichever currency reads best, or pick one. Switch between the Softcore and Hardcore economies at any time.</p></div>
@@ -183,7 +181,7 @@ Cost.boot("index.html", async T => {
   document.querySelector("#samples").innerHTML = mine.length ? mine.map(c => {
     const meta = [c.level ? "Lv " + c.level : "", c.asc && c.asc !== "—" ? c.asc : c.cls, c.stage].filter(Boolean).join(" · ");
     return `<a href="character.html?c=${c.id}"><span>${T.esc(c.name)}<br><small>${T.esc(meta)}</small></span><small class="muted">${c.items.length} items</small></a>`;
-  }).join("") : `<p class="small muted">Characters you import show up here. Nothing is uploaded.</p>`;
+  }).join("") : `<p class="small muted">Characters you import show up here.</p>`;
 });
 </script>
 </body></html>
