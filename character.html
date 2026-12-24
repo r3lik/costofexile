@@ -23,6 +23,8 @@
 .ap-rf input[type=date]{width:auto;color-scheme:dark}.ap-rf .lnk{white-space:nowrap}
 .ap-hint{flex-basis:100%}
 .ap-empty{padding:80px 0;max-width:560px}.ap-empty h1{font-size:2.2rem;margin-bottom:8px}.ap-empty .btn{margin-top:14px}
+.ap-shared{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;margin-bottom:6px;border:1px solid var(--rule-hi);border-radius:var(--r);background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.ap-shared>span{flex:1;min-width:14em}.ap-shared .skull{width:18px;height:18px}
 .ap-cta{margin-top:16px;padding-top:14px;border-top:1px dashed var(--rule-hi)}.ap-cta .btn{margin-top:10px}
 .ap-cta .btn .skull{width:16px;height:16px}
 .spin{display:inline-block;animation:spin 1.4s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
@@ -112,8 +114,31 @@
 <script src="assets/pob.js"></script>
 <script>
 const SAVED = CostPoB.list();
-const key = new URLSearchParams(location.search).get("c") || SAVED[0]?.id || null;
-const C = key ? CostPoB.load(key) : null;
+let key = new URLSearchParams(location.search).get("c") || SAVED[0]?.id || null;
+let C = key ? CostPoB.load(key) : null;
+// Opened from a share link (#share=...): the character comes from the link, read-only, kept in this tab only.
+let SHARED = null, SHARE_ERR = false;
+// Two link forms: #s=<id> (short; the packed character is kept by our API) and #share=<packed character> (the
+// fallback when the API is down: longer, but nothing stored anywhere).
+const shortId = (location.hash.match(/^#s=([A-Za-z0-9_-]{8})$/) || [])[1] || null;
+const shareParam = location.hash.startsWith("#share=") ? location.hash.slice(7) : null;
+const fetchShared = async () => {
+  if (shareParam) return shareParam;
+  const r = await fetch(`${Cost.live.api}/v1/share/${shortId}`, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(r.status);
+  return (await r.json()).payload;
+};
+const sharedReady = shortId || shareParam ? fetchShared().then(async packed => {
+  const p = await CostPoB.decodeShare(packed);
+  SHARED = p; key = "s-" + (shortId || CostPoB.hash(shareParam));
+  if (!localStorage.getItem("cost.char." + key)) { CostPoB.openShared(key, p.char); SHARED.mine = false; } else SHARED.mine = true;
+  C = CostPoB.load(key);
+}).catch(() => { SHARE_ERR = true; C = null; }) : Promise.resolve();
+let leagueSynced = false;
+// pasting a different share link into the address bar on this page only changes the "#" part: reload for it
+addEventListener("hashchange", () => { if (/^#(s|share)=/.test(location.hash)) location.reload(); });
+// strip what only matters in this browser (purchase matches, live search state) before putting items in a link
+const shareItem = it => Object.fromEntries(Object.entries(it).filter(([k, v]) => k !== "paid" && !k.startsWith("_") && v != null && !(Array.isArray(v) && !v.length)));
 const LABEL = new Proxy({ weapon: "Weapon", offhand: "Off-hand", helmet: "Helmet", body: "Body", gloves: "Gloves", boots: "Boots", amulet: "Amulet", ring1: "Ring", ring2: "Ring", ring3: "Ring", belt: "Belt" },
   { get: (o, k) => o[k] || String(k).replace(/\d+$/, "").replace(/^./, c => c.toUpperCase()) });
 // Time played: no API returns it (not in GGG's Character object, not in PoB). The player types /played
@@ -148,21 +173,28 @@ function startPricing(T, league, jobs) {
   });
 }
 Cost.boot("character.html", async T => {
+  await sharedReady;
+  if (SHARED && !leagueSynced) {   // show a shared character in the league it was priced in
+    leagueSynced = true;
+    const idx = T.index.leagues.findIndex(l => l.id === SHARED.league);
+    if (idx >= 0 && idx !== T.leagueIdx) { document.querySelector(`#seg-league button[data-i="${idx}"]`)?.click(); return; }
+  }
+  const RO = !!SHARED && !SHARED.mine;   // someone else's character: no editing
   if (!C) {   // nothing imported in this browser yet (or an old link)
     document.querySelector("main").innerHTML = `<section class="ap-empty">
-      <h1>No character yet</h1>
-      <p class="muted">${key ? "That character isn't saved in this browser." : "Import a character and its gear shows up here, priced at today's market."}</p>
+      <h1>${SHARE_ERR ? "This share link is broken" : "No character yet"}</h1>
+      <p class="muted">${SHARE_ERR ? "Part of the link may be missing. Ask for it again, or import your own character." : key ? "That character isn't saved in this browser." : "Import a character and its gear shows up here, priced at today's market."}</p>
       <a class="btn primary" href="./#import">Import a character</a></section>`;
     return;
   }
   // purchases logged on the Purchases page or an item page, matched to this character's items by name (+ base)
-  const LEDGER = JSON.parse(localStorage.getItem("cost.ledger") || "[]").filter(e => !e.sample);
+  const LEDGER = RO ? [] : JSON.parse(localStorage.getItem("cost.ledger") || "[]").filter(e => !e.sample);
   C.items.forEach(it => { it.paid = LEDGER.filter(e => e.name === it.name && (!e.base || !it.base || e.base === it.base)).pop() || null; });
   // Where the character lives vs which league's prices we use. A Hardcore death moves a character
   // to the parent softcore league ("HC X" -> "X"), so its gear can be priced in either economy.
   const home = C.league || T.index.leagues.find(l => !l.hardcore).id, homeHC = home.startsWith("HC ");
   const hcTwin = T.index.leagues.find(l => l.id === "HC " + home);
-  const died = !!(C.diedInHC || localStorage.getItem("cost.died." + key));
+  const died = !!(C.diedInHC || (RO ? SHARED.died : localStorage.getItem("cost.died." + key)));
   const cmp = died && localStorage.getItem("cost.cmp") === "1";
   const other = cmp ? await T.other(T.hc ? home : hcTwin.id) : null;
   const tag = id => id.startsWith("HC ") ? "HC" : "SC";
@@ -170,7 +202,10 @@ Cost.boot("character.html", async T => {
   // live rare prices: exact trade searches + shared/own prices for every item poe.ninja can't price
   const needIdx = C.items.map((it, i) => it.rarity !== "unique" && !it.est && !(it.comps || []).length ? i : -1).filter(i => i >= 0);
   const withLive = async league => { const L = await T.live.load(key, needIdx.map(i => C.items[i]), league), its = C.items.map(it => ({ ...it }));
-    if (L) needIdx.forEach((i, j) => its[i]._live = L[j]); return { its, ok: !!L }; };
+    if (L) needIdx.forEach((i, j) => its[i]._live = L[j]);
+    // prices that came with a share link fill the gaps (same league only)
+    if (SHARED && league === SHARED.league) (SHARED.px || []).forEach((px, i) => { if (px && its[i] && !its[i]._live?.price) its[i]._live = { ...(its[i]._live || {}), price: { ...px, source: "shared" } }; });
+    return { its, ok: !!L }; };
   const { its: ITEMS, ok: apiOK } = await withLive(T.snap.league);
   const ITEMS_B = other ? (await withLive(other.league)).its : null;
   const priced = ITEMS.map(it => ({ it, ...T.appraise(it) }));
@@ -179,28 +214,51 @@ Cost.boot("character.html", async T => {
     return { r, total: t, fmt: v => T2.price(v), lab: tag(other.league) }; });
 
   const mode = cmp ? "both" : T.hc ? "hc" : "sc";
-  document.querySelector("#head").innerHTML = `<div><h1 id="cname">${T.esc(C.name)} <button class="lnk ap-ren" id="rename" title="Rename this character">rename</button></h1>
+  document.querySelector("#head").innerHTML = `${SHARED ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Prices below are today's.</span>
+      ${RO ? `<button class="btn" id="keep">Save to my characters</button>` : ""}</div>` : ""}
+    <div><h1 id="cname">${T.esc(C.name)} ${RO ? "" : `<button class="lnk ap-ren" id="rename" title="Rename this character">rename</button>`}</h1>
     <div class="meta">${[C.level ? "Lv " + C.level : "", T.esc(C.cls || ""), C.asc && C.asc !== "—" ? T.esc(C.asc) : "", T.esc(C.stage || "")].filter(Boolean).join(" · ")}
       <span class="badge ${homeHC ? "hc" : "sc"}" title="the league this character is in now">${T.esc(home)}</span>
       ${died ? `<span class="badge hc">${T.skull()}Died in HC</span>` : ""}<span class="badge">${C.source === "paste" ? "pasted from the game" : "from Path of Building"}</span></div>
     <div class="ap-played" id="played"></div>
     ${died ? '<div class="ap-played ap-rip" id="rip"></div>' : ""}</div>
     <div class="ap-ctl">
-      ${hcTwin && !C.diedInHC && C.source !== "paste" ? `<label class="ap-chk"><input type="checkbox" id="died" ${died ? "checked" : ""}> Died in HC</label>` : ""}
+      ${hcTwin && !C.diedInHC && C.source !== "paste" && !RO ? `<label class="ap-chk"><input type="checkbox" id="died" ${died ? "checked" : ""}> Died in HC</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
         <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
-      <div class="pick"><a class="btn" href="./#import">Import another</a>${SAVED.filter(c => c.id !== key).slice(0, 4).map(c => `<a class="btn" href="?c=${c.id}">${T.esc(c.name)}</a>`).join("")}</div>
+      <div class="pick">${C.items.length ? `<button class="btn primary" id="share">${T.skull()} Share</button>` : ""}<a class="btn" href="./#import">Import ${RO ? "yours" : "another"}</a>${SAVED.filter(c => c.id !== key).slice(0, 4).map(c => `<a class="btn" href="?c=${c.id}">${T.esc(c.name)}</a>`).join("")}</div>
     </div>
     ${T.snap.league !== home && !cmp ? `<p class="ap-why">Priced at <b>${T.esc(T.snap.league)}</b> prices${died ? ", the league this character died in" : ""}. It now lives in ${T.esc(home)}.</p>` : ""}`;
-  document.querySelector("#rename").onclick = () => {
+  const kp = document.querySelector("#keep");
+  if (kp) kp.onclick = () => { CostPoB.keepShared(key); location.replace("character.html?c=" + key); };
+  const sh = document.querySelector("#share");
+  if (sh) sh.onclick = async () => {
+    const payload = { v: 1, char: { ...C, items: C.items.map(shareItem), savedAt: undefined }, league: T.snap.league, at: Date.now(),
+      total: Math.round(total * 10) / 10,
+      px: priced.map(p => p.src === "live" ? { div: p.it._live.price.div, listings: p.it._live.price.listings, spread: p.it._live.price.spread, at: p.it._live.price.at } : null),
+      played: playedMin || undefined, died: died || undefined, rip: rip || undefined };
+    const packed = await CostPoB.encodeShare(payload), page = new URL("character.html", location.href).href;
+    let url = page + "#share=" + packed;   // fallback: everything in the link
+    try {
+      const r = await fetch(`${T.live.api}/v1/share`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ payload: packed }), signal: AbortSignal.timeout(6000) });
+      if (r.ok) url = page + "#s=" + (await r.json()).id;
+    } catch {}
+    const text = `${C.name}: ${T.price(total)} of gear in ${T.snap.league}`;
+    if (navigator.share && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ title: "CostofExile", text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(url); sh.innerHTML = "✓ Link copied"; setTimeout(() => { sh.innerHTML = `${T.skull()} Share`; }, 2200); }
+    catch { prompt("Copy this link:", url); }
+  };
+  if (!RO) document.querySelector("#rename").onclick = () => {
     const h = document.querySelector("#cname");
     h.innerHTML = `<form class="ap-rf2"><input name="n" maxlength="40" value="${T.esc(C.name)}" aria-label="Character name"><button class="btn">Save</button></form>`;
     const f = h.querySelector("form"); f.n.focus(); f.n.select();
     f.onsubmit = e => { e.preventDefault(); const n = f.n.value.trim(); if (n) { CostPoB.rename(key, n); C.name = n; } T.emit(); };
   };
-  const playedKey = "cost.played." + key, playedMin = +(localStorage.getItem(playedKey) || 0);
+  const playedKey = "cost.played." + key, playedMin = RO ? +(SHARED.played || 0) : +(localStorage.getItem(playedKey) || 0);
   const pEl = document.querySelector("#played");
   const paintPlayed = (edit) => {
+    if (RO && !playedMin) return;
     if (edit || !playedMin) {
       pEl.innerHTML = `<form class="ap-pf"><span class="hg">⧗</span><input name="p" placeholder="Time played: type /played in game and paste the line here" value="${playedMin ? fmtPlayed(playedMin) : ""}"><button class="btn">Save</button></form>`;
       pEl.querySelector("form").onsubmit = e => { e.preventDefault(); const m = parsePlayed(e.target.p.value);
@@ -209,17 +267,17 @@ Cost.boot("character.html", async T => {
       return;
     }
     const perH = total / (playedMin / 60);
-    pEl.innerHTML = `<span class="hg">⧗</span> <b class="num">${fmtPlayed(playedMin)}</b> played · <b>${T.price(perH)}</b> of gear per hour played <button class="lnk" id="pedit">edit</button>`;
-    pEl.querySelector("#pedit").onclick = () => paintPlayed(true);
+    pEl.innerHTML = `<span class="hg">⧗</span> <b class="num">${fmtPlayed(playedMin)}</b> played · <b>${T.price(perH)}</b> of gear per hour played ${RO ? "" : '<button class="lnk" id="pedit">edit</button>'}`;
+    if (!RO) pEl.querySelector("#pedit").onclick = () => paintPlayed(true);
   };
   if (C.source !== "paste") paintPlayed();   // time played belongs to a character, not loose items
 
   // RIP: no API has the death date or killer. Date: typed, or found in the game's Client.txt log
   // ("<name> has been slain." lines carry a timestamp; read locally, never uploaded). Killer: typed.
-  const ripKey = "cost.rip." + key, rip = JSON.parse(localStorage.getItem(ripKey) || "null"), rEl = document.querySelector("#rip");
+  const ripKey = "cost.rip." + key, rip = RO ? SHARED.rip || null : JSON.parse(localStorage.getItem(ripKey) || "null"), rEl = document.querySelector("#rip");
   const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const paintRip = (edit) => {
-    if (!rEl) return;
+    if (!rEl || (RO && !rip)) return;
     if (edit || !rip) {
       rEl.innerHTML = `<form class="ap-pf ap-rf">${T.skull("rs")}<input type="date" name="d" value="${rip?.date || ""}" required title="Date of death">
         <input name="c" placeholder="Killed by (optional)" value="${T.esc(rip?.cause || "")}"><button class="btn">Save</button>
@@ -242,8 +300,8 @@ Cost.boot("character.html", async T => {
       return;
     }
     rEl.innerHTML = `${T.skull("rs")} <b>RIP'd ${fmtDate(rip.date)}</b>${rip.cause ? ` to <b>${T.esc(rip.cause)}</b>` : ""}
-      ${rip.src === "Client.txt" ? '<span class="muted small">(date from Client.txt)</span>' : ""} <button class="lnk" id="ripedit">edit</button>`;
-    rEl.querySelector("#ripedit").onclick = () => paintRip(true);
+      ${rip.src === "Client.txt" ? '<span class="muted small">(date from Client.txt)</span>' : ""} ${RO ? "" : '<button class="lnk" id="ripedit">edit</button>'}`;
+    if (!RO) rEl.querySelector("#ripedit").onclick = () => paintRip(true);
   };
   paintRip();
   const dEl = document.querySelector("#died");

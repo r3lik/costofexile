@@ -151,7 +151,23 @@
   window.CostPoB = {
     parse, hash, parseItemText, _parseItem: parseItem,
     save(char, code) { const id = "pob-" + hash(code.trim()); char.savedAt = Date.now(); localStorage.setItem("cost.char." + id, JSON.stringify(char)); return id; },
-    load(id) { try { return JSON.parse(localStorage.getItem("cost.char." + id)); } catch { return null; } },
+    // saved characters live in localStorage; a character opened from a share link lives in this tab only (sessionStorage)
+    load(id) { try { return JSON.parse(localStorage.getItem("cost.char." + id) || sessionStorage.getItem("cost.char." + id)); } catch { return null; } },
+    /* Share links carry the whole character in the part of the URL after "#", which browsers never send to any
+       server: JSON -> deflate -> base64url. Nothing is uploaded; whoever opens the link decodes it locally. */
+    async encodeShare(payload) {
+      const bytes = new Uint8Array(await new Response(new Blob([JSON.stringify(payload)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+      let bin = ""; for (const b of bytes) bin += String.fromCharCode(b);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    },
+    async decodeShare(str) {
+      const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/")), bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      const p = JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());
+      if (p.v !== 1 || !p.char || !Array.isArray(p.char.items)) throw new Error("bad share link");
+      return p;
+    },
+    openShared(id, char) { sessionStorage.setItem("cost.char." + id, JSON.stringify(char)); },
+    keepShared(id) { const c = this.load(id); if (!c) return; c.savedAt = Date.now(); localStorage.setItem("cost.char." + id, JSON.stringify(c)); sessionStorage.removeItem("cost.char." + id); },
     /* characters saved in this browser, newest first */
     list() {
       const out = [];
