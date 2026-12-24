@@ -27,6 +27,9 @@
 @media (max-width:560px){.sm-feat{grid-template-columns:minmax(0,1fr)}}
 #import{scroll-margin-top:90px}
 @media (max-width:860px){#import{scroll-margin-top:170px}}
+.sm-tabs .soon{font:.55rem var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--rule-hi);padding:1px 5px;margin-left:4px;vertical-align:.15em}
+.sm-soon{border:1px dashed var(--rule-hi);padding:16px 18px;border-radius:var(--r)}.sm-soon p{margin:6px 0 0}
+.sm-soon .lnk{all:unset;cursor:pointer;color:var(--acc);text-decoration:underline;text-underline-offset:3px}
 .sm-lede{color:var(--ink-2);max-width:36em;margin:10px 0 0;font-size:1.05rem}
 .orn{display:flex;align-items:center;gap:12px;color:var(--acc-dim);margin:26px 0 0;max-width:36em}
 .orn::before,.orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,currentColor,transparent)}
@@ -71,7 +74,7 @@
       <div class="sm-tabs" role="tablist">
         <button role="tab" aria-selected="true" data-p="pob">Path of Building code</button>
         <button role="tab" aria-selected="false" data-p="item">Item text</button>
-        <button role="tab" aria-selected="false" data-p="acct">PoE account</button>
+        <button role="tab" aria-selected="false" data-p="acct">PoE account <span class="soon">soon</span></button>
       </div>
       <div class="sm-pane" data-p="pob">
         <form id="pobform">
@@ -92,8 +95,10 @@
         </form>
       </div>
       <div class="sm-pane" data-p="acct" hidden>
-        <p class="muted" style="margin:0 0 14px">Sign in with your Path of Exile account and pick a character: no copy-pasting. This needs an approved GGG developer app, and GGG isn't taking new applications right now. The button stays off until we're approved.</p>
-        <button class="btn" disabled style="opacity:.45;cursor:not-allowed">Sign in with Path of Exile</button>
+        <div class="sm-soon">
+          <b>Coming soon: sign in with Path of Exile</b>
+          <p class="muted">Pick a character from your account instead of pasting a build code. This needs an approved app from Grinding Gear Games, and GGG isn't accepting new applications right now. Until then, use a <button class="lnk" data-go="pob">Path of Building code</button> or <button class="lnk" data-go="item">item text</button>.</p>
+        </div>
       </div>
     </section>
 
@@ -137,6 +142,7 @@
     ${[...Array(7)].map((_, i) => { const [x, y] = pt(138, i * 2 * Math.PI / 7).split(" "); return `<g transform="translate(${x - 7} ${y - 7}) scale(.22)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="${Cost.SKULL_D}"/></g>`; }).join("")}</g>`;
   document.querySelector("#orn").innerHTML = Cost.skull("sm") + Cost.skull() + Cost.skull("sm");
 })();
+document.querySelector(".sm-soon").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) document.querySelector(`.sm-tabs [data-p="${b.dataset.go}"]`).click(); });
 document.querySelector(".sm-tabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   document.querySelectorAll(".sm-tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
