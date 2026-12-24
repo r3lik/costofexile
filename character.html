@@ -56,7 +56,7 @@
 .ap-slot .pv{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:1.05rem}
 .ap-slot.big .pv{font-size:1.3rem}
 .src{font:.58rem var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
-.src.est{color:var(--ink-2)}.src .tr{color:var(--acc);cursor:pointer;white-space:nowrap;text-transform:none;letter-spacing:0;font-size:.75rem}.src .tr:hover{text-decoration:underline}.src .paid{color:var(--verd)}
+.src.est{color:var(--ink-2)}.src .tr{color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--rule-hi);text-underline-offset:3px;cursor:pointer;white-space:nowrap;text-transform:none;letter-spacing:0;font-size:.75rem}.src .tr:hover{color:var(--ink)}.src .paid{color:var(--verd)}
 .ap-range{color:var(--ink-2);font-size:.95rem;margin-top:10px}
 .ap-warn{color:var(--neg);font-size:.88rem;margin:12px 0 0}
 .ap-extra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
@@ -69,7 +69,13 @@
 .ap-total .alt{display:flex;gap:18px;flex-wrap:wrap;color:var(--ink-2);font-size:.95rem}
 .ap-mix{display:flex;height:6px;margin:18px 0 6px;background:var(--rule);gap:1px}
 .ap-mix span{display:block;height:100%}
-.ap-tbl td .bar{display:block;height:2px;background:var(--acc-dim);margin-top:5px}
+/* value list: item names in their rarity colour (as in game), neutral links and bars, so HC's red accent
+   doesn't make the list look like errors */
+.ap-tbl td .bar{display:block;height:2px;background:var(--ink-3);opacity:.45;margin-top:5px;border-radius:1px}
+.ap-tbl td:first-child a{color:var(--ink);text-decoration:none}.ap-tbl td:first-child a:hover{text-decoration:underline}
+.ap-tbl tr.r-unique td:first-child a{color:var(--u)}.ap-tbl tr.r-rare td:first-child a{color:var(--r-rare)}.ap-tbl tr.r-magic td:first-child a{color:var(--r-magic)}
+.ap-tbl tr.r-unique .bar{background:var(--u)}.ap-tbl tr.r-rare .bar{background:var(--r-rare)}.ap-tbl tr.r-magic .bar{background:var(--r-magic)}
+.ap-tbl td.small a{color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--rule-hi);text-underline-offset:3px}.ap-tbl td.small a:hover{color:var(--ink)}
 .ap-tbl td:first-child{width:46%}
 .ap-sec{margin-top:30px}
 .ap-delta.up{color:var(--verd)}.ap-delta.down{color:var(--neg)}
@@ -362,7 +368,7 @@ Cost.boot("character.html", async T => {
   const order = priced.map((p, i) => i).sort((a, b) => (priced[b].div || 0) - (priced[a].div || 0)), max = priced[order[0]].div || 1;
   document.querySelector("#rowhead").innerHTML = `<th>Item</th><th>Source</th><th class="r">${tag(T.snap.league)}</th>${B ? `<th class="r">${B.lab}</th>` : ""}`;
   document.querySelector("#rows").innerHTML = order.map(i => { const p = priced[i];
-    return `<tr><td><a href="item.html?c=${key}&s=${p.it.slot}">${T.esc(p.it.name)}</a><span class="bar" style="width:${Math.max(1, (p.div || 0) / max * 100)}%"></span></td>
+    return `<tr class="r-${p.it.rarity}"><td><a href="item.html?c=${key}&s=${p.it.slot}">${T.esc(p.it.name)}</a><span class="bar" style="width:${Math.max(1, (p.div || 0) / max * 100)}%"></span></td>
     <td class="small">${p.src === "ninja" ? "poe.ninja " + T.confHtml(p.conf) : p.src === "est" ? "trade comps " + T.confHtml(p.conf)
       : p.src === "live" ? `<a href="${T.esc(p.it._live.url)}" target="_blank" rel="noopener">${p.it._live.price.source === "you" ? "your search" : "shared searches"}</a> ${T.confHtml(p.conf)}`
       : `<a href="${T.esc(p.it._live?.url || T.tradeUrl(p.it))}" target="_blank" rel="noopener">check trade ↗</a>`}</td><td class="r">${p.div == null ? '<span class="muted">—</span>' : T.price(p.div)}</td>${B ? `<td class="r">${B.fmt(B.r[i].div)} ${T.confHtml(B.r[i].conf)}</td>` : ""}</tr>`; }).join("");
