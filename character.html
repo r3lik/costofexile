@@ -24,7 +24,8 @@
 .ap-hint{flex-basis:100%}
 .ap-empty{padding:80px 0;max-width:560px}.ap-empty h1{font-size:2.2rem;margin-bottom:8px}.ap-empty .btn{margin-top:14px}
 .ap-shared{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;margin-bottom:6px;border:1px solid var(--rule-hi);border-radius:var(--r);background:color-mix(in srgb,var(--acc) 7%,transparent)}
-.ap-shared>span{flex:1;min-width:14em}.ap-shared .skull{width:18px;height:18px}
+.ap-shared>span{flex:1;min-width:14em}
+.ap-views{font:.72rem var(--f-num);letter-spacing:.06em;color:var(--ink-2);white-space:nowrap;align-self:center}a.ap-views{text-decoration:none}.ap-shared .skull{width:18px;height:18px}
 .ap-cta{margin-top:16px;padding-top:14px;border-top:1px dashed var(--rule-hi)}.ap-cta .btn{margin-top:10px}
 .ap-cta .btn .skull{width:16px;height:16px}
 .spin{display:inline-block;animation:spin 1.4s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
@@ -123,7 +124,20 @@ const SAVED = CostPoB.list();
 let key = new URLSearchParams(location.search).get("c") || SAVED[0]?.id || null;
 let C = key ? CostPoB.load(key) : null;
 // Opened from a share link (#share=...): the character comes from the link, read-only, kept in this tab only.
-let SHARED = null, SHARE_ERR = false;
+let SHARED = null, SHARE_ERR = false, VIEWS = null;
+// view counter: a visitor's first open of someone else's link counts once (the server also ignores repeats for a day);
+// the sharer's own browser never counts, because sharing marks the link as seen here
+const viewedKey = id => "cost.viewed." + id;
+async function countView(id) {
+  if (localStorage.getItem(viewedKey(id))) return;
+  localStorage.setItem(viewedKey(id), "1");
+  try { const r = await fetch(`${Cost.live.api}/v1/share/${id}/view`, { method: "POST" }); if (r.ok) { VIEWS = (await r.json()).views; Cost.emit?.(); } } catch {}
+}
+// a character you've shared: show how many people opened the link
+let MY_SHARE = null;
+async function loadMyViews(id) {
+  try { const r = await fetch(`${Cost.live.api}/v1/share/${id}`, { signal: AbortSignal.timeout(6000) }); if (r.ok) { MY_SHARE = { id, views: (await r.json()).views }; Cost.emit?.(); } } catch {}
+}
 // Two link forms: #s=<id> (short; the packed character is kept by our API) and #share=<packed character> (the
 // fallback when the API is down: longer, but nothing stored anywhere).
 const shortId = (location.hash.match(/^#s=([A-Za-z0-9_-]{8})$/) || [])[1] || null;
@@ -132,7 +146,7 @@ const fetchShared = async () => {
   if (shareParam) return shareParam;
   const r = await fetch(`${Cost.live.api}/v1/share/${shortId}`, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(r.status);
-  return (await r.json()).payload;
+  const j = await r.json(); VIEWS = j.views; return j.payload;
 };
 const sharedReady = shortId || shareParam ? fetchShared().then(async packed => {
   const p = await CostPoB.decodeShare(packed);
@@ -186,6 +200,10 @@ Cost.boot("character.html", async T => {
     if (idx >= 0 && idx !== T.leagueIdx) { document.querySelector(`#seg-league button[data-i="${idx}"]`)?.click(); return; }
   }
   const RO = !!SHARED && !SHARED.mine;   // someone else's character: no editing
+  if (RO && shortId && !countView.done) { countView.done = true; countView(shortId); }
+  const myShareId = !SHARED && key ? localStorage.getItem("cost.share." + key) : null;
+  if (myShareId && !loadMyViews.done) { loadMyViews.done = true; loadMyViews(myShareId); }
+  const eye = n => `<span class="ap-views" title="people who opened the share link">👁 ${n} view${n === 1 ? "" : "s"}</span>`;
   if (!C) {   // nothing imported in this browser yet (or an old link)
     document.querySelector("main").innerHTML = `<section class="ap-empty">
       <h1>${SHARE_ERR ? "This share link is broken" : "No character yet"}</h1>
@@ -222,7 +240,7 @@ Cost.boot("character.html", async T => {
     return { r, total: t, fmt: v => T2.price(v), lab: tag(other.league) }; });
 
   const mode = cmp ? "both" : T.hc ? "hc" : "sc";
-  document.querySelector("#head").innerHTML = `${SHARED ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Prices below are today's.</span>
+  document.querySelector("#head").innerHTML = `${SHARED ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Prices below are today's.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
       ${RO ? `<button class="btn" id="keep">Save to my characters</button>` : ""}</div>` : ""}
     <div><h1 id="cname">${T.esc(C.name)} ${RO ? "" : `<button class="lnk ap-ren" id="rename" title="Rename this character">rename</button>`}</h1>
     <div class="meta">${[C.level ? "Lv " + C.level : "", T.esc(C.cls || ""), C.asc && C.asc !== "—" ? T.esc(C.asc) : "", T.esc(C.stage || "")].filter(Boolean).join(" · ")}
@@ -234,7 +252,7 @@ Cost.boot("character.html", async T => {
       ${hcTwin && !C.diedInHC && C.source !== "paste" && !RO ? `<label class="ap-chk" title="Hardcore characters that die move to the softcore league. Tick this to record the death, compare SC and HC prices, and add the date and killer.">${T.skull()}<input type="checkbox" id="died" ${died ? "checked" : ""}> ${died ? "Died in HC" : "Mark as dead"}</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
         <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
-      <div class="pick">${C.items.length ? `<button class="btn primary" id="share">${T.skull()} Share</button>` : ""}<a class="btn" href="./#import">Import ${RO ? "yours" : "another"}</a>${SAVED.filter(c => c.id !== key).slice(0, 4).map(c => `<a class="btn" href="?c=${c.id}">${T.esc(c.name)}</a>`).join("")}</div>
+      <div class="pick">${C.items.length ? `<button class="btn primary" id="share">${T.skull()} Share</button>${MY_SHARE ? `<a class="ap-views lnk" href="character.html#s=${MY_SHARE.id}" title="your latest share link">${eye(MY_SHARE.views)}</a>` : ""}` : ""}<a class="btn" href="./#import">Import ${RO ? "yours" : "another"}</a>${SAVED.filter(c => c.id !== key).slice(0, 4).map(c => `<a class="btn" href="?c=${c.id}">${T.esc(c.name)}</a>`).join("")}</div>
     </div>
     ${T.snap.league !== now && !cmp ? `<p class="ap-why">Priced at <b>${T.esc(T.snap.league)}</b> prices${died ? ", the league this character died in" : ""}. It now lives in ${T.esc(now)}.</p>` : ""}`;
   const kp = document.querySelector("#keep");
@@ -250,7 +268,9 @@ Cost.boot("character.html", async T => {
     try {
       const r = await fetch(`${T.live.api}/v1/share`, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ payload: packed }), signal: AbortSignal.timeout(6000) });
-      if (r.ok) url = page + "#s=" + (await r.json()).id;
+      if (r.ok) { const id = (await r.json()).id; url = page + "#s=" + id;
+        localStorage.setItem(viewedKey(id), "1");                  // your own opens don't count
+        if (!SHARED) { localStorage.setItem("cost.share." + key, id); loadMyViews(id); } }
     } catch {}
     const text = `${C.name}: ${T.price(total)} of gear in ${T.snap.league}`;
     if (navigator.share && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ title: "CostofExile", text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
