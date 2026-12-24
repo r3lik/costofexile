@@ -31,7 +31,8 @@
       return `<svg class="spark ${cls}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-label="7-day trend ${(chg > 0 ? "+" : "") + chg.toFixed(1)}%"><path d="${d}"/><circle cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="1.6"/></svg>`;
     },
     unit: localStorage.getItem(LS.unit) || "auto",
-    leagueIdx: localStorage.getItem(LS.league) == null ? null : +localStorage.getItem(LS.league),  // null = not chosen yet
+    // League choice lasts for this visit only (sessionStorage): every new visit starts on Hardcore.
+    leagueIdx: (localStorage.removeItem(LS.league), sessionStorage.getItem(LS.league) == null ? null : +sessionStorage.getItem(LS.league)),
     listeners: [],
     onChange(fn) { this.listeners.push(fn); },
     emit() { this.listeners.forEach((f) => f(this)); },
@@ -39,7 +40,7 @@
 
     async load() {
       this.index = await (await fetch("data/index.json", { cache: "no-cache" })).json();
-      // first visit: Hardcore by default; after that, whatever the visitor last picked
+      // new visit: Hardcore; within a visit, whatever the visitor last picked
       if (this.leagueIdx == null || this.leagueIdx >= this.index.leagues.length) this.leagueIdx = Math.max(0, this.index.leagues.findIndex((l) => l.hardcore));
       this.snap = await (await fetch(this.index.leagues[this.leagueIdx].file, { cache: "no-cache" })).json();
       document.body.classList.toggle("hc", this.hc);
@@ -151,7 +152,7 @@
         `<button class="${l.hardcore ? "hc" : "sc"}" data-i="${i}" aria-pressed="${i === this.leagueIdx}" title="${this.esc(l.id)}">${l.hardcore ? "HC" : "SC"}</button>`).join("");
       seg.onclick = async (e) => {
         const b = e.target.closest("button"); if (!b) return;
-        this.leagueIdx = +b.dataset.i; localStorage.setItem(LS.league, this.leagueIdx);
+        this.leagueIdx = +b.dataset.i; sessionStorage.setItem(LS.league, this.leagueIdx);
         await this.load(); this.paintLeague(); this.emit();
       };
       // the live league's name (the softcore id; the HC league is the same name with "HC " in front)
