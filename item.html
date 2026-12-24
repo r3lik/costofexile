@@ -28,6 +28,7 @@
 .it-form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end}
 .it-form label{font:.62rem var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);display:grid;gap:6px}
 @media (max-width:640px){.it-form{grid-template-columns:1fr 1fr}}
+.it-flt{margin:0;padding-left:0;list-style:none}.it-flt li{padding:5px 0;border-bottom:1px solid var(--rule);font-size:.95rem}
 .it-note{font-size:.86rem;color:var(--ink-3);max-width:44em}
 </style></head>
 <body>
@@ -82,6 +83,12 @@ Cost.boot("character.html", async T => {
       <div><div class="lab">Level req.</div><span class="num">${u?.levelRequired ?? "—"}</span></div>
     </div></div>
     <div class="it-sec"><div class="rule"><b>Confidence</b> how much to trust this price</div>${T.whyHtml(A.conf)}</div>
+    ${IT._live ? `<div class="it-sec"><div class="rule"><b>Trade search</b> what “check trade” filters on</div>
+      <ul class="it-flt"><li>Base type: <b>${T.esc(IT.base)}</b> · rare or magic · instant buyout and in-person listings</li>
+      ${(IT.mods || []).slice(0, 6).map(m => (IT._live.unmatched || []).includes(m)
+        ? `<li class="muted">✕ ${T.esc(m)} <small>(not searchable on the trade site)</small></li>`
+        : `<li>✓ ${T.esc(m)} <small class="muted">at least 80% of this roll</small></li>`).join("")}</ul>
+      <p class="it-note">If the trade site opens without these filters, tell us: <a href="${T.esc(IT._live.url)}" target="_blank" rel="noopener">open the search ↗</a></p></div>` : ""}
     ${variants.length > 1 ? `<div class="it-sec"><div class="rule"><b>Variants</b> priced separately</div><table><thead><tr><th>Base</th><th class="r">Listings</th><th class="r">Value</th></tr></thead><tbody>
       ${variants.map(v => `<tr><td>${T.esc(v.baseType)}</td><td class="r num">${v.listingCount}</td><td class="r">${T.price(v.primaryValue)}</td></tr>`).join("")}</tbody></table></div>` : ""}
     <div class="it-sec"><div class="rule"><b>What you paid</b> the best source of truth</div>
