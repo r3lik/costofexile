@@ -87,7 +87,7 @@ Cost.boot("character.html", async T => {
       <ul class="it-flt"><li>Base type: <b>${T.esc(IT.base)}</b> · rare or magic · instant buyout and in-person listings</li>
       ${(IT.mods || []).slice(0, 6).map(m => (IT._live.unmatched || []).includes(m)
         ? `<li class="muted">✕ ${T.esc(m)} <small>(not searchable on the trade site)</small></li>`
-        : `<li>✓ ${T.esc(m)} <small class="muted">at least 80% of this roll</small></li>`).join("")}</ul>
+        : `<li>✓ ${T.esc(m)} <small class="muted">${/to level of/i.test(m) ? "this level or higher" : "at least 80% of this roll"}</small></li>`).join("")}</ul>
       <p class="it-note">If the trade site opens without these filters, tell us: <a href="${T.esc(IT._live.url)}" target="_blank" rel="noopener">open the search ↗</a></p></div>` : ""}
     ${variants.length > 1 ? `<div class="it-sec"><div class="rule"><b>Variants</b> priced separately</div><table><thead><tr><th>Base</th><th class="r">Listings</th><th class="r">Value</th></tr></thead><tbody>
       ${variants.map(v => `<tr><td>${T.esc(v.baseType)}</td><td class="r num">${v.listingCount}</td><td class="r">${T.price(v.primaryValue)}</td></tr>`).join("")}</tbody></table></div>` : ""}
