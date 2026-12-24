@@ -132,9 +132,11 @@
       document.body.prepend(bar);
       const foot = document.createElement("footer");
       foot.className = "foot";
-      foot.innerHTML = `<div class="wrap"><span>Prices: <a href="https://poe.ninja/poe2/economy">poe.ninja</a> economy data, snapshotted hourly. <span id="stamp" class="stamp"></span></span>
-        <span class="built"><a href="pricing.html">How pricing works</a> · ${skull()} Built by <a href="https://r3lik.com">r3lik</a> · SS GL</span></div>
-        <div class="wrap footnote">CostofExile is a fan-made tool. This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.</div>`;
+      foot.innerHTML = `<div class="wrap">
+        <span>Prices from <a href="https://poe.ninja/poe2/economy">poe.ninja</a> · <span id="stamp" class="stamp"></span></span>
+        <span><a href="pricing.html">How pricing works</a></span>
+        <span title="CostofExile is a fan-made tool. It isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.">Fan-made, not affiliated with GGG</span>
+        <span class="built">${skull()} Built by <a href="https://r3lik.com">r3lik</a> · SS GL</span></div>`;
       document.body.append(foot);
       bar.querySelector("#seg-unit").addEventListener("click", (e) => {
         const b = e.target.closest("button"); if (!b) return;
@@ -162,7 +164,8 @@
       document.querySelectorAll("[data-mark]").forEach((g) => { g.innerHTML = markInner(this.hc); });
       const r = this.snap.rates;
       document.querySelector("#stamp").textContent =
-        `${this.snap.league} · updated ${this.ago(this.snap.fetched)} · 1 div = ${this.fmtN(r.exalted)} ex = ${this.fmtN(r.chaos)} c`;
+        `updated ${this.ago(this.snap.fetched)}`;
+      document.querySelector("#stamp").title = `${this.snap.league} · 1 div = ${this.fmtN(r.exalted)} ex = ${this.fmtN(r.chaos)} c`;
     },
     async boot(active, render) {
       this.chrome(active);

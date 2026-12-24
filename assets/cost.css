@@ -123,9 +123,9 @@ tbody tr:hover td{background:color-mix(in srgb,var(--ink) 3%,transparent)}
 .up{color:var(--verd)} .down{color:var(--neg)}
 
 footer.foot{border-top:1px solid var(--rule);margin-top:64px;padding:22px 0 36px;color:var(--ink-3);font-size:.8rem}
-footer.foot .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
+footer.foot .wrap{display:flex;gap:8px 22px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+footer.foot .stamp{font-size:inherit;font-family:inherit}
 .stamp{font:.7rem var(--f-num);color:var(--ink-3)}
-footer.foot .footnote{display:block;margin-top:14px;padding-top:12px;border-top:1px dashed var(--rule);font-size:.72rem;color:var(--ink-3)}
 
 /* occult layer: grain, vignette, ritual corners, glyph rules. Decoration only, never text. */
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:30;opacity:.05;mix-blend-mode:overlay;

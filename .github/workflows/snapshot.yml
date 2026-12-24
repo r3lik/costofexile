@@ -31,6 +31,12 @@ jobs:
       - run: python scripts/snapshot.py
         env:
           COST_UA: "CostofExile/0.1 (+https://costofexile.com)"
+      # GitHub Pages lets browsers cache files for 10 min; stamping each deploy's assets with the commit id
+      # makes visitors get the new JS/CSS right away instead of mixing old code with new data
+      - run: |
+          v="${GITHUB_SHA::7}"
+          sed -i -E "s#(assets/[a-z]+\.(js|css))\"#\1?v=$v\"#g" *.html
+          grep -o 'assets/[a-z]*\.js?v=[0-9a-f]*' index.html | head -3
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

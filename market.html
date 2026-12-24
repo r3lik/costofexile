@@ -54,7 +54,7 @@ Cost.boot("market.html", async T => {
         <dt>Updated</dt><dd class="stamp" style="font-size:.85rem">${T.ago(s.fetched)}</dd></dl></div>`).join("");
   const tr = t => t == null ? "—" : `<span class="${t >= 0 ? "up" : "down"}">${t > 0 ? "+" : ""}${T.fmtN(t)}%</span>`;
   document.querySelector("#cur").innerHTML = T.snap.currency.filter(c => c.div > 0).map(c => `<tr><td>${T.esc(c.name)}</td>
-    <td class="r">${T.price(c.div)}</td><td class="r num small"><span class="trend">${T.spark(c.spark, { trend: c.trend })}${tr(c.trend)}</span></td><td class="r num small muted mk-opt">${c.volumeDiv != null ? T.fmtN(c.volumeDiv) + " div" : "—"}</td></tr>`).join("");
+    <td class="r">${T.price(c.div)}</td><td class="r num small"><span class="trend">${T.spark(c.spark, { trend: c.trend })}${tr(c.trend)}</span></td><td class="r num small muted mk-opt" style="white-space:nowrap">${c.volumeDiv != null ? T.fmtN(c.volumeDiv) + " div" : "—"}</td></tr>`).join("");
   const cats = [...new Set(T.snap.uniques.map(u => u.category))].sort();
   const sel = document.querySelector("#cat"), prev = sel.value;
   sel.innerHTML = `<option value="">All slots</option>` + cats.map(c => `<option>${T.esc(c)}</option>`).join(""); sel.value = cats.includes(prev) ? prev : "";
