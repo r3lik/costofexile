@@ -95,7 +95,7 @@
 <dialog id="setup" class="setup">
   <form method="dialog"><button class="x" aria-label="Close">✕</button></form>
   <h2>Price rare items automatically</h2>
-  <p>Rare items are priced from similar listings on the official trade site. The trade site needs you to be logged in, so the search has to run in your own browser, with your own login. Pick one:</p>
+  <p>Rare items are priced from similar listings on the official trade site. The trade site blocks servers like ours, so the search has to run in your own browser. Pick one:</p>
   <div class="opts">
     <section class="opt rec"><span class="tag">Recommended</span><h3>Add the CostofExile helper</h3>
       <p>A small, open-source browser extension. Click “Price” and it searches the trade site for each item and fills in the prices, about a minute for a whole character.</p>
@@ -139,7 +139,8 @@ function startPricing(T, league, jobs) {
   RUN.active = true; RUN.msg = ""; jobs.forEach(j => RUN.state[j.index] = "queued"); T.emit();
   T.live.run(jobs, league, ev => {
     const j = jobs[ev.index];
-    if (ev.type === "progress") RUN.state[j.index] = "searching";
+    if (ev.type === "progress") { RUN.state[j.index] = "searching"; RUN.wait = 0; }
+    if (ev.type === "waiting") { RUN.wait = ev.seconds; }
     if (ev.type === "result") RUN.state[j.index] = ev.prices?.length ? "done" : "none";
     if (ev.type === "stopped") { RUN.active = false; RUN.msg = ev.message + (ev.retry ? ` (wait ${ev.retry} s)` : ""); jobs.forEach(x => { if (RUN.state[x.index] !== "done" && RUN.state[x.index] !== "none") delete RUN.state[x.index]; }); }
     if (ev.type === "done") RUN.active = false;
@@ -288,7 +289,7 @@ Cost.boot("character.html", async T => {
     ${unpriced.length ? `<div class="ap-cta">
         <p class="ap-note">${unpriced.length} item${unpriced.length > 1 ? "s" : ""} not priced yet. The total covers only the priced items.</p>
         ${!apiOK ? `<p class="ap-warn">The pricing service is unreachable right now. Use “check trade” on each item.</p>`
-          : RUN.active ? `<button class="btn" disabled><span class="spin">⧗</span> Pricing ${Object.values(RUN.state).filter(v => v === "done" || v === "none").length} of ${Object.keys(RUN.state).length}…</button>`
+          : RUN.active ? `<button class="btn" disabled><span class="spin">⧗</span> Pricing ${Object.values(RUN.state).filter(v => v === "done" || v === "none").length} of ${Object.keys(RUN.state).length}…</button>${RUN.wait ? `<p class="ap-note">Pausing ${RUN.wait} s to stay under GGG's trade-site limits.</p>` : ""}`
           : `<button class="btn primary" id="autoprice">${T.skull()} Price ${unpriced.length} item${unpriced.length > 1 ? "s" : ""} automatically</button>`}
         ${RUN.msg ? `<p class="ap-warn">${T.esc(RUN.msg)}</p>` : ""}
       </div>` : ""}

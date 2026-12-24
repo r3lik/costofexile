@@ -63,6 +63,7 @@
       const handler = async (e) => {
         if (e.source !== window || e.data?.source !== "coe-helper" || e.data.type === "hello") return;
         const m = e.data;
+        (window.__coeEvents = window.__coeEvents || []).push({ t: Date.now(), type: m.type, index: m.index, total: m.total, mode: m.mode, n: m.prices?.length, code: m.code, message: m.message, seconds: m.seconds });
         if (m.type === "result" && m.prices?.length) {
           const div = CoeMedian(m.prices), spread = m.prices.length > 2 ? (m.prices[m.prices.length - 1] - m.prices[0]) / div : null;
           localStorage.setItem(lsKey(league, m.key), JSON.stringify({ div, listings: m.total, spread, at: Date.now() }));
