@@ -48,6 +48,15 @@
         return { ...a, price };
       });
     },
+    /* Open an item's search on the trade site. With the helper, the search is created with the player's login and
+       opened by id (every filter shows). Without it, fall back to the long link. */
+    openTrade(live, league, fallbackUrl) {
+      if (!helper.version || !live?.strict) return void open(fallbackUrl, "_blank", "noopener");
+      const h = (e) => { if (e.source !== window || e.data?.source !== "coe-helper") return;
+        if (e.data.type === "opened" || e.data.type === "open-failed") { window.removeEventListener("message", h); if (e.data.type === "open-failed") open(fallbackUrl, "_blank", "noopener"); } };
+      window.addEventListener("message", h);
+      window.postMessage({ source: "coe-page", type: "open", job: { key: live.key, league, strict: live.strict } }, location.origin);
+    },
     /* Run searches through the helper. onEvent gets {type: progress|result|stopped|done, index, ...}. */
     run(jobs, league, onEvent) {
       const divValue = Object.fromEntries(T.snap.currency.map((c) => [c.id, c.div]));

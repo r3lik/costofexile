@@ -261,7 +261,9 @@ Cost.boot("character.html", async T => {
   const main = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "amulet", "ring1", "ring2", "belt"];
   document.querySelector("#doll").innerHTML = main.map(s => { const i = priced.findIndex(x => x.it.slot === s);
     return i >= 0 ? slot(priced[i], i) : `<div class="ap-slot empty" style="grid-area:${s}"><span class="sl">${LABEL[s]}</span><span class="small">${s === "offhand" && C.twoHanded ? "two-handed weapon" : "empty"}</span></div>`; }).join("");
-  document.querySelector(".ap-grid").onclick = e => { const t = e.target.closest(".tr"); if (t) { e.preventDefault(); open(t.dataset.u, "_blank", "noopener"); } };
+  document.querySelector(".ap-grid").onclick = e => { const t = e.target.closest(".tr"); if (!t) return; e.preventDefault();
+    const a = t.closest(".ap-slot"), it = a && priced.find(p => a.getAttribute("href").endsWith("&s=" + p.it.slot))?.it;
+    T.live.openTrade(it?._live, T.snap.league, t.dataset.u); };
   document.querySelector("#extra").innerHTML = priced.map((p, i) => main.includes(p.it.slot) ? "" : slot(p, i)).join("");
 
   const u = T.toUnits(total);
