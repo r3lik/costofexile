@@ -89,7 +89,7 @@
     if (!out.length) throw new Error("This build has no equipped items.");
     const level = +build.getAttribute("level") || null, cls = build.getAttribute("className") || "", asc = build.getAttribute("ascendClassName") || "";
     return {
-      name: `${asc && asc !== "None" ? asc : cls} build`, cls, asc: asc && asc !== "None" ? asc : "—", level,
+      name: `${asc && asc !== "None" ? asc : cls}${level ? " · Lv " + level : ""}`, cls, asc: asc && asc !== "None" ? asc : "—", level,
       stage: level >= 90 ? "Endgame" : level >= 65 ? "Early maps" : "Campaign", items: out, imported: true,
     };
   }
@@ -147,5 +147,6 @@
       return out.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
     },
     remove(id) { localStorage.removeItem("cost.char." + id); },
+    rename(id, name) { const c = this.load(id); if (!c) return; c.name = name; localStorage.setItem("cost.char." + id, JSON.stringify(c)); },
   };
 })();

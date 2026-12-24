@@ -30,6 +30,7 @@
 .sm-tabs .soon{font:.55rem var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--rule-hi);padding:1px 5px;margin-left:4px;vertical-align:.15em}
 .sm-soon{border:1px dashed var(--rule-hi);padding:16px 18px;border-radius:var(--r)}.sm-soon p{margin:6px 0 0}
 .sm-soon .lnk{all:unset;cursor:pointer;color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+.sm-name{width:100%;margin-top:8px}
 .sm-lede{color:var(--ink-2);max-width:36em;margin:10px 0 0;font-size:1.05rem}
 .orn{display:flex;align-items:center;gap:12px;color:var(--acc-dim);margin:26px 0 0;max-width:36em}
 .orn::before,.orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,currentColor,transparent)}
@@ -81,6 +82,7 @@
       <div class="sm-pane" data-p="pob">
         <form id="pobform">
         <textarea name="code" rows="5" placeholder="Paste a Path of Building 2 build code (Import/Export Build → Generate → Copy)" required></textarea>
+        <input name="cname" maxlength="40" autocomplete="off" placeholder="Character name (optional: build codes don't include it)" class="sm-name">
         <div class="sm-row"><button class="btn primary">Show prices</button>
           <label class="sm-lg">Character is in <select name="league" id="implg"></select></label></div>
         <p class="sm-err" id="poberr" role="alert" hidden></p>
@@ -167,6 +169,7 @@ Cost.boot("index.html", async T => {
     try {
       const char = await CostPoB.parse(f.code.value);
       char.league = f.league.value;
+      if (f.cname.value.trim()) char.name = f.cname.value.trim();
       location.href = "character.html?c=" + CostPoB.save(char, f.code.value);
     } catch (x) { err.textContent = x.message; err.hidden = false; }
   };

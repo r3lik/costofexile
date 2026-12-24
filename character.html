@@ -7,6 +7,8 @@
 <style>
 .ap-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 28px;padding:40px 0 26px;border-bottom:1px solid var(--rule)}
 .ap-head h1{font-size:clamp(1.8rem,4vw,2.8rem);overflow-wrap:anywhere}
+.ap-head .ap-ren{font:.62rem var(--f-num);letter-spacing:.12em;text-transform:uppercase;vertical-align:.5em;margin-left:6px;opacity:.7}
+.ap-rf2{display:flex;gap:8px;align-items:center}.ap-rf2 input{font:inherit;font-size:1.4rem;max-width:16em}
 .ap-head .meta{color:var(--ink-2);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .ap-ctl{margin-left:auto;display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .ap-head .pick{display:flex;gap:8px;flex-wrap:wrap}
@@ -175,7 +177,7 @@ Cost.boot("character.html", async T => {
     return { r, total: t, fmt: v => T2.price(v), lab: tag(other.league) }; });
 
   const mode = cmp ? "both" : T.hc ? "hc" : "sc";
-  document.querySelector("#head").innerHTML = `<div><h1>${T.esc(C.name)}</h1>
+  document.querySelector("#head").innerHTML = `<div><h1 id="cname">${T.esc(C.name)} <button class="lnk ap-ren" id="rename" title="Rename this character">rename</button></h1>
     <div class="meta">${[C.level ? "Lv " + C.level : "", T.esc(C.cls || ""), C.asc && C.asc !== "—" ? T.esc(C.asc) : "", T.esc(C.stage || "")].filter(Boolean).join(" · ")}
       <span class="badge ${homeHC ? "hc" : "sc"}" title="the league this character is in now">${T.esc(home)}</span>
       ${died ? `<span class="badge hc">${T.skull()}Died in HC</span>` : ""}<span class="badge">${C.source === "paste" ? "pasted from the game" : "from Path of Building"}</span></div>
@@ -188,6 +190,12 @@ Cost.boot("character.html", async T => {
       <div class="pick"><a class="btn" href="./#import">Import another</a>${SAVED.filter(c => c.id !== key).slice(0, 4).map(c => `<a class="btn" href="?c=${c.id}">${T.esc(c.name)}</a>`).join("")}</div>
     </div>
     ${T.snap.league !== home && !cmp ? `<p class="ap-why">Priced at <b>${T.esc(T.snap.league)}</b> prices${died ? ", the league this character died in" : ""}. It now lives in ${T.esc(home)}.</p>` : ""}`;
+  document.querySelector("#rename").onclick = () => {
+    const h = document.querySelector("#cname");
+    h.innerHTML = `<form class="ap-rf2"><input name="n" maxlength="40" value="${T.esc(C.name)}" aria-label="Character name"><button class="btn">Save</button></form>`;
+    const f = h.querySelector("form"); f.n.focus(); f.n.select();
+    f.onsubmit = e => { e.preventDefault(); const n = f.n.value.trim(); if (n) { CostPoB.rename(key, n); C.name = n; } T.emit(); };
+  };
   const playedKey = "cost.played." + key, playedMin = +(localStorage.getItem(playedKey) || 0);
   const pEl = document.querySelector("#played");
   const paintPlayed = (edit) => {
