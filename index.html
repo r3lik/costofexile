@@ -175,7 +175,7 @@ Cost.boot("index.html", async T => {
     try {
       const char = await CostPoB.parse(f.code.value);
       char.league = f.league.value;
-      if (f.cname.value.trim()) char.name = f.cname.value.trim();
+      if (f.cname.value.trim()) { char.name = f.cname.value.trim(); char.named = true; }
       location.href = "character.html?c=" + CostPoB.save(char, f.code.value);
     } catch (x) { err.textContent = x.message; err.hidden = false; }
   };
@@ -186,6 +186,7 @@ Cost.boot("index.html", async T => {
       <span class="k">1 Divine</span><span class="num">${T.fmtN(s.rates.exalted)}<span class="cur ex">ex</span> ${T.spark((s.currency.find(c => c.id === "exalted") || {}).spark, { invert: true, w: 48, h: 14 })}</span><span class="num">${T.fmtN(s.rates.chaos)}<span class="cur chaos">c</span></span>
       <span class="k">1 Chaos</span><span class="num">${T.fmtN(s.rates.exalted / s.rates.chaos)}<span class="cur ex">ex</span></span><span class="stamp">${T.ago(s.fetched)}</span>
     </div>`).join("");
+  CostPoB.dedupe();
   const mine = CostPoB.list().slice(0, 6);
   document.querySelector("#samples").innerHTML = mine.length ? mine.map(c => {
     const meta = [c.level ? "Lv " + c.level : "", c.asc && c.asc !== "—" ? c.asc : c.cls, c.stage].filter(Boolean).join(" · ");

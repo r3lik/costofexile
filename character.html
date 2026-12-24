@@ -126,6 +126,7 @@
 <script src="assets/pricing.js"></script>
 <script src="assets/pob.js"></script>
 <script>
+CostPoB.dedupe();
 const SAVED = CostPoB.list();
 let key = new URLSearchParams(location.search).get("c") || SAVED[0]?.id || null;
 let C = key ? CostPoB.load(key) : null;
@@ -246,7 +247,8 @@ Cost.boot("character.html", async T => {
     return { r, total: t, fmt: v => T2.price(v), lab: tag(other.league) }; });
 
   const mode = cmp ? "both" : T.hc ? "hc" : "sc";
-  document.querySelector("#head").innerHTML = `${SHARED ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Prices below are today's.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
+  const UPD = !SHARED && (JSON.parse(sessionStorage.getItem("cost.updated") || "null") || {}).id === key;
+  document.querySelector("#head").innerHTML = `${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn" id="keepboth">It's a different character: keep both</button></div>` : ""}${SHARED ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Prices below are today's.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
       ${RO ? `<button class="btn" id="keep">Save to my characters</button>` : ""}</div>` : ""}
     <div><h1 id="cname">${T.esc(C.name)} ${RO ? "" : `<button class="lnk ap-ren" id="rename" title="Rename this character">rename</button>`}</h1>
     <div class="meta">${[C.level ? "Lv " + C.level : "", T.esc(C.cls || ""), C.asc && C.asc !== "—" ? T.esc(C.asc) : "", T.esc(C.stage || "")].filter(Boolean).join(" · ")}
@@ -262,6 +264,9 @@ Cost.boot("character.html", async T => {
     </div>
     ${T.snap.league !== now && !cmp ? `<p class="ap-why">Priced at <b>${T.esc(T.snap.league)}</b> prices${died ? ", the league this character died in" : ""}. It now lives in ${T.esc(now)}.</p>` : ""}`;
   const kp = document.querySelector("#keep");
+  const kb = document.querySelector("#keepboth");
+  if (kb) kb.onclick = () => { const id = CostPoB.keepBoth(); if (id) location.replace("character.html?c=" + id); };
+  if (UPD) addEventListener("pagehide", () => sessionStorage.removeItem("cost.updated"), { once: true });
   if (kp) kp.onclick = () => { CostPoB.keepShared(key); location.replace("character.html?c=" + key); };
   const sh = document.querySelector("#share");
   if (sh) sh.onclick = async () => {

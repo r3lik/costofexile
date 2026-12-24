@@ -162,3 +162,13 @@ main h1:not(.sm-title)::before{content:"";display:inline-block;width:.55em;heigh
 .spark circle{fill:currentColor}
 .spark.up{color:var(--sc)}.spark.down{color:var(--neg)}.spark.flat{color:var(--ink-3)}
 .trend{display:inline-flex;gap:8px;align-items:center;justify-content:flex-end;white-space:nowrap}
+
+/* in-game colour for currency names */
+:root{--r-cur:#c8b98f}
+/* scrollbars: thin and quiet, matching the theme (Firefox + Chrome/Safari) */
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink-3) 55%,transparent) transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink-3) 45%,transparent);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--ink-2) 60%,transparent)}
+::-webkit-scrollbar-corner{background:transparent}

@@ -148,9 +148,58 @@
       stage: "", items, imported: true, source: "paste" };
   }
 
+  // same character? (see save)
+  const apart = (x, y) => JSON.parse(localStorage.getItem("cost.apart") || "[]").some(p => p.includes(x) && p.includes(y));
+  function sameChar(a, b) {
+    if ((a.id && b.id && apart(a.id, b.id)) || a.source === "paste" || b.source === "paste" || a.league !== b.league || a.cls !== b.cls || a.asc !== b.asc) return false;
+    if (a.named && b.named) return a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
+    const names = c => new Set((c.items || []).filter(i => i.rarity === "rare" || i.rarity === "unique").map(i => i.name));
+    const x = names(a), y = names(b); if (!x.size || !y.size) return false;
+    let n = 0; for (const v of x) if (y.has(v)) n++;
+    return n / Math.min(x.size, y.size) >= 0.5;
+  }
+
   window.CostPoB = {
     parse, hash, parseItemText, _parseItem: parseItem,
-    save(char, code) { const id = "pob-" + hash(code.trim()); char.savedAt = Date.now(); localStorage.setItem("cost.char." + id, JSON.stringify(char)); return id; },
+    /* Saving a build code for a character that's already saved updates it instead of adding a second copy.
+       Build codes carry no name and change with every export, so "the same character" means: same league,
+       class and ascendancy, and either the same name or at least half of the named gear (rare names are random,
+       so sharing them is a strong match). The previous version is kept for this tab so the page can offer "keep both". */
+    save(char, code) {
+      const id = "pob-" + hash(code.trim()); char.savedAt = Date.now();
+      const twin = char.source === "paste" ? null : this.list().find(c => c.id !== id && sameChar(c, { ...char, id }));
+      if (twin) {
+        const prev = localStorage.getItem("cost.char." + twin.id);
+        let fallback = null;
+        if (!char.named && twin.named) { fallback = char.name; char.name = twin.name; char.named = true; }
+        if (twin.diedInHC) char.diedInHC = twin.diedInHC;
+        localStorage.setItem("cost.char." + twin.id, JSON.stringify(char));
+        sessionStorage.setItem("cost.updated", JSON.stringify({ id: twin.id, newId: id, prev, fallback }));
+        return twin.id;
+      }
+      localStorage.setItem("cost.char." + id, JSON.stringify(char)); return id;
+    },
+    /* "keep both": put the old version back and save the new code as its own character */
+    keepBoth() {
+      const u = JSON.parse(sessionStorage.getItem("cost.updated") || "null"); if (!u) return null;
+      const now = JSON.parse(localStorage.getItem("cost.char." + u.id));
+      if (u.fallback) { now.name = u.fallback; now.named = false; }   // it borrowed the other character's name
+      localStorage.setItem("cost.char." + u.newId, JSON.stringify(now)); if (u.prev) localStorage.setItem("cost.char." + u.id, u.prev);
+      // remember these two are different characters, so neither save() nor dedupe() merges them again
+      const ap = JSON.parse(localStorage.getItem("cost.apart") || "[]"); ap.push([u.id, u.newId]); localStorage.setItem("cost.apart", JSON.stringify(ap));
+      sessionStorage.removeItem("cost.updated"); return u.newId;
+    },
+    /* one-time tidy-up of copies saved before the rule above: keep the newest, carry over its notes */
+    dedupe() {
+      const all = this.list(), gone = new Set();
+      for (const a of all) for (const b of all) {
+        if (a === b || gone.has(a.id) || gone.has(b.id) || (a.savedAt || 0) < (b.savedAt || 0) || !sameChar(a, b)) continue;
+        for (const k of ["died", "share", "played", "rip"]) { const v = localStorage.getItem(`cost.${k}.${b.id}`); if (v != null && localStorage.getItem(`cost.${k}.${a.id}`) == null) localStorage.setItem(`cost.${k}.${a.id}`, v); localStorage.removeItem(`cost.${k}.${b.id}`); }
+        if (!a.named && b.named) { a.name = b.name; a.named = true; const { id, ...c } = a; localStorage.setItem("cost.char." + a.id, JSON.stringify(c)); }
+        localStorage.removeItem("cost.char." + b.id); gone.add(b.id);
+      }
+      return gone.size;
+    },
     // saved characters live in localStorage; a character opened from a share link lives in this tab only (sessionStorage)
     load(id) { try { return JSON.parse(localStorage.getItem("cost.char." + id) || sessionStorage.getItem("cost.char." + id)); } catch { return null; } },
     /* Share links carry the whole character in the part of the URL after "#", which browsers never send to any
@@ -176,6 +225,6 @@
       return out.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
     },
     remove(id) { localStorage.removeItem("cost.char." + id); },
-    rename(id, name) { const c = this.load(id); if (!c) return; c.name = name; localStorage.setItem("cost.char." + id, JSON.stringify(c)); },
+    rename(id, name) { const c = this.load(id); if (!c) return; c.name = name; c.named = true; localStorage.setItem("cost.char." + id, JSON.stringify(c)); },
   };
 })();
