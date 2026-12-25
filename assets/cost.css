@@ -195,3 +195,11 @@ footer.foot a{color:var(--ink-2)}
 .scrim{position:fixed;inset:0;z-index:55;background:#000b}.scrim[hidden]{display:none}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Iron: no white fills. Primary buttons are dark steel with league-tone text/border; the wordmark is engraved metal; the bar is gunmetal */
+.btn.primary{background:#16171a;color:var(--t-text);border:1px solid var(--t-dim);box-shadow:inset 0 1px 0 #ffffff0d,inset 0 -2px 0 #0009}
+.btn.primary:hover{background:#1c1d21;border-color:var(--t-mid);filter:none}
+.seg button[aria-pressed=true]{background:#1c1d21;color:var(--t-text);box-shadow:inset 0 0 0 1px var(--t-dim)}
+.wm{background:linear-gradient(#c9c6c0,#6f6c67);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wm i{-webkit-text-fill-color:var(--acc)}
+.bar{background:linear-gradient(#111214,#08080a);border-bottom:1px solid #000;box-shadow:inset 0 -1px 0 #ffffff0a,0 1px 0 var(--t-rule)}

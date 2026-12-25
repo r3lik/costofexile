@@ -18,8 +18,8 @@
 .mast .sig{position:absolute;left:50%;top:0;width:min(330px,80vw);height:min(330px,80vw);transform:translate(-50%,-6%);color:var(--blood);opacity:.3;z-index:-1;pointer-events:none}
 .mast .sig .spin{transform-origin:200px 200px;animation:spin 300s linear infinite}.mast .sig .spin.rev{animation-direction:reverse}
 @keyframes spin{to{transform:rotate(360deg)}}
-.mast .word{display:inline-block;white-space:nowrap;font:700 100px/1 var(--f-logo);margin:0;color:var(--ink);text-shadow:0 4px 0 #000,0 0 40px #000}
-.mast .word i{font-style:normal;color:var(--blood);font-size:.55em;vertical-align:.34em;margin:0 .03em}
+.mast .word{display:inline-block;white-space:nowrap;font:700 100px/1 var(--f-logo);margin:0;background:linear-gradient(#c9c6c0 10%,#6f6c67 55%,#3c3a37 95%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #000)}
+.mast .word i{font-style:normal;color:var(--blood);-webkit-text-fill-color:var(--blood);font-size:.55em;vertical-align:.34em;margin:0 .03em}
 .mast .sub{display:flex;align-items:flex-start;justify-content:space-between;gap:clamp(24px,5vw,80px);text-align:left;border-top:1px solid var(--t-rule);margin-top:8px;padding-top:16px}
 .mast .sub>div{flex:1 1 0;min-width:0}
 .mast h1{font:400 clamp(1.7rem,3.4vw,2.6rem)/1.1 var(--f-head)}
