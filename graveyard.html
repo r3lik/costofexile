@@ -97,7 +97,7 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
 .det .facts{color:var(--ink-3);font-size:.9rem;margin-top:10px;line-height:1.55}
 .det ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .det li{display:flex;justify-content:space-between;gap:16px;border-bottom:1px dashed #2a2c31;padding-bottom:5px}
-.det li .in{font-family:var(--f-poe)}.det li .in.u{color:var(--u)}.det li .in.r{color:var(--r-rare)}
+.det li .inm{font-family:var(--f-poe)}.det li .inm.iu{color:var(--u)}.det li .inm.ir{color:var(--r-rare)}
 .det .acts{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding-top:26px}
 .det .acts small{color:var(--ink-3);font-size:.8rem;max-width:200px}
 .gy-ctl label.chk{display:flex;gap:8px;align-items:center;color:var(--ink-2);font-size:.92rem;cursor:pointer}
@@ -127,7 +127,7 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
   .ld .c-x{width:12px;padding-left:6px;padding-right:0}
   .ld tr.det td{padding:4px 10px 16px}
   .det .g{grid-template-columns:minmax(0,1fr);gap:6px;max-width:calc(100vw - 2 * var(--pad) - 24px)}
-  .det li .in{overflow-wrap:anywhere}
+  .det li .inm{overflow-wrap:anywhere}
   .det .acts{padding-top:6px}.det .acts small{max-width:none}
   .ld .ftag{margin-left:0}
   .gy-ctl select{flex:1}
@@ -177,10 +177,12 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
 
 .gy-foot{color:var(--ink-3);font-size:.88rem;margin-top:18px;max-width:760px}
 .gy-note{color:var(--ink-2);margin:18px 0 0}
-.det li .in{flex:1 1 auto;min-width:0}.det li .gv{flex:none}
+.det li .inm{flex:1 1 auto;min-width:0}.det li .gv{flex:none}
 .det .g{grid-template-columns:minmax(220px,1fr) minmax(280px,1.4fr) auto}
 .ld td.c-ch .nm{font-size:1.08rem}
 
+.det .today{margin-top:12px;color:var(--ink-2);font-size:.92rem}.det .today .gv{margin:0 4px}
+.det .today .up{color:var(--ok)}.det .today .dn{color:var(--neg)}.det .today small{display:block;color:var(--ink-3);font-size:.8rem;margin-top:2px}
 </style></head>
 <body>
 <main class="wrap fade gy">
@@ -212,12 +214,12 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
   </div>
   <table class="ld desk" id="ld">
     <thead><tr><th class="c-x" aria-label="Details"></th><th class="s num c-rank" data-k="rank" title="Rank"><span class="tl">Rank</span><span class="ts">#</span></th><th class="s c-ch" data-k="n">Character</th><th class="s c-lv" data-k="l" title="Level"><span class="tl">Level</span><span class="ts">Lv</span></th>
-        <th class="s c-asc" data-k="a">Ascendancy</th><th class="s num c-val" data-k="v">Gear value</th><th class="s c-kill" data-k="k">Killed by</th>
+        <th class="s c-asc" data-k="a">Ascendancy</th><th class="s num c-val" data-k="v" title="Gear value on the day it died">At death</th><th class="s c-kill" data-k="k">Killed by</th>
         <th class="s c-died" data-k="h">Died</th><th class="s num c-pl" data-k="p">Played</th></tr></thead>
     <tbody id="tb"></tbody>
   </table>
   <p class="gy-note" id="note"></p>
-  <p class="gy-foot">Gear values are worked out by our server from that day's prices: uniques from poe.ninja, rares from the trade searches the player ran. Characters come from Path of Building codes, which can't be checked with GGG yet. To add a character, open it, tick <b>Mark as dead</b> and keep <b>Add to the Graveyard</b> ticked. <a href="privacy.html#graveyard">What's shown</a></p>
+  <p class="gy-foot">Values are the gear's worth on the day each character died, worked out by our server: uniques from poe.ninja, rares from the trade searches the player ran. Characters come from Path of Building codes, which can't be checked with GGG yet. To add a character, open it, tick <b>Mark as dead</b> and keep <b>Add to the Graveyard</b> ticked. <a href="privacy.html#graveyard">What's shown</a></p>
 
 </main>
 <script src="assets/cost.js"></script>
@@ -283,8 +285,9 @@ let FEAT = null;
 function details(r) { const t = dt(r.h); return `<tr class="det" id="det-${r.rank}"><td colspan="10"><div class="g">
   <div><h4>Epitaph</h4>${r.e ? `<div class="ep">"${esc(r.e)}"</div>` : `<div class="ep none">No epitaph</div>`}
     <div class="facts">Killed by <span class="kb">${esc(r.k)}</span> <br>${full(r.h)} · ${r.p} h played<br>
-      ${esc(r.a)} (${r.c}) · level ${r.l}${r.ni ? `<br>${r.np} of ${r.ni} items priced` : ""}</div></div>
-  <div><h4>Most valuable items</h4><ol>${r.it.map(([n, rar, v]) => `<li><span class="in ${rar}">${esc(n)}</span><span class="gv">${div(v)}</span></li>`).join("")}</ol></div>
+      ${esc(r.a)} (${r.c}) · level ${r.l}${r.ni ? `<br>${r.np} of ${r.ni} items priced${r.lag > 0 ? `, rares ${r.lag} day${r.lag > 1 ? "s" : ""} after death` : ""}` : ""}</div>
+    ${r.td != null && r.v ? `<div class="today">Worth today <span class="gv">${div(r.td)}</span> ${Math.abs(r.td - r.v) / r.v < 0.005 ? `<span class="muted">unchanged</span>` : `<span class="${r.td >= r.v ? "up" : "dn"}">${r.td >= r.v ? "+" : "−"}${fmtN(Math.abs((r.td - r.v) / r.v * 100))}%</span>`}<small>uniques at today's prices, rares as at death</small></div>` : ""}</div>
+  <div><h4>Most valuable items</h4><ol>${r.it.map(([n, rar, v]) => `<li><span class="inm ${rar === "u" ? "iu" : "ir"}">${esc(n)}</span><span class="gv">${div(v)}</span></li>`).join("")}</ol></div>
   <div class="acts"><a class="btn sm" href="character.html#s=${r.id}">Open character ›</a>
 </div>
   </div></td></tr>`; }
@@ -323,7 +326,7 @@ async function load(T) {
   try { const r = await fetch(`${T.live.api}/v1/graveyard?league=${encodeURIComponent(lg)}`); g = r.ok ? await r.json() : null; } catch { g = null; }
   if (!g) { note.textContent = "Couldn't reach the Graveyard right now. Try again in a minute."; return; }
   DATA = g.entries.map(e => ({ id: e.share, n: e.name || e.asc || e.cls, l: e.level || 0, a: e.asc || e.cls || "", c: e.asc ? e.cls : "",
-    v: e.value || 0, k: e.killer || "unknown", h: Math.max(0, (NOW - new Date(e.died + "T12:00:00")) / 3600e3), p: Math.round((e.played || 0) / 60), e: e.epitaph, it: e.items || [], np: e.priced, ni: e.nitems }));
+    v: e.value || 0, k: e.killer || "unknown", h: Math.max(0, (NOW - new Date(e.died + "T12:00:00")) / 3600e3), p: Math.round((e.played || 0) / 60), e: e.epitaph, it: e.items || [], np: e.priced, ni: e.nitems, td: e.today, lag: e.lag || 0 }));
   DATA.sort((a, b) => b.l - a.l || b.p - a.p).forEach((r, i) => r.rank = i + 1);
   FEAT = DATA.filter(r => r.h <= 168 && r.v > 0).sort((a, b) => b.v - a.v)[0] || null;
   document.querySelector("#nf").textContent = fmtN(g.count);
@@ -344,7 +347,7 @@ function item(r, i) { return `<a class="r${st.tab == "value" && i < 3 ? " hot" :
   <span class="rk">${i + 1}</span>
   <span><span class="l1"><span class="nm">${esc(r.n)}</span>${lv(r.l)}<span class="as">${esc(r.a)} <span class="cls">${r.c}</span></span></span>
     <span class="l2">Killed&nbsp;by&nbsp;<span class="kb">${esc(r.k)}</span><span class="dot">·</span><span class="nw" title="${full(r.h)}">${ago(r.h)}</span><span class="dot">·</span><span class="nw">${r.p} h played</span></span></span>
-  <span class="v"><span class="gv">${div(r.v)}</span><small>gear at death</small></span></a>`; }
+  <span class="v"><span class="gv">${div(r.v)}</span><small>at death</small></span></a>`; }
 function renderC() {
   const all = DATA.filter(r => matchQ(r, st.q) && matchClass(r, st.cls) && (!st.ver || !r.s)).sort(SORT[st.tab]);
   const rows = all.slice(0, st.shown);

@@ -135,7 +135,7 @@ Cost.boot("character.html", async T => {
   // Re-price: one fresh trade search through the helper, then reload with the new price
   document.querySelector("#reprice")?.addEventListener("click", (e) => {
     const msg = document.querySelector("#rpmsg");
-    if (!T.live.helper.version) { msg.textContent = " Needs the helper extension (see How pricing works)."; return; }
+    if (!T.live.helper.version) { msg.innerHTML = ` Needs the CostofExile.com Helper: <a href="${T.stores.chrome}" target="_blank" rel="noopener">Add to Chrome ↗</a> · <a href="pricing.html#helper">other browsers</a>`; return; }
     e.target.disabled = true; msg.textContent = " Searching…";
     T.live.run([{ ...IT._live, force: true }], T.snap.league, (ev) => {
       if (ev.type === "waiting") msg.textContent = ` Waiting ${ev.seconds} s for GGG's limits…`;
