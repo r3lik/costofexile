@@ -175,10 +175,11 @@
 .pstamp{color:var(--ink-3);font-weight:400}.pstamp .lnk{font:inherit}
 .sharebtn svg{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em;margin-right:2px}
 .head{position:relative}
-.lgnote{position:absolute;top:0;left:0;max-width:100%;height:22px;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:.86rem;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2);border-left:2px solid var(--hc);background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 14%,transparent),transparent)}
+.lgnote{position:absolute;top:0;left:0;max-width:100%;height:24px;display:flex;align-items:center;gap:6px;padding:0 12px;font-size:.92rem;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2);border-left:2px solid var(--hc);background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 14%,transparent),transparent)}
 .lgnote.sc{border-left-color:var(--sc);background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 14%,transparent),transparent)}
-.lgnote .lg-s{display:none}.lgnote .lnk{font:inherit;color:var(--ink)}
+.lgnote .lg-s{display:none}.lgnote b{font-weight:600;color:var(--hc);display:inline-flex;align-items:center;gap:5px}.lgnote.sc b{color:var(--sc)}.lgnote b svg{width:13px;height:13px}.lgnote .lnk{font:inherit;color:var(--ink)}
 @media (max-width:700px){.head:has(.lgnote){padding-top:28px}.lgnote{font-size:.8rem}.lgnote .lg-l{display:none}.lgnote .lg-s{display:inline}}
+.lglive{color:var(--ink-3)}
 </style></head>
 <body>
 <main>
@@ -468,7 +469,7 @@ Cost.boot("character.html", async T => {
   const otherLg = !cmp && !SHARED && now && T.snap.league !== now && T.index.leagues.some(l => l.id === now);
   // a small inline note in the badge row (no extra block, so the page doesn't shift when switching leagues)
   // slim strip in the header's top padding: says the character lives in the other league without moving the page
-  const OTHER = otherLg ? `<div class="lgnote ${now.startsWith("HC ") ? "hc" : "sc"}" role="status"><span class="lg-l">${now.startsWith("HC ") ? "Hardcore" : "Softcore"} character, shown at ${T.hc ? "Hardcore" : "Softcore"} prices</span><span class="lg-s">${now.startsWith("HC ") ? "HC" : "SC"} character at ${T.hc ? "HC" : "SC"} prices</span> · <button class="lnk" id="backlg">back to ${now.startsWith("HC ") ? "HC" : "SC"}</button></div>` : "";
+  const OTHER = otherLg ? `<div class="lgnote ${now.startsWith("HC ") ? "hc" : "sc"}" role="status"><b>${now.startsWith("HC ") ? T.skull() + " Lives in Hardcore" : "Lives in Softcore"}</b><span class="lg-l">· you're viewing it at ${T.hc ? "Hardcore" : "Softcore"} prices</span><span class="lg-s">· ${T.hc ? "HC" : "SC"} prices</span> · <button class="lnk" id="backlg">back to ${now.startsWith("HC ") ? "HC" : "SC"}</button></div>` : "";
   document.querySelector("#notes").innerHTML = `${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button></div>` : ""}${SHARED ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Prices below are today's.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
       ${RO ? `<button class="btn sm" id="keep">Save to my characters</button>` : ""}</div>` : ""}`;
   // blackletter for real names only: digits in blackletter misread (fallback names carry "Lv 74")
@@ -476,7 +477,7 @@ Cost.boot("character.html", async T => {
   const unnamed = / · Lv \d+$/.test(C.name || "");
   const shownName = unnamed ? (C.asc && C.asc !== "—" ? C.asc : C.cls || C.name) : C.name;
   const bl = !/\d/.test(shownName);
-  document.querySelector("#head").innerHTML = OTHER + `<div class="nameblock">${T.seal(T.hc)}
+  document.querySelector("#head").innerHTML = OTHER + `<div class="nameblock">${T.seal(now ? now.startsWith("HC ") : T.hc)}
     <div><h1 id="cname" class="${bl ? "bl" : ""}">${T.esc(shownName)}${RO ? "" : `<button class="lnk ap-ren" id="rename" title="Rename this character">rename</button>`}</h1>
     ${C.level || C.cls ? `<div class="build">${C.level ? `<span class="lvl"><small>Level</small><b>${T.esc(C.level)}</b></span>` : ""}<span class="cl">${unnamed ? "" : T.esc(C.asc && C.asc !== "—" ? C.asc : C.cls || "")}${C.asc && C.asc !== "—" && C.cls && C.cls !== C.asc ? `<small>${T.esc(C.cls)}</small>` : ""}</span></div>` : ""}
     <div class="meta">${T.esc(C.stage || "")}
@@ -604,7 +605,7 @@ Cost.boot("character.html", async T => {
   const when = oldest ? `<span class="pstamp" title="Rare prices come from trade searches; uniques and currency from poe.ninja, refreshed hourly">Rares priced ${T.ago(oldest)}${liveAt.length > 1 && Math.max(...liveAt) - oldest > 3600e3 ? ` – ${T.ago(Math.max(...liveAt))}` : ""}${unpriced.length && canRun && live.some(x => x.p.it._live.price) ? ` · <button class="lnk" id="repriceall">re-price all</button>` : ""}</span>` : "";
   const dB = B && total ? (B.total - total) / total * 100 : 0;
   document.querySelector("#band").innerHTML = `<div class="wrap">
-    <div class="cell tot"><span class="lab">Gear value · ${otherLg ? `at ${tag(T.snap.league)} prices` : tag(T.snap.league)}</span><span class="big">${T.price(total)}</span></div>
+    <div class="cell tot"><span class="lab">Gear value · ${otherLg ? `at ${tag(T.snap.league)} prices <span class="lglive">(lives in ${now.startsWith("HC ") ? "HC" : "SC"})</span>` : tag(T.snap.league)}</span><span class="big">${T.price(total)}</span></div>
     ${B ? `<div class="cell alt"><span class="lab">At ${B.lab} prices</span><span class="v">${B.fmt(B.total)} <span class="${dB >= 0 ? "up" : "down"}">${dB >= 0 ? "+" : ""}${T.fmtN(dB)}%</span></span></div>`
       : `<div class="cell alt"><span class="lab">Same in</span><span class="num v">${[["div", "div"], ["chaos", "c"], ["ex", "ex"]].filter(([k]) => k !== T.pickUnit(total)).map(([k, l]) => `${T.fmtN(u[k])} ${l}`).join(" · ")}</span></div>`}
     <div class="cell rng"><span class="lab">Likely range, priced items</span><span class="v">${T.price(lo)} – ${T.price(hi)}</span></div>
