@@ -230,6 +230,7 @@
 </div>
 <script src="assets/cost.js"></script>
 <script src="assets/score.js"></script>
+<script src="assets/history.js"></script>
 <script src="assets/pricing.js"></script>
 <script src="assets/pob.js"></script>
 <script src="assets/icons.js"></script>
@@ -464,6 +465,8 @@ Cost.boot("character.html", async T => {
   // remember this league's total for the "Your characters" cards on the home page
   if (!SHARED) try { const k = "cost.last." + key, o = JSON.parse(localStorage.getItem(k) || "{}") || {};
     o[T.snap.league] = { div: Math.round(total * 1000) / 1000, priced: nPriced, n: priced.length, at: Date.now() }; localStorage.setItem(k, JSON.stringify(o)); } catch {}
+  // value over time: today's point for this character and league (one per day, the latest view wins)
+  if (!SHARED) CostHistory.record(key, T.snap.league, priced);
 
   const mode = cmp ? "both" : T.hc ? "hc" : "sc";
   const UPD = !SHARED && (JSON.parse(sessionStorage.getItem("cost.updated") || "null") || {}).id === key;
