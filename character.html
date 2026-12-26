@@ -179,7 +179,6 @@
 .lgnote.sc{border-left-color:var(--sc);background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 14%,transparent),transparent)}
 .lgnote .lg-s{display:none}.lgnote b{font-weight:600;color:var(--hc);display:inline-flex;align-items:center;gap:5px}.lgnote.sc b{color:var(--sc)}.lgnote b svg{width:13px;height:13px}.lgnote .lnk{font:inherit;color:var(--ink)}
 @media (max-width:700px){.head:has(.lgnote){padding-top:28px}.lgnote{font-size:.8rem}.lgnote .lg-l{display:none}.lgnote .lg-s{display:inline}}
-.lglive{color:var(--ink-3)}
 .band .alt .v .price+.price,.tip .k .price+.price{margin-left:10px}
 </style></head>
 <body>
@@ -606,7 +605,7 @@ Cost.boot("character.html", async T => {
   const when = oldest ? `<span class="pstamp" title="Rare prices come from trade searches; uniques and currency from poe.ninja, refreshed hourly">Rares priced ${T.ago(oldest)}${liveAt.length > 1 && Math.max(...liveAt) - oldest > 3600e3 ? ` – ${T.ago(Math.max(...liveAt))}` : ""}${unpriced.length && canRun && live.some(x => x.p.it._live.price) ? ` · <button class="lnk" id="repriceall">re-price all</button>` : ""}</span>` : "";
   const dB = B && total ? (B.total - total) / total * 100 : 0;
   document.querySelector("#band").innerHTML = `<div class="wrap">
-    <div class="cell tot"><span class="lab">Gear value · ${otherLg ? `at ${tag(T.snap.league)} prices <span class="lglive">(lives in ${now.startsWith("HC ") ? "HC" : "SC"})</span>` : tag(T.snap.league)}</span><span class="big">${T.price(total)}</span></div>
+    <div class="cell tot"><span class="lab">Gear value · ${tag(T.snap.league)}</span><span class="big">${T.price(total)}</span></div>
     ${B ? `<div class="cell alt"><span class="lab">At ${B.lab} prices</span><span class="v">${B.fmt(B.total)} <span class="${dB >= 0 ? "up" : "down"}">${dB >= 0 ? "+" : ""}${T.fmtN(dB)}%</span></span></div>`
       : `<div class="cell alt"><span class="lab">Same in</span><span class="num v">${["div", "chaos", "ex"].filter(k => k !== T.pickUnit(total)).map(k => T.price(total, k)).join(" ")}</span></div>`}
     <div class="cell rng"><span class="lab">Likely range, priced items</span><span class="v">${T.price(lo)} – ${T.price(hi)}</span></div>
