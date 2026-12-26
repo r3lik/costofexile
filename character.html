@@ -21,7 +21,7 @@
 .nameblock .seal{--s:76px}
 .head h1{font:400 clamp(2.2rem,5vw,3.4rem)/1.05 var(--f-head);overflow-wrap:anywhere}
 .head h1.bl{font:400 clamp(2.6rem,5.4vw,3.8rem)/1.05 var(--f-poe);letter-spacing:.01em}
-.ap-ren{font-family:var(--f-body);vertical-align:.6em;margin-left:8px;font-size:.9rem}
+#cname .ap-ren{font:400 .95rem/1 var(--f-body);letter-spacing:0;vertical-align:.9em;margin-left:12px;color:var(--ink-3);text-transform:none}
 .ap-rf2{display:flex;gap:8px;align-items:center}.ap-rf2 input{font:1.3rem var(--f-body);max-width:16em}
 .meta{color:var(--ink-2);display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .acts{margin-left:auto;display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
@@ -141,7 +141,13 @@
 .pb{flex:1;min-width:0}
 .pt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:1.05rem}.pt b{font-weight:600}.pt .num{color:var(--ink-2)}
 .pbar{height:6px;background:#1a1b1e;margin:10px 0 8px}.pbar span{display:block;height:100%;width:0;background:var(--t-mid);transition:width .4s}
-.pn{color:var(--ink-3);font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pn{color:var(--ink-3);font-size:.95rem}
+.pricer.bad .pn{color:var(--neg)}
+.pact{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.pact [hidden]{display:none!important}
+.pact details{flex-basis:100%;font-size:.88rem;color:var(--ink-3)}.pact summary{cursor:pointer;color:var(--ink-2)}
+#plog{margin:6px 0 4px;padding-left:1.4em;max-height:180px;overflow:auto;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+#plog li{margin:2px 0}.lnk{all:unset;cursor:pointer;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
 @media (max-width:700px){.pricer{right:16px;bottom:16px}.pw{width:96px;height:80px;margin-top:-30px}}
 
 /* setup dialog (no helper yet) */
@@ -196,6 +202,9 @@
     <div class="pt"><b>Pricing rares</b><span class="num" id="pcount"></span></div>
     <div class="pbar"><span id="pfill"></span></div>
     <div class="pn" id="pnow"></div>
+    <div class="pact"><button class="btn sm" id="pstop" type="button">Stop</button><button class="btn sm" id="pretry" type="button" hidden>Retry the rest</button>
+      <button class="btn sm ghost" id="pclose" type="button" hidden>Close</button>
+      <details id="pdet"><summary>Details</summary><ol id="plog"></ol><button class="lnk" id="pcopy" type="button">Copy details for a bug report</button></details></div>
   </div>
 </div>
 <script src="assets/cost.js"></script>
@@ -256,39 +265,91 @@ function parsePlayed(t) {
 const fmtPlayed = m => { const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60; return [d && d + "d", (h || d) && h + "h", !d && mi + "m"].filter(Boolean).join(" "); };
 function paidDiv(T, p) { return p.cur === "divine" ? p.amount : p.cur === "exalted" ? p.amount / p.rateEx : p.amount / (p.rateC || T.snap.rates.chaos); }
 
-const RUN = { active: false, state: {}, msg: "", wait: 0, cur: null, names: {}, total: 0 };
+const RUN = { active: false, state: {}, msg: "", wait: 0, until: 0, why: null, cur: null, names: {}, total: 0, jobs: [], log: [], last: 0, bad: false };
 const srcLabel = (p) => p.src === "ninja" ? "poe.ninja" : p.src === "est" ? "trade comps" : p.src === "live" ? (p.it._live.price.source === "you" ? "your search" : "shared searches") : "";
-/* "Pricing rares" card, bottom right: fed by the helper's own progress events (progress / waiting / result /
-   stopped / done), never by a timer. It shows the count, a bar and the item being searched, then fades out. */
+/* "Pricing rares" card, bottom right: fed by the helper's own events (progress / waiting / log / result /
+   stopped / done / disconnected), never by a timer. Counts down GGG pauses, keeps a details log, notices when the
+   helper goes quiet, and offers Stop / Retry the rest. */
 const pricer = document.querySelector("#pricer");
-let pricerHide = null;
+let pricerHide = null, ticker = null;
+const hhmmss = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+function logLine(text) { RUN.log.push(`${hhmmss()} ${text}`); if (RUN.log.length > 200) RUN.log.shift(); }
+function waitText() {
+  const left = Math.max(0, Math.ceil((RUN.until - Date.now()) / 1000));
+  const w = RUN.why || {};
+  const rule = w.penalty ? `GGG asked for a ${w.penalty} s pause`
+    : w.limit ? `GGG allows ${w.limit.max} ${w.kind === "fetch" ? "listing lookups" : "searches"} per ${w.limit.period < 120 ? w.limit.period + " s" : Math.round(w.limit.period / 60) + " min"}; we use up to ${w.limit.cap}`
+    : "staying under GGG's trade-site limits";
+  return `Waiting ${left} s · ${rule}. Next: ${RUN.names[RUN.cur] || "item"}`;
+}
 function paintPricer() {
   const total = RUN.total, done = Object.values(RUN.state).filter(v => v === "done" || v === "none").length;
   const $ = s => pricer.querySelector(s);
   clearTimeout(pricerHide);
-  pricer.hidden = false; pricer.classList.remove("out");
+  pricer.hidden = false; pricer.classList.remove("out"); pricer.classList.toggle("bad", RUN.bad);
   $("#pcount").textContent = `${done} of ${total}`;
   $("#pfill").style.width = `${total ? done / total * 100 : 0}%`;
-  if (RUN.active) $("#pnow").textContent = RUN.wait ? `Pausing ${RUN.wait} s to stay under GGG's trade-site limits` : RUN.cur != null ? `Searching: ${RUN.names[RUN.cur] || "item"}` : "Starting the helper…";
+  $("#pstop").hidden = !RUN.active;
+  const rest = RUN.jobs.filter(j => !["done", "none"].includes(RUN.state[j.index]));
+  $("#pretry").hidden = true;
+  $("#pretry").hidden = RUN.active || !rest.length || !RUN.retry;
+  $("#pretry").textContent = `Retry the rest (${rest.length})`;
+  $("#pclose").hidden = RUN.active;
+  const pl = $("#plog"), atEnd = pl.scrollTop + pl.clientHeight >= pl.scrollHeight - 4;
+  pl.innerHTML = RUN.log.map(l => `<li>${T_ESC(l)}</li>`).join("");
+  if (atEnd) pl.scrollTop = pl.scrollHeight;   // follow new lines unless the player scrolled up to read
+  if (RUN.active) $("#pnow").textContent = RUN.until > Date.now() ? waitText() : RUN.cur != null ? `Searching: ${RUN.names[RUN.cur] || "item"}` : "Starting the helper…";
   else {
     const found = Object.values(RUN.state).filter(v => v === "done").length;
     $("#pnow").textContent = RUN.msg ? RUN.msg : `Done: ${found} of ${total} priced`;
-    pricerHide = setTimeout(() => { pricer.classList.add("out"); pricerHide = setTimeout(() => { pricer.hidden = true; }, 520); }, RUN.msg ? 6000 : 2200);
+    // a clean finish fades out; a problem stays until the player closes it or retries
+    if (!RUN.msg && !RUN.bad) pricerHide = setTimeout(() => { pricer.classList.add("out"); pricerHide = setTimeout(() => { pricer.hidden = true; }, 520); }, 2200);
   }
 }
+let T_ESC = (s) => s;
+function stopRun(msg, bad) {
+  RUN.active = false; RUN.msg = msg; RUN.bad = !!bad; clearInterval(ticker);
+  RUN.jobs.forEach(x => { if (RUN.state[x.index] === "searching") RUN.state[x.index] = "queued"; });
+}
 function startPricing(T, league, jobs, names) {
-  RUN.active = true; RUN.msg = ""; RUN.wait = 0; RUN.cur = null; RUN.total = jobs.length; RUN.names = names;
-  RUN.state = {}; jobs.forEach(j => RUN.state[j.index] = "queued"); T.emit(); paintPricer();
+  T_ESC = T.esc;
+  // a retry keeps what earlier runs already settled (and the log); the count covers both
+  const settled = Object.keys(RUN.state).filter(k => ["done", "none"].includes(RUN.state[k]) && !jobs.some(j => j.index == k)).length;
+  RUN.jobs = jobs; RUN.names = names; RUN.total = jobs.length + settled;
+  RUN.active = true; RUN.msg = ""; RUN.bad = false; RUN.until = 0; RUN.why = null; RUN.cur = null; RUN.last = Date.now();
+  jobs.forEach(j => { if (!["done", "none"].includes(RUN.state[j.index])) RUN.state[j.index] = "queued"; });
+  logLine(`started: ${jobs.length} item${jobs.length === 1 ? "" : "s"} to search`);
+  T.emit(); paintPricer();
+  clearInterval(ticker);
+  // once a second: tick the countdown; if the helper goes quiet well past any pause it announced, say so
+  ticker = setInterval(() => {
+    if (!RUN.active) return clearInterval(ticker);
+    const quiet = Date.now() - Math.max(RUN.last, RUN.until);
+    if (quiet > 45000) { logLine("no word from the helper for 45 s"); stopRun("The helper stopped answering. Retry the rest, or reload the page if it happens again.", true); T.emit(); }
+    paintPricer();
+  }, 1000);
   T.live.run(jobs, league, ev => {
     const j = jobs[ev.index];
-    if (ev.type === "progress" && j) { RUN.state[j.index] = "searching"; RUN.cur = j.index; RUN.wait = 0; }
-    if (ev.type === "waiting") { RUN.wait = ev.seconds; }
-    if (ev.type === "result" && j) RUN.state[j.index] = ev.prices?.length ? "done" : "none";
-    if (ev.type === "stopped") { RUN.active = false; RUN.msg = ev.message + (ev.retry ? ` (wait ${ev.retry} s)` : ""); jobs.forEach(x => { if (RUN.state[x.index] !== "done" && RUN.state[x.index] !== "none") delete RUN.state[x.index]; }); }
-    if (ev.type === "done") RUN.active = false;
+    RUN.last = Date.now();
+    if (ev.type === "progress" && j) { RUN.state[j.index] = "searching"; RUN.cur = j.index; RUN.until = 0; logLine(`searching ${RUN.names[j.index] || "item"}`); }
+    if (ev.type === "waiting") { RUN.until = ev.until || Date.now() + ev.seconds * 1000; RUN.why = ev.why || null;
+      if (!RUN.log.at(-1)?.includes("waiting")) logLine(`waiting ${ev.seconds} s (${ev.why?.penalty ? "GGG penalty" : "rate limit"})`); }
+    if (ev.type === "log") logLine(ev.line);
+    if (ev.type === "result" && j) { RUN.state[j.index] = ev.prices?.length ? "done" : "none"; RUN.until = 0;
+      logLine(`${RUN.names[j.index] || "item"}: ${ev.prices?.length ? `${ev.total} listings, priced` : "no comparable listings"}${ev.mode === "loose" ? " (wider search)" : ""}${ev.cached ? " (searched earlier today)" : ""}`); }
+    if (ev.type === "stopped") { logLine(`stopped: ${ev.code} ${ev.message}`); stopRun(ev.code === "user" ? "Stopped. Retry the rest whenever you like." : ev.message + (ev.retry ? ` Try again in ${ev.retry} s.` : ""), ev.code !== "user"); }
+    if (ev.type === "disconnected" && RUN.active) { logLine("helper disconnected"); stopRun("The helper stopped (the browser may have paused it). Retry the rest.", true); }
+    if (ev.type === "done") { logLine("done"); stopRun("", false); }
     T.emit(); paintPricer();
   });
 }
+document.querySelector("#pretry").addEventListener("click", () => RUN.retry && RUN.retry());
+document.querySelector("#pstop").addEventListener("click", () => window.postMessage({ source: "coe-page", type: "stop" }, location.origin));
+document.querySelector("#pclose").addEventListener("click", () => { clearTimeout(pricerHide); pricer.hidden = true; });
+document.querySelector("#pcopy").addEventListener("click", async (e) => {
+  const info = { at: new Date().toISOString(), helper: document.documentElement.dataset.coeHelper || null, ua: navigator.userAgent, log: RUN.log, events: (window.__coeEvents || []).slice(-80) };
+  try { await navigator.clipboard.writeText(JSON.stringify(info, null, 1)); e.target.textContent = "Copied"; } catch { e.target.textContent = "Couldn't copy"; }
+});
 
 /* equipment doll: where each slot sits on the 8 x 7 grid, and the most cells it may take */
 const POS = { weapon: [1, 2, 2, 4], offhand: [7, 2, 2, 4], helmet: [4, 1, 2, 2], body: [4, 3, 2, 3], amulet: [6, 2, 1, 1], ring1: [3, 4, 1, 1], ring2: [6, 4, 1, 1], belt: [4, 6, 2, 1], gloves: [1, 6, 2, 2], boots: [7, 6, 2, 2] };
@@ -519,6 +580,7 @@ Cost.boot("character.html", async T => {
     if (T.live.helper.version) { tipHide(); startPricing(T, T.snap.league, jobs, names); }
     else document.querySelector("#setup").showModal();
   };
+  RUN.retry = priceAll;   // "Retry the rest" in the pricing card uses this render's item list
   const ap = document.querySelector("#autoprice");
   if (ap) ap.onclick = priceAll;
   const canPrice = !!ap;

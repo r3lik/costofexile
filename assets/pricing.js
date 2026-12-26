@@ -43,7 +43,8 @@
       if (!answers) return null;
       return answers.map((a) => {
         const m = mine(league, a.key);
-        const price = m ? { div: m.div, listings: m.listings, spread: m.spread, at: m.at, source: "you" }
+        const price = m ? { div: m.prices?.length ? CoeCheapEnd(m.prices) : m.div, listings: m.listings, spread: m.spread, at: m.at, source: "you",
+            prices: m.prices || null, searchId: m.searchId || null, mode: m.mode || null }
           : a.cached ? { div: a.cached.div, listings: a.cached.listings, contributors: a.cached.contributors, spread: a.cached.spread, at: a.cached.updated * 1000, source: "shared" } : null;
         return { ...a, price };
       });
@@ -65,8 +66,10 @@
         const m = e.data;
         (window.__coeEvents = window.__coeEvents || []).push({ t: Date.now(), type: m.type, index: m.index, total: m.total, mode: m.mode, n: m.prices?.length, code: m.code, message: m.message, seconds: m.seconds });
         if (m.type === "result" && m.prices?.length) {
-          const div = CoeMedian(m.prices), spread = m.prices.length > 2 ? (m.prices[m.prices.length - 1] - m.prices[0]) / div : null;
-          localStorage.setItem(lsKey(league, m.key), JSON.stringify({ div, listings: m.total, spread, at: Date.now() }));
+          const div = CoeCheapEnd(m.prices), spread = m.prices.length > 2 ? (m.prices[m.prices.length - 1] - m.prices[0]) / div : null;
+          // keep the evidence: the asking prices seen and the exact search, so the item page can show why
+          localStorage.setItem(lsKey(league, m.key), JSON.stringify({ div, listings: m.total, spread, at: Date.now(),
+            prices: m.prices.slice(0, 10), searchId: m.searchId || null, mode: m.mode || null }));
           fetch(`${API}/v1/prices`, { method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ key: m.key, league, prices: m.prices }) }).catch(() => {});
         }
@@ -78,4 +81,8 @@
     },
   };
   const CoeMedian = (a) => { const s = [...a].sort((x, y) => x - y), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
+  /* What the item sells for: the cheap end of comparable listings, not their middle. One or two listings -> the
+     cheapest; otherwise the median of the cheapest half (at most five). Same rule as our API (app/cache.py). */
+  const CoeCheapEnd = (a) => { const s = [...a].filter((x) => x > 0).sort((x, y) => x - y); if (!s.length) return null;
+    return s.length <= 2 ? s[0] : CoeMedian(s.slice(0, Math.min(5, Math.ceil(s.length / 2)))); };
 })();
