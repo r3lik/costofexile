@@ -36,6 +36,9 @@
 .rite div{color:var(--ink-3);font-size:1.05rem;line-height:1.45}.rite b{color:var(--ink-2);font-weight:600}
 @media (max-width:900px){.mast .sub{flex-wrap:wrap}.rite{flex-basis:100%;border-left:0;border-top:1px solid var(--t-rule);margin-top:4px}}
 @media (max-width:640px){.rite{display:none}.mast .sub{display:block}}
+/* phones: the import box comes right after the headline; the description follows it */
+.lede.below{display:none}
+@media (max-width:640px){.mast .lede,.mast .facts{display:none}.lede.below{display:block;margin:22px 0 0}.home{margin-top:18px}}
 /* the hero carries the wordmark, so the bar shows just the sigil until the hero wordmark scrolls away */
 body.home-pg .brand .wm{display:inline-block;max-width:12em;overflow:hidden;white-space:nowrap;transition:max-width .35s ease,opacity .25s ease}
 body.home-pg:not(.wm-gone) .brand .wm{max-width:0;opacity:0}
@@ -147,6 +150,7 @@ section.chars h2{margin-bottom:14px}
       </div>
       <p class="how">Uniques use live poe.ninja prices. Rares are priced from similar listings on the official trade site. <a href="pricing">How pricing works</a></p>
     </section>
+    <p class="lede below">Paste a Path of Building code and see what every piece of gear your character wears is worth today: uniques, rares, charms, flasks and jewels, with a total for the whole build. Log what you paid, watch your gear gain or lose value over the league, and share your character with a single link.</p>
     <aside>
       <h2>Exchange rates</h2>
       <div class="panel rates" id="rates"><div class="rate"><span class="k">Loading…</span></div></div>
@@ -205,11 +209,14 @@ Cost.boot("index.html", async T => {
       const char = CostPoB.parseItemText(f.text.value);
       char.league = f.league.value;
       { const id = CostPoB.save(char, f.text.value);
+        showLeague(char.league);
         // just imported: the character page starts pricing its rares right away if the helper is installed
         sessionStorage.setItem("cost.fresh", JSON.stringify({ id, at: Date.now() }));
         location.href = "character.html?c=" + id; }
     } catch (x) { err.textContent = x.message; err.hidden = false; }
   };
+  // an imported character opens at its own league's prices (a new visit otherwise starts on Hardcore)
+  const showLeague = (id) => { const i = (window.Cost?.index?.leagues || []).findIndex(l => l.id === id); if (i >= 0) sessionStorage.setItem("cost.league", i); };
   document.querySelector("#pobform").onsubmit = async e => {
     e.preventDefault();
     const err = document.querySelector("#poberr"), f = e.target; err.hidden = true;
@@ -218,6 +225,7 @@ Cost.boot("index.html", async T => {
       char.league = f.league.value;
       if (f.cname.value.trim()) { char.name = f.cname.value.trim(); char.named = true; }
       { const id = CostPoB.save(char, f.code.value);
+        showLeague(char.league);
         // just imported: the character page starts pricing its rares right away if the helper is installed
         sessionStorage.setItem("cost.fresh", JSON.stringify({ id, at: Date.now() }));
         location.href = "character.html?c=" + id; }

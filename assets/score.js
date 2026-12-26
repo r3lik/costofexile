@@ -74,31 +74,62 @@
     return { score: Math.round(score), why, flag: spread >= 0.6 || m < 0.5 ? "weak" : null };
   };
 
-  /* Live rare price: from the player's own helper search ("you") or other players' searches ("shared"). */
-  const FEW = 6; // fewer priced listings than this: the price is a plain median, confidence capped at low (1 bar)
+  /* Live rare price: from the player's own helper search ("you") or other players' searches ("shared").
+     What makes a rare's price trustworthy is not how many listings were counted but what they say:
+       depth   how many listings the search matched in all (7 000 = a real market, 4 = thin)
+       wall    how many stand at about the cheapest price (one lone cheap listing is a seller's guess)
+       close   how like the item the cheapest comparables are (their life and resistances against its own)
+       ceil    what the cheapest item AT LEAST as good costs: near the price = a tight range
+       left    similar listings that recently left the market near this price: someone paid about that
+     An item at the price floor with a deep market is a sure thing too: sure to be cheap. */
+  const ptxt = (d) => { const u = T.pickUnit(d); return `${T.fmtN(T.toUnits(d)[u])} ${{ ex: "exalted", chaos: "chaos", div: "divine" }[u]}`; };
+  const FEW = 6; // fewer priced listings than this: confidence capped at low (1 bar)
   T.scoreLive = (p) => {
-    const why = [], n = p.listings || 0, priced = p.prices?.length ?? n;
+    const why = [], priced = p.seen ?? p.prices?.length ?? p.listings ?? 0;
+    const total = p.total ?? (p.source === "you" ? p.listings : null), n = total ?? p.listings ?? 0;
     why.push([p.source === "you" ? "From your own trade search" : `Shared by ${p.contributors} player${p.contributors === 1 ? "" : "s"}' trade searches`, 1]);
-    why.push([`${n} matching listing${n === 1 ? "" : "s"} on the trade site`, n >= 15 ? 1 : n < 5 ? -1 : 0]);
-    if (p.spread != null) why.push([p.spread < 0.5 ? "The cheapest listings agree closely" : p.spread < 1.5 ? "The cheapest listings vary" : "The cheapest listings disagree a lot", p.spread < 0.5 ? 1 : p.spread < 1.5 ? 0 : -1]);
-    const ageH = (Date.now() - (p.at || Date.now())) / 3600e3;
-    if (ageH > 12) why.push([`Searched ${Math.round(ageH)} h ago: prices may have moved since`, -1]);
-    else if (ageH > 2) why.push([`Searched ${Math.round(ageH)} h ago`, 0]);
-    why.push(["Rare item: similar listings, not this exact item", 0]);
+    if (total != null) why.push([`${T.fmtN(total)}${total >= 10000 ? "+" : ""} matching listing${total === 1 ? "" : "s"} on the trade site${total >= 200 ? ": a deep market" : total < 5 ? ": a thin market" : ""}`, total >= 30 ? 1 : total < 5 ? -1 : 0]);
     const L = clamp(Math.log10(Math.max(n, 1)) / Math.log10(200));
-    const spreadF = p.spread == null ? 0.85 : 1 - 0.4 * clamp(p.spread / 2);
-    const crowd = p.source === "shared" ? Math.min(1, 0.8 + 0.07 * (p.contributors || 1)) : 1;
-    const ageF = ageH > 12 ? 0.85 : 1;
-    let score = Math.min(74, Math.round(80 * (0.3 + 0.7 * L) * spreadF * crowd * ageF));   // rares top out at 3 bars
+    let f = 0.45 + 0.55 * L;
+    if (p.wall != null && priced > 1) {
+      why.push([p.wall >= 4 ? `${p.wall} listings at about this price` : p.wall >= 2 ? `${p.wall} listings at about this price, the rest cost more` : "Only one listing this cheap: the next costs a good deal more", p.wall >= 4 ? 1 : p.wall >= 2 ? 0 : -1]);
+      f *= p.wall >= 4 ? 1 : p.wall === 3 ? 0.9 : p.wall === 2 ? 0.78 : 0.6;
+    } else if (p.spread != null) {    // prices saved before the listings were kept: how far apart they were
+      why.push([p.spread < 0.5 ? "The cheapest listings agree closely" : p.spread < 1.5 ? "The cheapest listings vary" : "The cheapest listings disagree a lot", p.spread < 0.5 ? 1 : p.spread < 1.5 ? 0 : -1]);
+      f *= 1 - 0.4 * clamp(p.spread / 2);
+    } else f *= 0.85;
+    if (p.close != null) {
+      why.push([p.close >= 0.9 ? "The cheapest comparables are as good as this item on life and resistances" : `The cheapest comparables have about ${Math.round(p.close * 100)}% of this item's life and resistances`, p.close >= 0.9 ? 1 : p.close < 0.7 ? -1 : 0]);
+      f *= 0.6 + 0.4 * p.close;
+    } else f *= 0.92;
+    if (p.ceil) {
+      const r = p.ceil.div ? p.ceil.div / p.div : null;
+      if (r == null) why.push(["Nothing at least as good is for sale: the price is a floor, it may be worth more", 0]);
+      else if (r <= 2) { why.push([`An item at least as good costs ${ptxt(p.ceil.div)}: a tight range`, 1]); f *= 1.12; }
+      else if (r <= 5) why.push([`An item at least as good costs ${T.fmtN(Math.round(r * 10) / 10)}× this price`, 0]);
+      else { why.push([`An item at least as good costs ${T.fmtN(Math.round(r))}× this price: a wide range`, -1]); f *= 0.88; }
+    }
+    if (p.left && p.left.n >= 2 && p.left.div > p.div * 0.5 && p.left.div < p.div * 2) {
+      why.push([`${p.left.n} similar listings left the market near this price in the last two weeks`, 1]); f *= 1.1;
+    }
+    const ageH = (Date.now() - (p.at || Date.now())) / 3600e3;
+    if (ageH > 12) { why.push([`Searched ${Math.round(ageH)} h ago: prices may have moved since`, -1]); f *= 0.85; }
+    else if (ageH > 2) why.push([`Searched ${Math.round(ageH)} h ago`, 0]);
+    if (p.source === "shared") f *= Math.min(1, 0.8 + 0.07 * (p.contributors || 1));
+    why.push(["Rare item: similar listings, not this exact item", 0]);
+    let score = Math.min(74, Math.round(84 * f));   // rares top out at 3 bars
+    // at the price floor with a deep market: whatever its exact price, it is cheap
+    const floor = T.toUnits(p.div).ex < 3 && n >= 50;
+    if (floor) { why.unshift(["Dozens of similar items at the price floor: it's worth very little, for sure", 1]); score = Math.max(score, 66); }
     if (p.mode === "widest") {
       why.unshift(["Few close matches: priced from items that share only its key mods", -1]);
       score = Math.min(score, 49);
     }
-    if (priced < FEW) {
-      why.unshift([`Only ${priced} listing${priced === 1 ? "" : "s"} to go on: the price is their median, a rough guess`, -1]);
+    if (priced < FEW && !floor) {
+      why.unshift([`Only ${priced} listing${priced === 1 ? "" : "s"} to go on: a rough guess`, -1]);
       score = Math.min(score, 24);
     }
-    return { score, why, flag: priced < FEW ? "weak" : null };
+    return { score, why, flag: priced < FEW && !floor ? "weak" : null };
   };
 
   T.scorePaid = () => ({ score: 100, why: [["You logged what you paid: the real price", 1]] });

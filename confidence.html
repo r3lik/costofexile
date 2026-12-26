@@ -54,9 +54,13 @@
   <h2 id="rares">Rare and magic items</h2>
   <p>Priced from similar listings on the official trade site (see <a href="pricing#rares">how rares are searched</a>). What moves the score:</p>
   <div class="sig">
-    <span class="up">+</span><span><b>Number of matching listings.</b> 15 or more is good; under 5 is thin.</span>
-    <span class="down">−</span><span><b>Fewer than 6 listings to go on.</b> The price is then the middle of all of them, and confidence is capped at one bar.</span>
-    <span class="up">+</span><span><b>The cheapest listings agree.</b> If they're far apart, the score drops.</span>
+    <span class="up">+</span><span><b>How many listings match.</b> Thousands of similar items is a real market; under 5 is thin.</span>
+    <span class="up">+</span><span><b>How many stand at the price.</b> Four or more listings within 1.5× of the cheapest is a price the market agrees on. One lone cheap listing is a seller's guess.</span>
+    <span class="up">+</span><span><b>How close the comparables are.</b> If the cheapest similar items have less life and resistance than yours, the price is likely low.</span>
+    <span class="up">+</span><span><b>What an item at least as good costs.</b> For an item worth half a divine or more, a second search finds the cheapest listing that matches yours on every searched mod. Close to the price means a tight range; far above means a wide one. Needs helper 1.0.3.</span>
+    <span class="up">+</span><span><b>Listings that left.</b> When a search runs again and similar listings near this price are gone, someone probably paid about that.</span>
+    <span class="up">+</span><span><b>At the price floor.</b> Dozens of similar items at a few exalted: whatever the exact number, it's cheap for sure.</span>
+    <span class="down">−</span><span><b>Fewer than 6 listings to go on.</b> Confidence is capped at one bar.</span>
     <span class="up">+</span><span><b>Shared by several players.</b> A price found by more players' searches counts a little more than one search.</span>
     <span class="down">−</span><span><b>Age.</b> A search more than 12 hours old counts for less; prices move. <b>Re-price</b> refreshes it.</span>
   </div>
@@ -80,6 +84,6 @@
 <script src="assets/score.js"></script>
 <script>Cost.boot("", T => {
   [4, 3, 2, 1].forEach(n => document.querySelector("#b" + n).innerHTML = T.confHtml({ score: [0, 10, 30, 60, 85][n], why: [] }));
-  document.querySelector("#ex").innerHTML = T.whyHtml(T.scoreLive({ source: "you", listings: 4, prices: [0.3, 0.4, 0.9, 1.2], spread: 3, at: Date.now() - 3 * 3600e3 }));
+  document.querySelector("#ex").innerHTML = T.whyHtml(T.scoreLive({ source: "you", listings: 4, total: 4, prices: [0.3, 0.4, 0.9, 1.2], seen: 4, wall: 2, close: 0.8, at: Date.now() - 3 * 3600e3 }));
 });</script>
 </body></html>

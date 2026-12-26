@@ -31,6 +31,12 @@
 .meta{color:var(--ink-2);display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .acts{margin-left:auto;display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
 .acts .pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* the less-used controls (import another, switch character, link sharing) sit behind one "More" button */
+.more{position:relative}.more summary{list-style:none;cursor:pointer}.more summary::-webkit-details-marker{display:none}.more summary::after{content:" ▾";color:var(--ink-3)}
+.morebox{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;display:grid;gap:12px;padding:14px;background:var(--bg-2,#141518);border:1px solid var(--rule-hi);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.morebox .mi{color:var(--ink);text-decoration:none;font-size:.95rem}.morebox .mi:hover{text-decoration:underline}
+.morebox .swc{display:grid;gap:4px;white-space:normal}.morebox .swc select{max-width:none;width:100%}.morebox .linkable{margin:0;display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:.95rem;color:var(--ink)}.morebox .linkable input{width:auto;margin:0;flex:none}
+@media (max-width:700px){.morebox{right:auto;left:0}}
 .ctl{display:flex;gap:8px;align-items:center}.ctl>label{color:var(--ink-3);font-size:.9rem}
 .ap-chk{display:flex;gap:8px;align-items:center;color:var(--ink-2);font-weight:600;cursor:pointer}
 .ap-chk input{width:18px;height:18px;accent-color:var(--hc);margin:0}.ap-chk .skull{color:var(--hc)}
@@ -130,6 +136,9 @@
 .sect.stabs{display:flex;gap:22px;align-items:baseline;justify-content:flex-start}.stabs h2{margin:0}
 .stab{all:unset;cursor:pointer;color:var(--ink-3);border-bottom:2px solid transparent;padding-bottom:3px}
 .stab.on{color:var(--ink);border-bottom-color:currentColor}.stab:focus-visible{outline:1px solid var(--ink-3)}
+.ap-overall{margin:8px 0 2px;font-size:.98rem}.ap-heavy{margin-top:12px}.ap-heavy ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.ap-heavy li{display:flex;align-items:center;gap:10px;min-width:0}.ap-heavy .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--f-poe);color:inherit}
+.ap-heavy li.r-unique{color:var(--u)}.ap-heavy li.r-rare{color:var(--r-rare)}.ap-heavy li.r-magic{color:var(--r-magic)}.ap-heavy .hv{white-space:nowrap;color:var(--ink)}
 #upg .ugoal{display:flex;flex-wrap:nowrap;overflow-x:auto;margin:10px 0 8px;scrollbar-width:none}
 #upg .ugoal button{flex:1 0 auto;justify-content:center;padding:6px 8px;font-size:.82rem;white-space:nowrap}
 @media (max-width:440px){#upg .ugoal button{padding:6px 6px;font-size:.78rem}#upg .ueach{display:none}}
@@ -170,7 +179,8 @@
 #upg .unm.r-unique{color:var(--u)}#upg .unm.r-rare{color:var(--r-rare)}#upg .unm.r-magic{color:var(--r-magic)}
 #upg .upx{font-size:1.05rem}
 #upg .ugain{margin-top:6px;font-size:1.02rem;color:var(--ok);font-weight:600}
-#upg .uloss{margin-top:3px;font-size:.92rem;display:flex;gap:12px;flex-wrap:wrap}#upg .uloss .dn{color:var(--neg)}
+#upg .uloss{margin-top:3px;font-size:.92rem;display:flex;gap:12px;flex-wrap:wrap}#upg .uloss .dn{color:var(--neg)}#upg .uloss .okd{color:var(--ink-3)}
+#upg .uyou{margin-top:4px;font-size:.9rem;color:var(--ink-2)}
 #upg .ufoot{display:flex;align-items:center;gap:10px;margin-top:10px}
 #upg .umods{flex:1;min-width:0;font-size:.88rem;color:var(--ink-3)}#upg .umods summary{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #upg .umods ul{margin:6px 0 0;padding-left:16px;color:var(--ink-2);white-space:normal}
@@ -689,7 +699,7 @@ Cost.boot("character.html", async T => {
       ${hcTwin && !C.diedInHC && C.source !== "paste" && !RO ? `<label class="ap-chk" title="Hardcore characters that die move to the softcore league. Tick this to record the death, compare SC and HC prices, and add the date and killer.">${T.skull()}<input type="checkbox" id="died" ${died ? "checked" : ""}> ${died ? "Died in HC" : "Mark as dead"}</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
         <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
-      <div class="pick">${C.items.length ? `<button class="btn sm sharebtn" id="share" title="Copy a link to this character (shows a preview card in Discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"/></svg> Share</button>${!RO && !SHARED ? `<label class="linkable" title="Keeps a copy of this character (name and gear) on our server so the address in your browser bar works as a link. Untick to keep it only in this browser."><input type="checkbox" id="autolink"${localStorage.getItem("cost.autolink") !== "0" ? " checked" : ""}> Linkable</label>` : ""}${MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="your latest share link">${eye(MY_SHARE.views)}</a>` : ""}` : ""}<a class="btn sm" href="./#import">Import ${RO ? "yours" : "another"}</a>${(o => o.length ? `<label class="swc"><span>Switch to</span><select onchange="location.search='?c='+encodeURIComponent(this.value)"><option value="" selected disabled>${o.length === 1 ? "1 other character" : o.length + " other characters"}</option>${o.map(c => `<option value="${T.esc(c.id)}">${T.esc(c.name)}</option>`).join("")}</select></label>` : "")(SAVED.filter(c => c.id !== key))}</div>
+      <div class="pick">${C.items.length ? `<button class="btn sm sharebtn" id="share" title="Copy a link to this character (shows a preview card in Discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"/></svg> Share</button>${MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="your latest share link">${eye(MY_SHARE.views)}</a>` : ""}` : ""}<details class="more"><summary class="btn sm" title="Link sharing, import another character, switch character">More</summary><div class="morebox"><a class="mi" href="./#import">Import ${RO ? "yours" : "another"}</a>${(o => o.length ? `<label class="swc"><span>Switch to</span><select onchange="location.search='?c='+encodeURIComponent(this.value)"><option value="" selected disabled>${o.length === 1 ? "1 other character" : o.length + " other characters"}</option>${o.map(c => `<option value="${T.esc(c.id)}">${T.esc(c.name)}</option>`).join("")}</select></label>` : "")(SAVED.filter(c => c.id !== key))}${!RO && !SHARED ? `<label class="linkable" title="Keeps a copy of this character (name and gear) on our server so the address in your browser bar works as a link. Untick to keep it only in this browser."><input type="checkbox" id="autolink"${localStorage.getItem("cost.autolink") !== "0" ? " checked" : ""}> Linkable</label>` : ""}</div></details></div>
     </div>`;
   // only explain the price league for a dead character; a live one switched with the nav keeps the page identical
   // (the band's label says which prices are shown)
@@ -703,6 +713,8 @@ Cost.boot("character.html", async T => {
       total: Math.round(total * 10) / 10,
       px: priced.map(p => p.src === "live" ? { div: p.it._live.price.div, listings: p.it._live.price.listings, spread: p.it._live.price.spread, at: p.it._live.price.at } : null),
       played: playedMin || undefined, died: died || undefined, rip: rip || undefined });
+  // "More" closes when the player clicks anywhere else
+  if (!window.__moreClose) { window.__moreClose = true; document.addEventListener("click", e => { document.querySelectorAll("details.more[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; }); }); }
   const sh = document.querySelector("#share");
   if (sh) sh.onclick = async () => {
     const payload = buildPayload();
@@ -866,7 +878,10 @@ Cost.boot("character.html", async T => {
   const u = T.toUnits(total);
   // confidence -> a +/- band per item: 100 = exact, 0 = could be off by 90%
   const err = p => Math.min(0.9, Math.max(0.05, (100 - p.conf.score) / 100));
-  const range = list => [list.reduce((a, p) => a + (p.div || 0) * (1 - err(p)), 0), list.reduce((a, p) => a + (p.div || 0) * (1 + err(p)), 0)];
+  // top of an item's range: the cheapest item at least as good when that search ran (kept within 3x: one seller's
+  // hopeful ask shouldn't triple the total), else the confidence band
+  const top = p => { const c = p.it?._live?.price?.ceil?.div; return c && p.src === "live" ? Math.max(p.div, Math.min(c, p.div * 3)) : (p.div || 0) * (1 + err(p)); };
+  const range = list => [list.reduce((a, p) => a + (p.div || 0) * (1 - err(p)), 0), list.reduce((a, p) => a + top(p), 0)];
   const [lo, hi] = range(priced);
   const unpriced = priced.filter((p, i) => p.div == null && RUN.state[i] !== "none");
   const runDone = Object.values(RUN.state).filter(v => v === "done" || v === "none").length;
@@ -894,7 +909,7 @@ Cost.boot("character.html", async T => {
     if (e.target.checked) { window.__freshRan = false; Cost.emit?.(); } });
   // run the helper over some items; force = search again even if priced (re-price)
   const runJobs = (list, force) => {
-    const jobs = list.map(x => ({ index: x.i, ...x.p.it._live, base: x.p.it.base, force }));
+    const jobs = list.map(x => ({ index: x.i, ...x.p.it._live, base: x.p.it.base, mods: x.p.it.mods, force }));
     const names = Object.fromEntries(priced.map((p, i) => [i, p.it.name]));
     if (!jobs.length) return;
     if (T.live.helper.version) { tipHide(); startPricing(T, T.snap.league, jobs, names); }
@@ -987,7 +1002,7 @@ Cost.boot("character.html", async T => {
     requestAnimationFrame(() => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth", block: "start" })); });
   document.querySelector("#h-up")?.classList.toggle("fresh", !localStorage.getItem("cost.upseen"));
   if (tab === "up") localStorage.setItem("cost.upseen", "1");
-  if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { T, key, league: T.snap.league, RO, level: lvlCap,
+  if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { T, key, league: T.snap.league, RO, level: lvlCap, stats: C.stats || null, paste: C.source === "paste",
     items: priced.map(p => p.it) });
   else document.querySelectorAll("#dollbox .upmark").forEach(e => e.remove());
   // "check trade": with the helper the search opens by id with every filter; otherwise the long link
@@ -1037,10 +1052,18 @@ Cost.boot("character.html", async T => {
     return `<div class="ap-cmp"><div class="lab2"><span class="badge ${B.lab.toLowerCase()}">${B.lab}</span> At ${T.esc(other.league)} prices</div>
       <div class="big2">${B.fmt(B.total)}</div><div class="ap-range">Likely between ${B.fmt(l2)} and ${B.fmt(h2)} ·
       <span class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : ""}${T.fmtN(d)}% in Divine terms</span></div></div>`; })() : "";
+  // The total is only as sure as the few items that carry it: confidence weighted by value, and those items named.
+  const wScore = total ? Math.round(priced.reduce((s, p) => s + (p.div || 0) * p.conf.score, 0) / total) : 0;
+  const heavy = priced.filter(p => p.div > 0).sort((a, b) => b.div - a.div).slice(0, 3);
+  const heavyShare = total ? heavy.reduce((s, p) => s + p.div, 0) / total * 100 : 0;
+  const heavyHtml = heavy.length && priced.filter(p => p.div > 0).length > 3 ? `<div class="ap-heavy"><div class="small muted">${T.fmtN(Math.round(heavyShare))}% of the value sits in ${heavy.length} items. Check these first:</div>
+    <ul>${heavy.map(p => `<li class="r-${p.it.rarity}"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}</a><span class="hv">${T.price(p.div)}</span>${T.confHtml(p.conf)}</li>`).join("")}</ul></div>` : "";
   document.querySelector("#confbox").innerHTML = `<div class="lab2"><span class="badge ${tag(T.snap.league).toLowerCase()}">${tag(T.snap.league)}</span> Total ${T.price(total)} at ${T.esc(T.snap.league)} prices</div>
     <div class="ap-range">Likely between ${T.price(lo)} and ${T.price(hi)}</div>
+    ${total ? `<div class="ap-overall">Overall: <b>${T.confWord(wScore)}</b> <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
     <div class="ap-mix" title="share of the total by confidence"><span style="flex:${H};background:var(--ok)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
     <div class="small muted"><span style="color:var(--ok)">■</span> good or high ${T.fmtN(total ? H / total * 100 : 0)}% &nbsp; <span style="color:var(--div)">■</span> fair ${T.fmtN(total ? F / total * 100 : 0)}% &nbsp; <span style="color:var(--neg)">■</span> low ${T.fmtN(total ? Lw / total * 100 : 0)}%</div>
+    ${heavyHtml}
     ${flagged.length ? `<p class="ap-warn">${T.skull()} ${flagged.map(p => T.esc(p.it.name)).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}
     ${unpriced.length ? `<p class="ap-note">${unpriced.length} item${unpriced.length > 1 ? "s" : ""} not priced yet. The total covers only the priced items.</p>` : ""}
     ${RUN.msg ? `<p class="ap-warn">${T.esc(RUN.msg)}</p>` : ""}

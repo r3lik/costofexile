@@ -106,9 +106,17 @@
     }
     if (!out.length) throw new Error("This build has no equipped items.");
     const level = +build.getAttribute("level") || null, cls = build.getAttribute("className") || "", asc = build.getAttribute("ascendClassName") || "";
+    // Path of Building's own totals for the character (life, energy shield, each resistance and how far it is
+    // over its cap): Upgrades uses them to show a gain as a share of the character's life and to warn when a
+    // swap would drop a resistance below its cap.
+    const ps = (n) => { const e = doc.querySelector(`PlayerStat[stat="${n}"]`), v = e ? parseFloat(e.getAttribute("value")) : NaN; return isFinite(v) ? Math.round(v) : null; };
+    const stats = { life: ps("Life"), es: ps("EnergyShield"), mana: ps("Mana"), spirit: ps("Spirit"), res: {} };
+    for (const [k, n] of [["fire", "Fire"], ["cold", "Cold"], ["lightning", "Lightning"], ["chaos", "Chaos"]]) {
+      const r = ps(n + "Resist"); if (r != null) stats.res[k] = [r, ps(n + "ResistOverCap") || 0]; }
     return {
       name: `${asc && asc !== "None" ? asc : cls}${level ? " · Lv " + level : ""}`, cls, asc: asc && asc !== "None" ? asc : "—", level,
-      stage: level >= 90 ? "Endgame" : level >= 65 ? "Early maps" : "Campaign", items: out, imported: true,
+      stage: level >= 90 ? "Endgame" : level >= 80 ? "Maps" : level >= 65 ? "Early maps" : "Campaign", items: out, imported: true,
+      stats: stats.life ? stats : undefined,
     };
   }
 

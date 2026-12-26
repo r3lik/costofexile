@@ -26,6 +26,24 @@
       return v && Date.now() - v.at < TTL ? v : null; } catch { return null; }
   };
   const batches = new Map(); // league|charId -> promise of API answers
+  const CEIL_FROM = 0.5;     // divines: from this price an item also gets the "as good as yours" search (helper 1.0.3+)
+  const WALL = 1.5;          // listings within 1.5x of the cheapest real one stand "at the same price" (as in app/cache.py)
+  const wallOf = (prices) => { const low = CoeCheapEnd(prices || []); return low == null ? 0 : prices.filter((p) => p >= low && p <= low * WALL).length; };
+  /* How close the cheapest comparables are to the item itself, on the two things nearly every piece of gear is
+     bought for: life and total resistance. 1 = they have at least as much; 0.5 = half. null = the item has neither.
+     Runes aren't counted (a buyer sockets their own). */
+  const plainMod = (s) => String(s?.description ?? s).replace(/\[[^\]|]*\|([^\]]*)\]/g, "$1").replace(/\[([^\]|]*)\]/g, "$1").replace(/^(Fractured|Desecrated): /, "");
+  const lifeRes = (lines) => { let life = 0, res = 0;
+    for (const raw of lines || []) { const s = plainMod(raw); let m;
+      if ((m = s.match(/^\+?(\d+) to maximum Life$/))) life += +m[1];
+      else if ((m = s.match(/^\+?(\d+)% to (all Elemental|\w+(?: and \w+)?) Resistances?$/))) res += +m[1] * (m[2] === "all Elemental" ? 3 : m[2].includes(" and ") ? 2 : 1); }
+    return { life, res }; };
+  const closeness = (mods, listings) => { const own = lifeRes(mods), keys = ["life", "res"].filter((k) => own[k] > 0);
+    const near = (listings || []).filter((l) => l && l.div > 0).slice(0, 3);
+    if (!keys.length || !near.length) return null;
+    const each = near.map((l) => { const t = lifeRes(["e", "f", "d", "i", "c"].flatMap((k) => l.mods?.[k] || []));
+      return keys.reduce((a, k) => a + Math.min(1, t[k] / own[k]), 0) / keys.length; });
+    return Math.round(each.reduce((a, b) => a + b, 0) / each.length * 100) / 100; };
 
   // an equipped item as the Upgrades endpoints want it. imp/rmods (implicit and rune lines) exist on characters
   // imported since the site started keeping them; without them our API compares explicit mods only.
@@ -55,9 +73,15 @@
       if (!answers) return null;
       return answers.map((a) => {
         const m = mine(league, a.key);
-        const price = m ? { div: m.prices?.length ? CoeCheapEnd(m.prices) : m.div, listings: m.listings, spread: m.spread, at: m.at, source: "you",
-            prices: m.prices || null, searchId: m.searchId || null, mode: m.mode || null }
-          : a.cached ? { div: a.cached.div, listings: a.cached.listings, contributors: a.cached.contributors, spread: a.cached.spread, at: a.cached.updated * 1000, source: "shared" } : null;
+        // the evidence behind the price, for the confidence rating: total = listings the search matched, wall =
+        // how many stand at about the cheapest price, close = how like the item the cheapest ones are, ceil = the
+        // cheapest item at least as good, left = similar listings that recently left the market
+        const price = m ? { div: m.prices?.length ? CoeCheapEnd(m.prices) : m.div, listings: m.listings, total: m.listings, spread: m.spread, at: m.at, source: "you",
+            prices: m.prices || null, searchId: m.searchId || null, mode: m.mode || null,
+            wall: m.prices?.length ? wallOf(m.prices) : null, seen: m.prices?.length ?? null, close: m.close ?? null, ceil: m.ceil || null }
+          : a.cached ? { div: a.cached.div, listings: a.cached.listings, total: a.cached.total ?? null, contributors: a.cached.contributors, spread: a.cached.spread, at: a.cached.updated * 1000, source: "shared",
+            wall: a.cached.wall ?? null, seen: a.cached.seen ?? null, close: null, ceil: a.cached.ceil ? { div: a.cached.ceil.div, total: a.cached.ceil.total } : null } : null;
+        if (price) price.left = a.left || null;
         return { ...a, price };
       });
     },
@@ -83,26 +107,34 @@
         if (m.type === "result" && m.prices?.length) {
           const div = CoeCheapEnd(m.prices), spread = m.prices.length > 2 ? (m.prices[m.prices.length - 1] - m.prices[0]) / div : null;
           // keep the evidence: the asking prices seen and the exact search, so the item page can show why
+          const job = jobs[m.index] || {};
+          // helper 1.0.3+: the "as good as yours" search ran (ceil.prices may be empty: nothing that good is listed)
+          const ceil = m.ceil ? { div: CoeCheapEnd(m.ceil.prices || []), total: m.ceil.total || 0, searchId: m.ceil.searchId || null } : null;
           localStorage.setItem(lsKey(league, m.key), JSON.stringify({ div, listings: m.total, spread, at: Date.now(),
-            prices: m.prices.slice(0, 10), searchId: m.searchId || null, mode: m.mode || null }));
+            prices: m.prices.slice(0, 10), searchId: m.searchId || null, mode: m.mode || null,
+            close: closeness(job.mods, m.listings), ceil }));
           fetch(`${API}/v1/prices`, { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ key: m.key, league, prices: m.prices }) }).catch(() => {});
+            body: JSON.stringify({ key: m.key, league, prices: m.prices, total: m.total ?? undefined,
+              ceil: m.ceil ? (m.ceil.prices || []) : undefined, ctotal: m.ceil ? m.ceil.total || 0 : undefined }) }).catch(() => {});
         }
-        if (m.type === "result") T.live.observe(league, jobs[m.index]?.base, m.searchId, m.listings);
+        if (m.type === "result") T.live.observe(league, jobs[m.index]?.base, m.searchId, m.listings, m.key, m.mode);
         onEvent(m);
         if (m.type === "done" || m.type === "stopped") window.removeEventListener("message", handler);
       };
       T.live._runHandler = handler;
       window.addEventListener("message", handler);
-      window.postMessage({ source: "coe-page", type: "price", jobs: jobs.map((j) => ({ key: j.key, league, strict: j.strict, loose: j.loose, widest: j.widest || undefined, force: !!j.force })), divValue }, location.origin);
+      window.postMessage({ source: "coe-page", type: "price", jobs: jobs.map((j) => ({ key: j.key, league, strict: j.strict, loose: j.loose, widest: j.widest || undefined, force: !!j.force,
+        ceil: j.ceil || undefined, ceilFrom: j.ceil ? CEIL_FROM : undefined })), divValue }, location.origin);
     },
     /* Market data: the listings a search saw (item + price; the helper already left out everything about the
        seller) go to our API, which learns from them which mods move prices. */
-    observe(league, base, grp, listings) {
+    observe(league, base, grp, listings, key, mode) {
       if (!base || !grp || !listings?.length) return;
       const clean = listings.map(({ online, ...l }) => l);
+      // key + mode: pricing searches only (cheapest first). Our API notices which of an item's cheapest
+      // comparables are gone the next time the same search runs: sold, taken down or re-priced.
       fetch(`${API}/v1/market`, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ league, base, grp, listings: clean.slice(0, 20) }) }).catch(() => {});
+        body: JSON.stringify({ league, base, grp, listings: clean.slice(0, 30), key: key || undefined, mode: key ? mode || "strict" : undefined }) }).catch(() => {});
     },
     /* Upgrades: the trade search for one equipped item and goal (our API builds it). */
     async upQuery(item, league, goal, gain, budgetDiv, keepRes, noUniques) {
@@ -118,7 +150,7 @@
     },
     async upScore(item, goal, listings) {
       const r = await fetch(`${API}/v1/upgrades/score`, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ goal, listings: listings.slice(0, 20),
+        body: JSON.stringify({ goal, listings: listings.slice(0, 30),
           item: upItem(item) }), signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error(r.status);
       return (await r.json()).scores;

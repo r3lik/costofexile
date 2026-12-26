@@ -43,8 +43,16 @@
       const items = ctx.items.filter((it) => GEAR.includes(it.slot));
       const hv = T.live.helper.version, ok = hv && parseFloat(hv) >= 1;
       const R = (slot) => st.res[slot + "|" + league];
-      const shown = (r) => (r?.scores || []).map((s, i) => ({ ...s, l: r.listings[i] }))
+      // Path of Building's totals for this character (kept at import): a gain as a share of its life, and which
+      // resistance a swap would take below its cap. res[k] = [resistance now, how far over the cap].
+      const CS = ctx.stats || null, ELE = ["fire", "cold", "lightning"];
+      const resAfter = (k, d) => { const r = CS?.res?.[k]; if (!r || !(d < 0)) return null;
+        const now = r[0], after = Math.min(now, now + r[1] + d); return after < now ? [now, Math.round(after)] : false; };   // false = still capped
+      const uncaps = (x) => ELE.some((k) => resAfter(k, x.diff[k]));
+      const safeOnly = CS?.res && st.safe !== false;
+      const better = (r) => (r?.scores || []).map((s, i) => ({ ...s, l: r.listings[i] }))
         .filter((x) => x.l && x.gain > 0 && !(st.nouniq && x.l.frame === 3) && (!st.budget || (x.l.div != null && x.l.div <= st.budget)));
+      const shown = (r) => better(r).filter((x) => !(safeOnly && uncaps(x)));
       // Best value = gain for the price. Prices under 1% of the budget count as that much, or a 1 ex item with a
       // sliver of gain would outrank a far better one for a few exalts more.
       const worth = (x) => x.gain / Math.max(x.l.div ?? 1e9, (st.budget || 5) / 100);
@@ -55,8 +63,11 @@
       const due = (r) => !r || r.goal !== st.goal || r.rescored || r.cfg !== cfg();
       const goalName = (g) => GOALS.find((x) => x[0] === g)[1];
       // "+30 life, +25% res" for the combined goal; "+41 life (+59%)" for one stat
+      // one stat: with the character's totals, a life or ES gain reads as a share of the character's own ("+197 life,
+      // +8% of yours"); otherwise against the item ("+59%" = this helmet's life, not the character's)
+      const mine = { life: CS?.life, es: CS?.es }[st.goal];
       const gainTxt = (x) => st.goal === "all" ? (parts(x.diff, T) || "better overall")
-        : `+${T.fmtN(vNum(x.gain))} ${UNIT[st.goal]}${x.pct != null ? ` (+${x.pct}%)` : ""}`;
+        : `+${T.fmtN(vNum(x.gain))} ${UNIT[st.goal]}${mine ? ` (+${T.fmtN(Math.round(x.gain / mine * 1000) / 10)}% of yours)` : x.pct != null ? ` (+${x.pct}% of this item's)` : ""}`;
       const nowTxt = (now) => st.goal === "all"
         ? `now ${T.fmtN(Math.round(now.life || 0))} life, ${T.fmtN(Math.round(now.res || 0))}% res${now.esm ? `, ${T.fmtN(Math.round(now.esm))} ES` : ""}`
         : `now ${T.fmtN(vNum(now[st.goal] || 0))} ${UNIT[st.goal]}`;
@@ -79,12 +90,17 @@
         const l = x.l, rar = FRAME[l.frame] || "rare";
         const mods = [...(l.mods.i || []), ...(l.mods.e || []), ...(l.mods.f || []), ...(l.mods.d || []), ...(l.mods.r || [])];
         // what drops: shown in red so a trade-off is obvious; gains beyond the headline are left out (less to read)
-        const losses = Object.entries(x.diff).filter(([k, v]) => v < 0 && k !== "all" && k !== "esm" && DIFF[k] && !(st.goal === "all" && k === "es"))
-          .slice(0, 3).map(([k, v]) => `<span class="dn">−${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}</span>`).join("");
+        // a resistance that stays at its cap after the swap is no loss: shown grey. One that drops below it: red, with the new figure.
+        const losses = Object.entries(x.diff).filter(([k, v]) => v < 0 && k !== "all" && k !== "esm" && DIFF[k] && !(st.goal === "all" && k === "es") && !(k === "res" && CS?.res))
+          .slice(0, 4).map(([k, v]) => { const ra = resAfter(k, v);
+            return ra === false ? `<span class="okd">−${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}, still capped</span>`
+              : ra ? `<span class="dn">${DIFF[k]} ${ra[0]}% → ${ra[1]}%</span>` : `<span class="dn">−${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}</span>`; }).join("");
+        const you = CS?.life && x.diff.life ? `Your life ${T.fmtN(CS.life)} → ${T.fmtN(Math.round(CS.life + x.diff.life))} (${x.diff.life > 0 ? "+" : "−"}${T.fmtN(Math.abs(Math.round(x.diff.life / CS.life * 1000) / 10))}%)` : "";
         return `<li class="ucard">
           <div class="uh"><span class="unm r-${rar}">${T.esc(l.name || l.base)}</span><span class="upx">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</span></div>
           <div class="ugain">${gainTxt(x)}</div>
           ${losses ? `<div class="uloss">${losses}</div>` : ""}
+          ${you ? `<div class="uyou">${you}</div>` : ""}
           <div class="ufoot"><details class="umods"><summary>${T.esc(l.base)} · mods</summary><ul>${mods.map((m) => `<li>${T.esc(plain(m))}</li>`).join("")}</ul></details>
             <span class="${l.online ? "on" : "off"}" title="${l.online ? "Seller online" : "Seller offline"}">${l.online ? "●" : "○"}</span>
             <a class="btn sm utr" href="https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}/${encodeURIComponent(R(it.slot).searchId)}" target="_blank" rel="noopener" data-one="${T.esc(it.slot)}" data-iid="${T.esc(l.iid || "")}">Trade ↗</a></div>
@@ -95,7 +111,9 @@
         const stale = r && r.goal !== st.goal;
         const old = r && !stale && due(r);     // same goal, other settings
         const st2 = UP.busy && UP.state?.[x.it.slot];
+        const hid = r && !stale ? better(r).length - x.list.length : 0;     // better, but would uncap a resistance
         const why = r && !stale && !x.list.length ? (r.err ? "couldn't read the results" : !r.total ? "nothing better listed"
+          : hid ? `${hid} better, but each would uncap a resistance`
           : (r.scores || []).some((s) => s.gain > 0) ? `nothing under ${st.budget} div` : "nothing better found") : "";
         return `<li class="urow${open ? " open" : ""}${b ? " has" : ""}" data-slot="${T.esc(x.it.slot)}">
           <button class="uhead" data-open="${T.esc(x.it.slot)}"${x.list.length ? "" : " disabled"} aria-expanded="${!!open}">
@@ -108,7 +126,7 @@
             ${b ? `<span class="upx">${T.price(b.l.div)}</span>` : ""}
             ${x.list.length ? `<span class="chev" aria-hidden="true">›</span>` : ""}</button>
           ${!UP.busy && ok && !ctx.RO ? `<button data-go="${T.esc(x.it.slot)}" class="ugo${old ? " due" : ""}" title="${old ? "Settings changed since this search: search again" : r && !stale ? "Search again" : "Find upgrades for this slot"}" aria-label="${r && !stale ? "Search again" : "Find upgrades"}">${r && !stale ? "↻" : "Search"}</button>` : ""}
-          ${open ? `<div class="unow">${r?.now ? T.esc(nowTxt(r.now)) : ""} · ${x.list.length} better found${r.mode === "cheap" ? " (cheapest first)" : ""}</div>
+          ${open ? `<div class="unow">${r?.now ? T.esc(nowTxt(r.now)) : ""} · ${x.list.length} better found${r.mode === "cheap" ? " (cheapest first)" : ""}${hid ? ` · ${hid} more would uncap a resistance` : ""}</div>
             <div class="usort"><span class="seg useg">${[["value", "Best value", "Most gained for the price"], ["gain", "Biggest gain", ""], ["cheap", "Cheapest", ""]].map(([k, t, tip]) => `<button aria-pressed="${UP.sort === k}" data-sort="${k}"${tip ? ` title="${tip}"` : ""}>${t}</button>`).join("")}</span></div>
             <ul class="ucards">${x.list.slice(0, 8).map((c) => card(c, x.it)).join("")}</ul>` : ""}
         </li>`;
@@ -129,12 +147,14 @@
           <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">each</span></div>
           ${st.goal !== "all" && st.goal !== "res" ? `<label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>` : ""}
           <label class="ukeep"><input type="checkbox" id="unouniq"${st.nouniq ? " checked" : ""}> Exclude uniques</label>
+          ${CS?.res ? `<label class="ukeep" title="Uses the resistances Path of Building worked out for this character"><input type="checkbox" id="usafe"${safeOnly ? " checked" : ""}> Hide items that would uncap a resistance</label>` : ""}
           <ul class="unote ubul">
             <li>Shows the strongest items within your price, of the same armour type as yours${ctx.level ? `, wearable by level ${Math.min(100, ctx.level + 3)}` : ""}.</li>
             ${st.goal === "all" ? "<li>Life, resistance and energy shield count together, so one may drop a little.</li>" : ""}${st.goal === "dps" ? "<li>The weapon's own physical DPS, not your skills' damage.</li>" : ""}
             <li>Life and resistance from runes isn't counted, yours or theirs: you socket your own.</li>
             ${keeps.length ? `<li>Always kept: ${keeps.join(", ")}.</li>` : ""}
             ${items.some((it) => !Array.isArray(it.imp)) ? "<li>Imported before implicits were kept: import this character again to count them.</li>" : ""}
+            ${!CS && !ctx.paste ? "<li>Import this character again to see gains as a share of its life and which swaps would uncap a resistance.</li>" : ""}
             <li><b>Beta:</b> double-check an item on the trade site before buying.</li>
           </ul>
         </details>
@@ -161,6 +181,7 @@
       box.querySelectorAll("[data-budget]").forEach((b) => b.onclick = () => { st.budget = +b.dataset.budget; save(); rer(); });
       box.querySelector("#ukeep")?.addEventListener("change", (e) => { st.keep = e.target.checked; save(); });
       // excluding uniques: hide them from results already found now; new searches leave them out entirely
+      box.querySelector("#usafe")?.addEventListener("change", (e) => { st.safe = e.target.checked; save(); rer(); });
       box.querySelector("#unouniq")?.addEventListener("change", (e) => { st.nouniq = e.target.checked; save(); rer(); });
       box.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { UP.open = UP.open === b.dataset.open ? null : b.dataset.open; rer(); });
       box.querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { UP.sort = b.dataset.sort; rer(); });
