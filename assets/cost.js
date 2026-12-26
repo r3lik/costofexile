@@ -30,8 +30,8 @@
         d = document.createElement("dialog"); d.id = "fbdlg"; d.className = "fbdlg";
         d.innerHTML = `<form method="dialog" novalidate>
           <h2>Feedback</h2>
-          <p class="muted">A wrong price, a bug, something missing: tell us. It goes straight to the person who builds the site.</p>
-          <label>Your message<textarea name="message" rows="6" maxlength="3000" required placeholder="What happened, and what did you expect?"></textarea></label>
+          <p class="muted">Ideas, feature requests, a wrong price, a bug: all welcome. It goes straight to the person who builds the site.</p>
+          <label>Your message<textarea name="message" rows="6" maxlength="3000" required placeholder="What would make this site better for you?"></textarea></label>
           <label>Email, if you'd like a reply <span class="muted">(optional)</span><input name="contact" type="email" maxlength="120" autocomplete="email" placeholder="you@example.com"></label>
           <label class="fbhp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
           <p class="fberr" role="alert" hidden></p>

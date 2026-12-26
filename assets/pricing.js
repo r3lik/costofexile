@@ -82,6 +82,7 @@
       })());
       const answers = await batches.get(id);
       if (!answers) return null;
+      FAIR = answers.some((a) => a && a.fair);
       return answers.map((a) => {
         const m = mine(league, a.key);
         // the evidence behind the price, for the confidence rating: total = listings the search matched, wall =
@@ -199,9 +200,14 @@
      suspiciously cheap listing (under 40% of the next, with 3+ listings) is skipped as bait or already sold; the
      helper drops bait among 6+ listings. Fewer than 6 still shows with low confidence (score.js FEW).
      Same rule as our API (app/cache.py). */
-  const CoeCheapEnd = (a) => { let s = [...a].filter((x) => x > 0).sort((x, y) => x - y); if (!s.length) return null;
+  // The price from a set of asking prices. Proven rule: the cheapest, skipping one bait listing under 40% of the
+  // next. Trial rule "fair" (our API says when it applies: the testing sites): the cheapest when it sits within
+  // the market (half the median or more), otherwise the median. Same as cheap_end in the API's cache.py.
+  let FAIR = false;
+  function CoeCheapEnd(a, fair = FAIR) { let s = [...a].filter((x) => x > 0).sort((x, y) => x - y); if (!s.length) return null;
+    if (fair) { const m = s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; return s.length < 3 || s[0] >= 0.5 * m ? s[0] : m; }
     if (s.length >= 3 && s[0] < 0.4 * s[1]) s = s.slice(1);
-    return s[0]; };
+    return s[0]; }
   T.live._test = { CoeCheapEnd, wallOf, closeness, lifeRes, byTrial, sharedWins };   // for test/pricing.test.js
 
 })();

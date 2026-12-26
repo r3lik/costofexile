@@ -55,3 +55,12 @@ test("a share link shows the prices its owner saw; only the visitor's own search
   assert.equal(sharedWins({ source: "you", at: 1000, div: 3 }, px), false);     // the visitor searched for it themselves
   assert.equal(sharedWins({ source: "shared", at: 1000 }, null), false);        // the sharer had no price: ours fills the gap
 });
+
+test("trial price rule: the cheapest when it sits within the market, the median when it is far below", () => {
+  assert.equal(CoeCheapEnd([0.0346, 1, 6, 9]), 1);               // proven rule: skips one bait listing
+  assert.equal(CoeCheapEnd([0.0346, 1, 6, 9], true), 3.5);
+  assert.equal(CoeCheapEnd([1, 6, 9], true), 6);
+  assert.equal(CoeCheapEnd([2, 2, 15], true), 2);
+  assert.equal(CoeCheapEnd([0.0085, 0.0085, 0.0141, 0.0141, 0.0141, 0.0254], true), 0.0085);   // a deep market's floor stays
+  assert.equal(CoeCheapEnd([0.007, 0.03], true), 0.007);
+});
