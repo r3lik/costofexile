@@ -1,11 +1,11 @@
 # Tests for the site: unit tests (parsers, the price rule, confidence), checks that need no browser (every
 # script parses, every link exists) and browser tests that import a character, price it and scan for upgrades
-# against canned answers. Runs on every push to dev, on pull requests, and before every deploy of main
+# against canned answers. Runs on every push to dev or beta, on pull requests, and before every deploy of main
 # (snapshot.yml calls it and only deploys if it passes).
 name: test
 on:
   push:
-    branches: [dev]
+    branches: [dev, beta]
   pull_request: {}
   workflow_dispatch: {}
   workflow_call: {}
