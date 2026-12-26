@@ -18,7 +18,7 @@
   // Beta features (Upgrades, for now) are still being tested. On costofexile.com they stay hidden until a
   // visitor switches them on: the footer switch, or ?beta=1 / ?beta=0 on any address (remembered in this
   // browser). On the testing sites, beta. and dev.costofexile.com, they are always on.
-  const BETA_HOST = /^(beta|dev)\.costofexile\.com$/.test(location.hostname);
+  const BETA_HOST = /^(beta|dev)\.costofexile\.com$/.test(location.hostname), DEV_HOST = location.hostname === "dev.costofexile.com";
   const betaAsk = new URLSearchParams(location.search).get("beta");
   if (betaAsk === "1" || betaAsk === "0") { try { localStorage.setItem("cost.beta", betaAsk); } catch {} }
   const T = (window.Cost = {
@@ -145,14 +145,16 @@
       foot.className = "foot";
       foot.innerHTML = `<div class="wrap">
         <span>Prices from <a href="https://poe.ninja/poe2/economy">poe.ninja</a> · <span id="stamp" class="stamp"></span></span>
-        <span><a href="pricing">How pricing works</a> · <a href="privacy">Privacy</a> · ${BETA_HOST ? "Beta site" : `<button class="lnk" id="betasw" title="Features still being tested, such as Upgrades. Prices and results there may be off.">Beta features: ${this.beta ? "on" : "off"}</button>`}</span>
+        <span><a href="pricing">How pricing works</a> · <a href="privacy">Privacy</a> · ${BETA_HOST ? (DEV_HOST ? "Dev site" : "Beta site") : `<button class="lnk" id="betasw" title="Features still being tested, such as Upgrades. Prices and results there may be off.">Beta features: ${this.beta ? "on" : "off"}</button>`}</span>
         <span title="CostofExile is a fan-made tool. It isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.">Fan-made, not affiliated with GGG</span>
         <span class="built">${skull()} Built by <a href="https://r3lik.com" target="_blank" rel="noopener">r3lik</a> · SS GL</span></div>`;
       document.body.append(foot);
       foot.querySelector("#betasw")?.addEventListener("click", () => { localStorage.setItem("cost.beta", this.beta ? "0" : "1"); location.reload(); });
       if (BETA_HOST) {   // the testing site says what it is on every page
         const note = document.createElement("div"); note.className = "betabar";
-        note.innerHTML = `<div class="wrap"><b>Beta</b> Features here are still being tested: prices and results may be off. The live site is on <a href="https://costofexile.com">costofexile.com</a>.</div>`;
+        note.innerHTML = DEV_HOST
+          ? `<div class="wrap"><b>Dev</b> Work in progress, not public: things here may be broken. The live site is on <a href="https://costofexile.com">costofexile.com</a>.</div>`
+          : `<div class="wrap"><b>Beta</b> Features here are still being tested: prices and results may be off. The live site is on <a href="https://costofexile.com">costofexile.com</a>.</div>`;
         bar.after(note);
       }
       bar.querySelector("#seg-unit").addEventListener("click", (e) => {
