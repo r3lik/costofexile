@@ -226,3 +226,7 @@ h2:hover>.sec-link,h3:hover>.sec-link,.sec-link:focus-visible,.sec-link.ok{opaci
 .nav .gy-nav.sc-view .hc-tag{display:inline-block}
 @media (max-width:860px){.nav .gy-nav .the{display:none}}
 
+/* the testing site's banner (beta. and dev.costofexile.com) */
+.betabar{background:#1a1608;border-bottom:1px solid #5d4d17;color:var(--ink-2);font-size:.92rem;padding:7px 0}
+.betabar b{color:#0c0c0e;background:var(--div);padding:1px 7px;margin-right:8px;font:700 .72rem/1.6 var(--f-body);letter-spacing:.05em;text-transform:uppercase}
+.betabar a{color:var(--ink)}

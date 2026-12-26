@@ -15,7 +15,14 @@
     <circle cx="20" cy="20" r="18.5"/><circle cx="20" cy="20" r="15.5" stroke-dasharray="1 2.2"/>
     <g transform="translate(8.6 8.2) scale(.36)" stroke="none">${markInner(hc)}</g></svg>`;
   const SIGIL = sigil(true);
+  // Beta features (Upgrades, for now) are still being tested. On costofexile.com they stay hidden until a
+  // visitor switches them on: the footer switch, or ?beta=1 / ?beta=0 on any address (remembered in this
+  // browser). On the testing sites, beta. and dev.costofexile.com, they are always on.
+  const BETA_HOST = /^(beta|dev)\.costofexile\.com$/.test(location.hostname);
+  const betaAsk = new URLSearchParams(location.search).get("beta");
+  if (betaAsk === "1" || betaAsk === "0") { try { localStorage.setItem("cost.beta", betaAsk); } catch {} }
   const T = (window.Cost = {
+    beta: BETA_HOST || (() => { try { return localStorage.getItem("cost.beta") === "1"; } catch { return false; } })(),
     snap: null, index: null, skull, SKULL_D, markInner,
     /* 7-day sparkline. `pts` = poe.ninja's daily % change (oldest first, nulls = no data).
        Green/red follows `trend` (poe.ninja's 7-day change, the % shown beside it) or else last vs first point. Returns "" when there's too little data. */
@@ -138,10 +145,16 @@
       foot.className = "foot";
       foot.innerHTML = `<div class="wrap">
         <span>Prices from <a href="https://poe.ninja/poe2/economy">poe.ninja</a> · <span id="stamp" class="stamp"></span></span>
-        <span><a href="pricing">How pricing works</a> · <a href="privacy">Privacy</a></span>
+        <span><a href="pricing">How pricing works</a> · <a href="privacy">Privacy</a> · ${BETA_HOST ? "Beta site" : `<button class="lnk" id="betasw" title="Features still being tested, such as Upgrades. Prices and results there may be off.">Beta features: ${this.beta ? "on" : "off"}</button>`}</span>
         <span title="CostofExile is a fan-made tool. It isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.">Fan-made, not affiliated with GGG</span>
         <span class="built">${skull()} Built by <a href="https://r3lik.com" target="_blank" rel="noopener">r3lik</a> · SS GL</span></div>`;
       document.body.append(foot);
+      foot.querySelector("#betasw")?.addEventListener("click", () => { localStorage.setItem("cost.beta", this.beta ? "0" : "1"); location.reload(); });
+      if (BETA_HOST) {   // the testing site says what it is on every page
+        const note = document.createElement("div"); note.className = "betabar";
+        note.innerHTML = `<div class="wrap"><b>Beta</b> Features here are still being tested: prices and results may be off. The finished site is <a href="https://costofexile.com">costofexile.com</a>.</div>`;
+        bar.after(note);
+      }
       bar.querySelector("#seg-unit").addEventListener("click", (e) => {
         const b = e.target.closest("button"); if (!b) return;
         this.unit = b.dataset.u; localStorage.setItem(LS.unit, this.unit);

@@ -56,9 +56,19 @@ test("importing a Path of Building code opens the character, at its own league's
   assert.equal(batch.body.items.length, 5);                                     // every non-unique asks our API for its search
   assert.match(await page.textContent("#band"), /1 of 6 items priced/);          // the unique charm, from the snapshot
   assert.match(await page.textContent("#h-todo"), /^Prices\s*5 to do$/);         // the tab keeps its name; the status is a tag
+  // Upgrades is a beta feature: hidden until Beta is switched on (the footer switch, or ?beta=1)
+  assert.equal(await page.locator("#h-up").isVisible(), false);
+  assert.equal(await page.locator("[data-goup]").count(), 0);
+  assert.match(await page.textContent("#betasw"), /Beta features: off/);
+  await page.click("#betasw");
+  await page.waitForSelector("#h-up", { state: "visible" });
+  assert.match(await page.textContent("#betasw"), /Beta features: on/);
   await page.click("#h-up");
   assert.equal(await page.getAttribute("#h-up", "aria-selected"), "true");
   assert.equal(await page.locator("#upg").isVisible(), true);
+  await page.goto(page.url().replace("character.html?", "character.html?beta=0&"));
+  await page.waitForSelector("#cname");
+  assert.equal(await page.locator("#h-up").isVisible(), false);                  // ?beta=0 switches it off again
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -145,7 +155,7 @@ test("with the helper, a fresh import prices its rares; prices carry their evide
 
 test("Upgrades: a scan lists better items, with the gain against the character and resistance warnings", async () => {
   const { ctx, page, errors, calls } = await open({ helper: true });
-  await page.addInitScript(() => localStorage.setItem("cost.sidetab", "up"));
+  await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); localStorage.setItem("cost.beta", "1"); });
   await importPob(page);
   await page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
   await page.waitForSelector("#uscan");
