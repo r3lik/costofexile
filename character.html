@@ -116,6 +116,16 @@
 .tag.q{border-style:dashed;border-color:var(--ink-3);min-width:20px;text-align:center}
 .tag.qd{opacity:.45}
 /* right column tabs + Upgrades */
+.upar{color:var(--ok);font-size:.8em;margin-right:2px}
+.stab .newpill{margin-left:6px;padding:0 5px;font:700 .6rem/1.5 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:#0c0c0e;background:var(--ok);vertical-align:3px}
+.stab.fresh{color:var(--ink-2)}.stab:not(.fresh) .newpill{display:none}
+.stab.fresh::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-left:6px;vertical-align:4px;animation:uppulse 1.8s ease-in-out infinite}
+@keyframes uppulse{50%{opacity:.25}}
+.btn.upgo{border-color:color-mix(in srgb,var(--ok) 60%,transparent)}.btn.upgo .upar{font-size:.9em}
+.band .cell.go{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;flex-wrap:nowrap}.band .cell.go .btn{white-space:nowrap}
+.upnext{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;column-gap:8px;align-items:center;width:100%;margin-top:14px;padding:11px 12px;border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 7%,transparent);color:var(--ink)}
+.upnext small{grid-column:2;color:var(--ink-3);font-size:.8rem}.upnext .chev{grid-row:1/span 2;grid-column:3;color:var(--ok);font-size:1.2rem}
+.upnext .upar{grid-row:1/span 2}.upnext:hover{background:color-mix(in srgb,var(--ok) 13%,transparent)}
 .sect.stabs{display:flex;gap:22px;align-items:baseline;justify-content:flex-start}.stabs h2{margin:0}
 .stab{all:unset;cursor:pointer;color:var(--ink-3);border-bottom:2px solid transparent;padding-bottom:3px}
 .stab.on{color:var(--ink);border-bottom-color:currentColor}.stab:focus-visible{outline:1px solid var(--ink-3)}
@@ -265,7 +275,7 @@
     <div class="trip">
       <section class="altar" aria-label="Equipped items"><div class="dollcol"><div class="panel frame" id="dollbox"></div>
         <p class="hint">Hover or tap an item for its price. <b>?</b> means it still needs a price.</p></div></section>
-      <section class="side" aria-labelledby="h-todo"><div class="sect stabs" role="tablist"><h2><button role="tab" class="stab on" data-tab="todo" id="h-todo">Needs a price</button></h2><h2><button role="tab" class="stab" data-tab="up" id="h-up">Upgrades</button></h2></div>
+      <section class="side" aria-labelledby="h-todo"><div class="sect stabs" role="tablist"><h2><button role="tab" class="stab on" data-tab="todo" id="h-todo">Needs a price</button></h2><h2><button role="tab" class="stab" data-tab="up" id="h-up"><span class="upar">▲</span> Upgrades<span class="newpill">New</span></button></h2></div>
         <div class="tpane" data-pane="todo"><div class="grp-h">rares and magic items, from trade listings</div><ul class="vl" id="todo"></ul>
           <div class="sideconf"><div class="rule"><b>How sure these prices are</b> <a class="rule-more" href="confidence">What this means ›</a></div><div class="panel cbox" id="confbox"></div></div></div>
         <div class="tpane" data-pane="up" hidden><div id="upg"></div></div></section>
@@ -849,7 +859,7 @@ Cost.boot("character.html", async T => {
   const go = RUN.active ? `<button class="btn" disabled><span class="spin">⧗</span><span class="l">Pricing ${runDone} of ${RUN.total}…</span><span class="s">${runDone}/${RUN.total}</span></button>`
     : !apiOK ? (unpriced.length ? `<span class="warn">Pricing service unreachable: use “check trade” on each item</span>` : "")
     : unpriced.length ? `<button class="btn primary" id="autoprice">${T.mark()}<span class="l">Price ${unpriced.length} item${unpriced.length > 1 ? "s" : ""} automatically</span><span class="s">Price ${unpriced.length}</span></button>`
-    : live.length ? `<button class="btn" id="repriceall" title="Search the trade site again for every rare and magic item">${T.mark()}<span class="l">Re-price all ${live.length}</span><span class="s">Re-price</span></button>` : "";
+    : `${!RO ? `<button class="btn primary upgo" data-goup title="Find better items for each slot within your budget"><span class="upar">▲</span><span class="l">Find upgrades</span><span class="s">Upgrades</span></button>` : ""}${live.length ? `<button class="btn" id="repriceall" title="Search the trade site again for every rare and magic item">${T.mark()}<span class="l">Re-price all ${live.length}</span><span class="s">Re-price</span></button>` : ""}`;
   const when = oldest ? `<span class="pstamp" title="Rare prices come from trade searches; uniques and currency from poe.ninja, refreshed hourly">Rares priced ${T.ago(oldest)}${liveAt.length > 1 && Math.max(...liveAt) - oldest > 3600e3 ? ` – ${T.ago(Math.max(...liveAt))}` : ""}${unpriced.length && canRun && live.some(x => x.p.it._live.price) ? ` · <button class="lnk" id="repriceall">re-price all</button>` : ""}</span>` : "";
   const dB = B && total ? (B.total - total) / total * 100 : 0;
   document.querySelector("#band").innerHTML = `<div class="wrap">
@@ -936,13 +946,17 @@ Cost.boot("character.html", async T => {
   document.querySelector("#todo").innerHTML = todo.map(i => { const p = priced[i], st = RUN.state[i];
     return `<li class="r-${p.it.rarity}" data-slot="${T.esc(p.it.slot)}">${CostIcons.cell(p.it, T)}
       <span class="who"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}</a><span class="sub">${LABEL[p.it.slot]} · ${T.esc(p.it.base)}${st ? ` · <span class="st">${st === "searching" ? '<span class="spin">⧗</span> searching…' : st === "queued" ? "queued" : st === "none" ? "no listings found" : ""}</span>` : ""}${B && B.r[i].div != null ? ` · ${B.lab} ${B.fmt(B.r[i].div)}` : ""}</span></span>
-      <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("") || `<li class="empty allp"><span class="ok">✓</span> Every item on this character has a price.${live.length ? ` Rares priced ${T.ago(oldest)}.` : ""}${live.length && apiOK && !RUN.active ? ` <button class="lnk" id="repriceall2">Re-price all</button>` : ""}</li>`;
+      <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("") || `<li class="empty allp"><span class="ok">✓</span> Every item on this character has a price.${live.length ? ` Rares priced ${T.ago(oldest)}.` : ""}${live.length && apiOK && !RUN.active ? ` <button class="lnk" id="repriceall2">Re-price all</button>` : ""}${!RO ? `<button class="upnext" data-goup><span class="upar">▲</span> <b>Next: find upgrades</b><small>better items for each slot, ranked by gain per div</small><span class="chev">›</span></button>` : ""}</li>`;
   document.querySelector("#repriceall2")?.addEventListener("click", repriceAll);
   // right-hand column: "Needs a price" | "Upgrades" (remembered in this browser)
   const tab = localStorage.getItem("cost.sidetab") === "up" ? "up" : "todo";
   document.querySelectorAll(".stab").forEach(b => { b.classList.toggle("on", b.dataset.tab === tab); b.setAttribute("aria-selected", b.dataset.tab === tab);
     b.onclick = () => { localStorage.setItem("cost.sidetab", b.dataset.tab); Cost.emit?.(); }; });
   document.querySelectorAll(".tpane").forEach(p => p.hidden = p.dataset.pane !== tab);
+  document.querySelectorAll("[data-goup]").forEach(b => b.onclick = () => { localStorage.setItem("cost.sidetab", "up"); localStorage.setItem("cost.upseen", "1"); Cost.emit?.();
+    requestAnimationFrame(() => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth", block: "start" })); });
+  document.querySelector("#h-up")?.classList.toggle("fresh", !localStorage.getItem("cost.upseen"));
+  if (tab === "up") localStorage.setItem("cost.upseen", "1");
   if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { T, key, league: T.snap.league, RO,
     items: priced.map(p => p.it) });
   else document.querySelectorAll("#dollbox .upmark").forEach(e => e.remove());
