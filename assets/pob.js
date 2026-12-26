@@ -56,6 +56,7 @@
       if (/^Rune:\s*/i.test(l)) { it.runes.push(l.replace(/^Rune:\s*/i, "")); continue; }
       if (/^Sockets:/i.test(l)) { const n = (l.match(/S/g) || []).length; if (n) it.markers.push("runes" + n); continue; }
       if (/^Item Level:\s*(\d+)/i.test(l)) { it.ilvl = +l.match(/\d+/)[0]; continue; }
+      if (/^LevelReq:\s*(\d+)/i.test(l)) { it.req = +l.match(/\d+/)[0]; continue; }   // level requirement (twink gear)
       if (/^Quality:\s*(\d+)/i.test(l)) { it.quality = +l.match(/\d+/)[0]; continue; }
       if (/^Implicits:\s*(\d+)/i.test(l)) { implicits = +l.match(/\d+/)[0]; inMods = true; continue; }
       if (/^Corrupted$/i.test(l)) { it.markers.push("corrupted"); continue; }
@@ -141,6 +142,8 @@
       if (["ring", "jewel", "charm", "flask"].includes(slot)) slot += (used[slot] = (used[slot] || 0) + 1);
       else used[slot] = 1;
       const it = { slot, rarity: ["unique", "rare", "magic"].includes(rarity) ? rarity : "normal", name: rarity === "unique" || rarity === "rare" ? name : base, base, mods };
+      const rq = b.match(/^Requires:?\s*Level\s*(\d+)/mi) || b.match(/^Level:\s*(\d+)\s*$/m);   // "Requires: Level 33, 51 Dex"
+      if (rq) it.req = +rq[1];
       if (b.includes("\nCorrupted")) it.markers = ["corrupted"];
       items.push(it);
     }

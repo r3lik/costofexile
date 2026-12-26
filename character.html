@@ -626,6 +626,9 @@ Cost.boot("character.html", async T => {
 
   // live rare prices: exact trade searches + shared/own prices for every item poe.ninja can't price
   const needIdx = C.items.map((it, i) => it.rarity !== "unique" && !it.est && !(it.comps || []).length ? i : -1).filter(i => i >= 0);
+  // twink gear: nothing this character wears can need a higher level than its own
+  const lvlCap = +C.level > 0 && +C.level < 100 ? +C.level : null;
+  if (lvlCap) C.items.forEach(it => { it._reqcap = lvlCap; });
   const withLive = async league => { const L = await T.live.load(key, needIdx.map(i => C.items[i]), league), its = C.items.map(it => ({ ...it }));
     if (L) needIdx.forEach((i, j) => its[i]._live = L[j]);
     // prices that came with a share link fill the gaps (same league only)

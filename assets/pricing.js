@@ -30,7 +30,9 @@
     async load(charId, items, league) {
       const id = league + "|" + charId;
       if (!batches.has(id)) batches.set(id, (async () => {
-        const want = items.map((it) => ({ base: it.base, rarity: it.rarity, mods: (it.mods || []).slice(0, 20), quality: it.quality || undefined }));
+        const want = items.map((it) => ({ base: it.base, rarity: it.rarity, mods: (it.mods || []).slice(0, 20), quality: it.quality || undefined,
+          // twink gear: the item's level requirement, else the character's level (it can't wear anything above it)
+          req: it.req || it._reqcap || undefined }));
         if (!want.length) return [];
         try {
           const r = await fetch(`${API}/v1/query/batch`, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -98,7 +100,7 @@
       const budget_ex = budgetDiv && ex ? budgetDiv / ex : null;
       const r = await fetch(`${API}/v1/upgrades/query`, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ league, goal, gain, budget_ex, keep_res: !!keepRes,
-          item: { base: item.base, rarity: item.rarity, mods: (item.mods || []).slice(0, 20), quality: item.quality || undefined } }), signal: AbortSignal.timeout(8000) });
+          item: { base: item.base, rarity: item.rarity, mods: (item.mods || []).slice(0, 20), quality: item.quality || undefined, req: item._reqcap || undefined } }), signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error(r.status);
       return r.json();
     },
