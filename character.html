@@ -138,6 +138,7 @@
 .stab.on{color:var(--ink);border-bottom-color:currentColor}.stab:focus-visible{outline:1px solid var(--ink-3)}
 .ap-overall{margin:8px 0 2px;font-size:.98rem}.ap-heavy{margin-top:12px}.ap-heavy ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
 .ap-heavy li{display:flex;align-items:center;gap:10px;min-width:0}.ap-heavy .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--f-poe);color:inherit}
+.ap-heavy .kd{margin-left:8px;font-family:var(--f-body);font-size:.88rem;color:var(--ink-3)}
 .ap-heavy li.r-unique{color:var(--u)}.ap-heavy li.r-rare{color:var(--r-rare)}.ap-heavy li.r-magic{color:var(--r-magic)}.ap-heavy .hv{white-space:nowrap;color:var(--ink)}
 #upg .ugoal{display:flex;flex-wrap:nowrap;overflow-x:auto;margin:10px 0 8px;scrollbar-width:none}
 #upg .ugoal button{flex:1 0 auto;justify-content:center;padding:6px 8px;font-size:.82rem;white-space:nowrap}
@@ -308,7 +309,7 @@
         <p class="hint">Hover or tap an item for its price. <b>?</b> means it still needs a price.</p></div></section>
       <section class="side" aria-labelledby="h-todo"><div class="sect stabs" role="tablist"><h2><button role="tab" class="stab on" data-tab="todo" id="h-todo">Needs a price</button></h2><h2><button role="tab" class="stab" data-tab="up" id="h-up"><span class="upar">▲</span> Upgrades<span class="betapill" title="Upgrades is new and still being tuned: results may be off. Tell us what looks wrong.">Beta</span></button></h2></div>
         <div class="tpane" data-pane="todo"><div class="grp-h">rares and magic items, from trade listings</div><ul class="vl" id="todo"></ul>
-          <div class="sideconf"><div class="rule"><b>How sure these prices are</b> <a class="rule-more" href="confidence">What this means ›</a></div><div class="panel cbox" id="confbox"></div></div></div>
+          <div class="sideconf"><div class="rule"><b>How sure are these prices?</b> <a class="rule-more" href="confidence">What this means ›</a></div><div class="panel cbox" id="confbox"></div></div></div>
         <div class="tpane" data-pane="up" hidden><div id="upg"></div></div></section>
     </div>
     <section class="items" aria-labelledby="h-priced"><div class="sect"><h2 id="h-priced">Priced</h2><span class="grp-h" id="g-priced"></span></div><div id="priced"></div></section>
@@ -1071,15 +1072,18 @@ Cost.boot("character.html", async T => {
   const wScore = total ? Math.round(priced.reduce((s, p) => s + (p.div || 0) * p.conf.score, 0) / total) : 0;
   const heavy = priced.filter(p => p.div > 0).sort((a, b) => b.div - a.div).slice(0, 3);
   const heavyShare = total ? heavy.reduce((s, p) => s + p.div, 0) / total * 100 : 0;
+  // a rare's name says nothing about what it is ("Gloom Fingers"): name the kind of item beside it
+  const KIND = { weapon: "Weapon", offhand: "Off-hand", helmet: "Helmet", body: "Body armour", gloves: "Gloves", boots: "Boots", amulet: "Amulet", ring: "Ring", belt: "Belt", flask: "Flask", charm: "Charm", jewel: "Jewel" };
+  const kind = it => KIND[String(it.slot || "").replace(/\d+$/, "")] || "";
   const heavyHtml = heavy.length && priced.filter(p => p.div > 0).length > 3 ? `<div class="ap-heavy"><div class="small muted">${T.fmtN(Math.round(heavyShare))}% of the value sits in ${heavy.length} items. Check these first:</div>
-    <ul>${heavy.map(p => `<li class="r-${p.it.rarity}"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}</a><span class="hv">${T.price(p.div)}</span>${T.confHtml(p.conf)}</li>`).join("")}</ul></div>` : "";
+    <ul>${heavy.map(p => `<li class="r-${p.it.rarity}"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}${kind(p.it) ? `<span class="kd">${kind(p.it)}</span>` : ""}</a><span class="hv">${T.price(p.div)}</span>${T.confHtml(p.conf)}</li>`).join("")}</ul></div>` : "";
   document.querySelector("#confbox").innerHTML = `<div class="lab2"><span class="badge ${tag(T.snap.league).toLowerCase()}">${tag(T.snap.league)}</span> Total ${T.price(total)} at ${T.esc(T.snap.league)} prices</div>
     <div class="ap-range">Likely between ${T.price(lo)} and ${T.price(hi)}</div>
     ${total ? `<div class="ap-overall">Overall: <b>${T.confWord(wScore)}</b> <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
     <div class="ap-mix" title="share of the total by confidence"><span style="flex:${H};background:var(--ok)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
     <div class="small muted"><span style="color:var(--ok)">■</span> good or high ${T.fmtN(total ? H / total * 100 : 0)}% &nbsp; <span style="color:var(--div)">■</span> fair ${T.fmtN(total ? F / total * 100 : 0)}% &nbsp; <span style="color:var(--neg)">■</span> low ${T.fmtN(total ? Lw / total * 100 : 0)}%</div>
     ${heavyHtml}
-    ${flagged.length ? `<p class="ap-warn">${T.skull()} ${flagged.map(p => T.esc(p.it.name)).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}
+    ${flagged.length ? `<p class="ap-warn">${T.skull()} ${flagged.map(p => T.esc(p.it.name) + (kind(p.it) ? ` (${kind(p.it).toLowerCase()})` : "")).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}
     ${unpriced.length ? `<p class="ap-note">${unpriced.length} item${unpriced.length > 1 ? "s" : ""} not priced yet. The total covers only the priced items.</p>` : ""}
     ${RUN.msg ? `<p class="ap-warn">${T.esc(RUN.msg)}</p>` : ""}
     ${cmpHtml}`;
