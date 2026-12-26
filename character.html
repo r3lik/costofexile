@@ -978,9 +978,9 @@ Cost.boot("character.html", async T => {
         ${B ? `<div><span class="k">At ${B.lab} prices </span><span class="w">${B.fmt(B.r[i].div)}</span></div>` : ""}
         ${it.paid ? `<div><span class="k">You paid </span><span class="w">${T.price(paidDiv(T, it.paid))}</span></div>` : ""}
         <div class="k">${p.src === "live" ? `Priced ${T.ago(it._live.price.at)}` : p.src === "ninja" ? `poe.ninja · updated ${T.ago(T.snap.fetched)}` : ""}</div>
-        <div class="acts">${p.src === "live" && canRun ? `<button class="btn sm" data-act="reprice" data-i="${i}">${T.mark()} Re-price</button>` : ""}<a class="btn sm tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}">${it.rarity === "unique" || it._live ? "Trade ↗" : "Base type ↗"}</a><a class="btn sm" href="${href(p)}">Item details</a></div>`
+        <div class="acts">${p.src === "live" && canRun ? `<button class="btn sm" data-act="reprice" data-i="${i}">${T.mark()} Re-price</button>` : ""}<a class="btn sm" href="${href(p)}">Item details</a><a class="btn sm tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}">${it.rarity === "unique" || it._live ? "Trade ↗" : "Base type ↗"}</a></div>`
       : `<div class="w need">Needs a price</div><div class="note">${it.rarity === "magic" ? "Magic" : "Rare"} items are priced from similar listings on the official trade site.</div>
-        <div class="acts">${canPrice ? `<button class="btn primary sm" data-act="price">${T.mark()} Price automatically</button>` : ""}<a class="btn sm tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}">${it._live ? "Check trade ↗" : "Base type only ↗"}</a><a class="btn sm" href="${href(p)}">Item details</a></div>`}</div>` };
+        <div class="acts">${canPrice ? `<button class="btn primary sm" data-act="price">${T.mark()} Price automatically</button>` : ""}<a class="btn sm" href="${href(p)}">Item details</a><a class="btn sm tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}">${it._live ? "Check trade ↗" : "Base type only ↗"}</a></div>`}</div>` };
   };
   TIP.el.onclick = e => { if (e.target.closest("[data-act=price]")) priceAll();
     const rp = e.target.closest("[data-act=reprice]"); if (rp) repriceOne(+rp.dataset.i);

@@ -5,17 +5,19 @@
    Results are kept per character in this browser (cost.up.<character id>). */
 (() => {
   const GOALS = [
-    ["life", "Life", "Life"], ["res", "Resistances", "Res"], ["es", "Energy Shield", "ES"],
+    ["all", "Life + Res + ES", "All"], ["life", "Life", "Life"], ["res", "Resistances", "Res"], ["es", "Energy Shield", "ES"],
     ["ar", "Armour", "Armour"], ["ev", "Evasion", "Evasion"], ["dps", "Weapon DPS", "Wpn DPS"], ["ms", "Movement speed", "Speed"],
   ];
-  const UNIT = { life: "life", res: "% res", es: "ES", ar: "armour", ev: "evasion", dps: "pDPS", ms: "% speed" };
-  const DIFF = { life: "life", res: "res", fire: "fire res", cold: "cold res", lightning: "light. res", chaos: "chaos res",
+  const UNIT = { all: "pts", life: "life", res: "% res", es: "ES", ar: "armour", ev: "evasion", dps: "pDPS", ms: "% speed" };
+  const DIFF = { all: "pts", life: "life", res: "res", fire: "fire res", cold: "cold res", lightning: "light. res", chaos: "chaos res",
                  es: "ES", ar: "armour", ev: "evasion", dps: "pDPS", ms: "% speed" };
   const GEAR = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "amulet", "ring1", "ring2", "belt"];
   const ARM = ["offhand", "helmet", "body", "gloves", "boots"];
   const LBL = { weapon: "Weapon", offhand: "Off-hand", helmet: "Helmet", body: "Body", gloves: "Gloves", boots: "Boots",
                 amulet: "Amulet", ring1: "Ring", ring2: "Ring 2", belt: "Belt" };
   const FRAME = ["n", "magic", "rare", "unique"];
+  // trade listings tag mods: "+30% to [Resistances|Fire Resistance]" -> "+30% to Fire Resistance"
+  const plain = (s) => String(s).replace(/\[[^\]|]*\|([^\]]*)\]/g, "$1").replace(/\[([^\]|]*)\]/g, "$1");
   const vNum = (v) => (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10);
 
   const eligible = (goal, it, now) => {
@@ -32,13 +34,13 @@
     render(box, ctx) {
       const { T, key, league } = ctx;
       const SK = "cost.up." + key;
-      const st = Object.assign({ goal: "life", gain: 0.2, budget: 5, keep: true, res: {} }, JSON.parse(localStorage.getItem(SK) || "{}"));
+      const st = Object.assign({ goal: "all", gain: 0.05, budget: 5, keep: true, res: {} }, JSON.parse(localStorage.getItem(SK) || "{}"));
       const save = () => localStorage.setItem(SK, JSON.stringify(st));
       const items = ctx.items.filter((it) => GEAR.includes(it.slot));
       const hv = T.live.helper.version, ok = hv && parseFloat(hv) >= 1;
       const R = (slot) => st.res[slot + "|" + league];
       const shown = (r) => (r?.scores || []).map((s, i) => ({ ...s, l: r.listings[i] }))
-        .filter((x) => x.l && x.gain > 0 && (!st.budget || (x.l.div != null && x.l.div <= st.budget)) && (x.pct == null || x.pct >= st.gain * 100 - 0.5));
+        .filter((x) => x.l && x.gain > 0 && (!st.budget || (x.l.div != null && x.l.div <= st.budget)));
       const sorted = (arr) => [...arr].sort(UP.sort === "gain" ? (a, b) => b.gain - a.gain : UP.sort === "cheap" ? (a, b) => (a.l.div ?? 1e9) - (b.l.div ?? 1e9)
         : (a, b) => (b.per_div ?? 0) - (a.per_div ?? 0));
       const goalName = (g) => GOALS.find((x) => x[0] === g)[1];
@@ -66,7 +68,7 @@
           <div class="ub">${T.esc(l.base)}${l.ilvl ? ` · ilvl ${l.ilvl}` : ""}${l.corrupted ? ' · <span class="neg">corrupted</span>' : ""} · <span class="${l.online ? "on" : "off"}">${l.online ? "● online" : "○ offline"}</span></div>
           <div class="ug"><span class="gchip">+${T.fmtN(vNum(x.gain))} ${UNIT[st.goal]}${x.pct != null ? ` (+${x.pct}%)` : ""}</span>${chipsH}</div>
           ${x.per_div ? `<div class="upd">${T.fmtN(vNum(x.per_div))} ${UNIT[st.goal]} per div</div>` : ""}
-          <details class="umods"><summary>Mods</summary><ul>${mods.map((m) => `<li>${T.esc(m)}</li>`).join("")}</ul></details>
+          <details class="umods"><summary>Mods</summary><ul>${mods.map((m) => `<li>${T.esc(plain(m))}</li>`).join("")}</ul></details>
           <a class="utr" href="https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}/${encodeURIComponent(R(it.slot).searchId)}" target="_blank" rel="noopener">View on trade ↗</a>
         </li>`;
       };
@@ -80,7 +82,7 @@
             <span class="us r-${x.it.rarity}">${LBL[x.it.slot]}</span>
             <span class="ut">${st2 === "searching" ? '<span class="spin">⧗</span> searching…' : st2 === "queued" ? "queued"
               : b ? `<b>+${T.fmtN(vNum(b.gain))} ${UNIT[st.goal]}${b.pct != null ? ` (+${b.pct}%)` : ""}</b> for ${T.price(b.l.div)}`
-              : r && !stale ? `<span class="muted">nothing in budget${r.total ? ` (${r.total} found)` : ""}</span>`
+              : r && !stale ? `<span class="muted">${r.total ? `${r.total} found, none better within ${st.budget} div` : "nothing better listed"}</span>`
               : stale ? `<span class="muted">searched for ${T.esc(goalName(r.goal))}</span>` : `<span class="muted">not searched</span>`}
               ${nowTxt ? `<small>${nowTxt}${x.list.length ? ` · ${x.list.length} found` : ""}</small>` : ""}</span>
             ${x.list.length ? `<span class="chev" aria-hidden="true">›</span>` : ""}</button>
@@ -92,9 +94,10 @@
       const todo = rows.filter((x) => !(x.r && x.r.goal === st.goal));
       box.innerHTML = `
         <div class="ugoal seg" role="group" aria-label="Goal">${seg}</div>
-        <div class="uopt"><span class="ul">At least</span>${chips("gain", [0.1, 0.2, 0.3], st.gain, (v) => `+${Math.round(v * 100)}%`)}</div>
+        <div class="uopt"><span class="ul">At least</span>${chips("gain", [0.05, 0.1, 0.2, 0.3], st.gain, (v) => `+${Math.round(v * 100)}%`)}</div>
         <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">per item</span></div>
         <label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>
+        ${st.goal === "all" ? `<p class="unote">One point per life, % resistance and energy shield from mods, against what you wear now.</p>` : ""}
         ${st.goal === "dps" ? `<p class="unote">The weapon's own physical DPS. Your skills' damage needs Path of Building.</p>` : ""}
         ${ctx.RO ? `<p class="unote">Upgrades search with your own trade login: import the character to use them.</p>`
           : !hv ? `<p class="unote">Needs the CostofExile.com Helper: <a href="${T.stores.chrome}" target="_blank" rel="noopener">Add to Chrome ↗</a> · <a href="pricing#helper">other browsers</a></p>`
