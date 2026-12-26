@@ -204,6 +204,19 @@
 .vot-read{min-height:1.5em;margin:6px 0 0;font-size:.92rem;color:var(--ink-3)}.vot-read b{color:var(--ink)}
 .vot-sum .up,#vot-sum .up{color:var(--ok)}#vot-sum .down{color:var(--neg)}
 .store-btns{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 6px}
+.ripdlg{max-width:520px;width:calc(100vw - 32px);padding:22px 24px;border:1px solid var(--rule-hi);background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #000a}
+.ripdlg::backdrop{background:#000a}
+.ripdlg h2{display:flex;align-items:center;gap:10px;font-size:1.25rem;margin:0 0 14px}.ripdlg h2 .sk svg{color:var(--hc);width:20px;height:20px}
+.ripdlg .row{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;margin-bottom:10px}
+.ripdlg .row label{color:var(--ink-3);font-size:.9rem}
+.ripdlg input[type=text],.ripdlg input:not([type]),.ripdlg input[type=date]{background:var(--bg);border:1px solid var(--rule-hi);color:var(--ink);padding:7px 10px;font:inherit;width:100%;box-sizing:border-box}
+.ripdlg .pub{display:flex;gap:10px;align-items:flex-start;margin:16px 0 6px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--hc) 40%,var(--rule-hi));background:color-mix(in srgb,var(--hc) 8%,transparent);cursor:pointer}
+.ripdlg .pub input{width:18px;height:18px;accent-color:var(--hc);margin:2px 0 0;flex:none}
+.ripdlg .pub b{color:var(--ink)}.ripdlg .pub span{color:var(--ink-2);font-size:.9rem}
+.ripdlg .pub:has(input:disabled){opacity:.6;cursor:default}
+.ripdlg .acts2{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+@media (max-width:700px){.ripdlg .row{grid-template-columns:1fr;gap:4px}}
+.gy-st{margin-left:6px}.gy-st a{color:var(--ink-2)}
 </style></head>
 <body>
 <main>
@@ -228,13 +241,24 @@
     </div>
   </div>
 </main>
+<dialog id="ripdlg" class="ripdlg" aria-labelledby="ripdlg-h">
+  <form method="dialog" id="ripform">
+    <h2 id="ripdlg-h"><span class="sk"></span><span id="ripdlg-t">Fallen</span></h2>
+    <div class="row"><label for="rd-d">Died on</label><input type="date" id="rd-d" name="d" required></div>
+    <div class="row"><label for="rd-c">Killed by</label><input id="rd-c" name="c" maxlength="60" placeholder="e.g. Xesht, a volatile, my own lag"></div>
+    <div class="row"><label for="rd-e">Epitaph</label><input id="rd-e" name="e" maxlength="80" placeholder="Last words, optional (80 characters)"></div>
+    <label class="pub"><input type="checkbox" name="pub" id="rd-pub" checked>
+      <div><b>Add to the Graveyard</b><br><span id="rd-pubtxt"></span></div></label>
+    <div class="acts2"><button class="btn sm" value="cancel" formnovalidate>Cancel</button><button class="btn sm primary" value="ok">Mark as dead</button></div>
+  </form>
+</dialog>
 <dialog id="setup" class="setup">
   <form method="dialog"><button class="x" aria-label="Close">✕</button></form>
   <h2>Price rare items automatically</h2>
   <p>Rare items are priced from similar listings on the official trade site. The trade site is only for signed-in players, so the search has to run in your own browser, with your own login. Pick one:</p>
   <div class="opts">
-    <section class="opt rec"><span class="rtag">Recommended</span><h3>Add the CostofExile Helper</h3>
-      <p>A small, open-source browser extension. Click “Price” and it searches the trade site for each item and fills in the prices, about a minute for a whole character.</p>
+    <section class="opt rec"><span class="rtag">Recommended</span><h3>Add the CostofExile.com Helper</h3>
+      <p>A small browser extension, <a href="https://github.com/r3lik/costofexile-helper" target="_blank" rel="noopener">open source on GitHub</a>. Click “Price” and it searches the trade site for each item and fills in the prices, about a minute for a whole character.</p>
       <ul><li>Can only reach the trade site's search, nothing else</li><li>Runs only when you click Price</li><li>Never sees or sends your account details</li></ul>
       <p class="store-btns"><a class="btn sm" href="https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf" target="_blank" rel="noopener">Add to Chrome ↗</a><a class="btn sm" href="https://addons.mozilla.org/firefox/addon/costofexile-helper/" target="_blank" rel="noopener">Firefox add-on ↗</a></p>
       <p class="small muted">Chrome also covers Brave, Edge, Opera and Vivaldi. The Firefox listing goes live once Mozilla's review finishes; until then, <a href="pricing.html#helper-firefox">install it from the zip</a>.</p></section>
@@ -562,12 +586,13 @@ Cost.boot("character.html", async T => {
   if (kb) kb.onclick = () => { const id = CostPoB.keepBoth(); if (id) location.replace("character.html?c=" + id); };
   if (UPD) addEventListener("pagehide", () => sessionStorage.removeItem("cost.updated"), { once: true });
   if (kp) kp.onclick = () => { CostPoB.keepShared(key); location.replace("character.html?c=" + key); };
-  const sh = document.querySelector("#share");
-  if (sh) sh.onclick = async () => {
-    const payload = { v: 1, char: { ...C, items: C.items.map(shareItem), savedAt: undefined }, league: T.snap.league, at: Date.now(),
+  const buildPayload = () => ({ v: 1, char: { ...C, items: C.items.map(shareItem), savedAt: undefined }, league: T.snap.league, at: Date.now(),
       total: Math.round(total * 10) / 10,
       px: priced.map(p => p.src === "live" ? { div: p.it._live.price.div, listings: p.it._live.price.listings, spread: p.it._live.price.spread, at: p.it._live.price.at } : null),
-      played: playedMin || undefined, died: died || undefined, rip: rip || undefined };
+      played: playedMin || undefined, died: died || undefined, rip: rip || undefined });
+  const sh = document.querySelector("#share");
+  if (sh) sh.onclick = async () => {
+    const payload = buildPayload();
     const packed = await CostPoB.encodeShare(payload), page = new URL("character.html", location.href).href;
     let url = page + "#share=" + packed;   // fallback: everything in the link
     try {
@@ -620,7 +645,9 @@ Cost.boot("character.html", async T => {
         <label class="lnk" title="Find the date of death in your game log (Client.txt).">Client.txt<input type="file" accept=".txt" hidden></label></form>
         <span class="ap-hint" id="riphint"></span>`;
       const fm = rEl.querySelector("form");
-      fm.onsubmit = e => { e.preventDefault(); localStorage.setItem(ripKey, JSON.stringify({ date: fm.d.value, cause: fm.c.value.trim(), src: fm.dataset.src || "typed" })); T.emit(); };
+      fm.onsubmit = e => { e.preventDefault(); localStorage.setItem(ripKey, JSON.stringify({ date: fm.d.value, cause: fm.c.value.trim(), epitaph: rip?.epitaph, src: fm.dataset.src || "typed" }));
+        if (localStorage.getItem("cost.grave." + key)) sessionStorage.setItem("cost.gy.pending." + key, "1");   // update the Graveyard entry too
+        T.emit(); };
       fm.querySelector("input[type=file]").onchange = async e => {
         const file = e.target.files[0], hint = rEl.querySelector("#riphint"); if (!file) return;
         hint.textContent = "Reading the log…";
@@ -635,13 +662,66 @@ Cost.boot("character.html", async T => {
       };
       return;
     }
-    rEl.innerHTML = `${T.skull("rs")} <b>RIP'd ${fmtDate(rip.date)}</b>${rip.cause ? ` to <b>${T.esc(rip.cause)}</b>` : ""}
+    rEl.innerHTML = `${T.skull("rs")} <b>RIP'd ${fmtDate(rip.date)}</b>${rip.cause ? ` to <b>${T.esc(rip.cause)}</b>` : ""}${rip.epitaph ? ` <i class="muted">"${T.esc(rip.epitaph)}"</i>` : ""}
       ${rip.src === "Client.txt" ? '<span class="muted small">(date from Client.txt)</span>' : ""} ${RO ? "" : '<button class="lnk" id="ripedit">edit</button>'}`;
     if (!RO) rEl.querySelector("#ripedit").onclick = () => paintRip(true);
   };
   paintRip();
-  const dEl = document.querySelector("#died");
-  if (dEl) dEl.onchange = () => { dEl.checked ? localStorage.setItem("cost.died." + key, "1") : localStorage.removeItem("cost.died." + key); T.emit(); };
+  // ---------- death + Graveyard ----------
+  // Ticking "Mark as dead" opens a dialog (date, killer, epitaph, "Add to the Graveyard" ticked by default).
+  // Listing sends the character like a share link; our server prices it and returns a token that only this
+  // browser keeps (cost.grave.<id>), which is what lets the player remove it again.
+  const gyKey = "cost.grave." + key, gyPend = "cost.gy.pending." + key;
+  const grave = RO ? null : JSON.parse(localStorage.getItem(gyKey) || "null");
+  const gyPublish = async () => {
+    const r = await fetch(`${T.live.api}/v1/graveyard`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payload: await CostPoB.encodeShare(buildPayload()), token: grave?.token }), signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "The Graveyard didn't answer");
+    const j = await r.json(); localStorage.setItem(gyKey, JSON.stringify({ id: j.id, share: j.share, token: j.token })); return j;
+  };
+  const gyRemove = async () => {
+    if (!grave) return;
+    try { await fetch(`${T.live.api}/v1/graveyard/${grave.id}/remove`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: grave.token }), signal: AbortSignal.timeout(8000) }); } catch {}
+    localStorage.removeItem(gyKey);
+  };
+  // a listing waiting to be sent (just marked dead, or details edited): send it once the page shows HC prices
+  if (!RO && died && sessionStorage.getItem(gyPend) && T.hc) {
+    sessionStorage.removeItem(gyPend);
+    gyPublish().then(() => T.emit()).catch(e => { const g = document.querySelector("#gyst"); if (g) g.innerHTML = `<span class="ap-warn">Couldn't add it to the Graveyard: ${T.esc(e.message)}</span>`; });
+  }
+  if (rEl && died && !RO) {
+    rEl.insertAdjacentHTML("beforeend", `<span class="gy-st" id="gyst">${grave ? `· <a href="graveyard.html">In the Graveyard</a> <button class="lnk" id="gyrm">remove</button>`
+      : T.hc ? `· <button class="lnk" id="gyadd">Add to the Graveyard</button>` : ""}</span>`);
+    document.querySelector("#gyrm")?.addEventListener("click", async () => { if (!confirm(`Take ${C.name} off the public Graveyard?`)) return; await gyRemove(); T.emit(); });
+    document.querySelector("#gyadd")?.addEventListener("click", async e => { e.target.textContent = "adding…";
+      try { await gyPublish(); T.emit(); } catch (err) { e.target.outerHTML = `<span class="ap-warn">${T.esc(err.message)}</span>`; } });
+  }
+  const dEl = document.querySelector("#died"), dlg = document.querySelector("#ripdlg");
+  if (dEl) dEl.onchange = async () => {
+    if (!dEl.checked) {   // un-marking: the character is alive again, so it leaves the Graveyard too
+      if (grave && !confirm(`${C.name} is in the public Graveyard. Un-marking removes it from there too. Continue?`)) { dEl.checked = true; return; }
+      await gyRemove(); localStorage.removeItem("cost.died." + key); sessionStorage.removeItem(gyPend); T.emit(); return;
+    }
+    dEl.checked = false;                       // only ticked once the dialog is confirmed
+    const f = dlg.querySelector("form");
+    dlg.querySelector(".sk").innerHTML = T.skull();
+    dlg.querySelector("#ripdlg-t").textContent = `${C.name} has fallen`;
+    f.d.value = rip?.date || new Date().toISOString().slice(0, 10); f.d.max = new Date().toISOString().slice(0, 10);
+    f.c.value = rip?.cause || ""; f.e.value = rip?.epitaph || "";
+    f.pub.checked = T.hc; f.pub.disabled = !T.hc;
+    dlg.querySelector("#rd-pubtxt").textContent = T.hc
+      ? `Shows ${C.name}'s name, level, gear and its value on the public Graveyard page. You can remove it any time from this page.`
+      : "Switch to HC prices in the top bar to add it; the Graveyard lists characters at Hardcore prices.";
+    dlg.onclose = () => {
+      if (dlg.returnValue !== "ok") return;
+      localStorage.setItem("cost.died." + key, "1");
+      localStorage.setItem(ripKey, JSON.stringify({ date: f.d.value, cause: f.c.value.trim(), epitaph: f.e.value.trim() || undefined, src: "typed" }));
+      if (f.pub.checked) sessionStorage.setItem(gyPend, "1");
+      T.emit();
+    };
+    dlg.returnValue = ""; dlg.showModal(); f.c.focus();
+  };
   const pm = document.querySelector("#pmode");
   if (pm) pm.onclick = e => { const b = e.target.closest("button"); if (!b) return;
     localStorage.setItem("cost.cmp", b.dataset.m === "both" ? "1" : "0");

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Graveyard: Hardcore characters that died — CostofExile</title>
+<meta name="description" content="Path of Exile 2 Hardcore characters that died this league, listed by their players: level, ascendancy, gear value at death, killer and epitaph.">
+<meta property="og:site_name" content="CostofExile"><meta property="og:type" content="website">
+<meta property="og:title" content="Graveyard · CostofExile"><meta property="og:description" content="Hardcore characters that died this league, with the gear they died in.">
+<meta property="og:url" content="https://costofexile.com/graveyard.html"><link rel="canonical" href="https://costofexile.com/graveyard.html">
+<meta property="og:image" content="https://costofexile.com/assets/og.png?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#e24a52">
+<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="assets/cost.css">
+<style>
+/* Graveyard: the approved mockup (ladder table on desktop, two-line list on phones). Data: GET /v1/graveyard. */
+.mock-tag{position:fixed;right:12px;bottom:12px;z-index:50;font:600 .75rem var(--f-body);background:#000c;border:1px dashed var(--ink-3);color:var(--ink-2);padding:6px 10px}
+.gy{padding-top:34px;padding-bottom:60px}
+.gy-hd{display:flex;align-items:flex-end;gap:18px 28px;flex-wrap:wrap;margin-bottom:18px}
+.gy-hd h1{font-size:clamp(2.2rem,5vw,3.4rem);line-height:1;display:flex;align-items:center;gap:14px;margin:0}
+.gy-hd h1 .skull{width:.8em;height:.8em;color:var(--hc)}
+.gy-hd p{color:var(--ink-2);max-width:600px;margin:8px 0 0}
+/* shared bits */
+.lv{display:inline-block;box-sizing:border-box;min-width:2.3em;text-align:center;padding:1px 6px;border:1px solid #3b3e45;background:linear-gradient(#1a1b1e,#0e0f11);font:400 .98rem/1.3 var(--f-poe);color:#d9d6cf;font-variant-numeric:tabular-nums}
+.nm{font-family:var(--f-poe);color:var(--ink);text-decoration:none}
+a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
+.gv{font-family:var(--f-poe);color:#ecd394;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kb{color:var(--neg)}
+.cls{color:var(--ink-3);font-size:.86em}
+.self{display:inline-block;font:600 .66rem/1.5 var(--f-body);letter-spacing:.03em;color:var(--ink-3);border:1px solid #34363c;padding:0 5px;vertical-align:middle;white-space:nowrap;cursor:help}
+.gy-ctl{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.gy-ctl .lab{color:var(--ink-3);font-size:.9rem}
+.gy-ctl input[type=search],.gy-ctl select{background:var(--panel);border:1px solid var(--rule-hi);color:var(--ink);padding:7px 10px;font:inherit;font-size:.95rem;box-sizing:border-box;min-height:36px}
+.gy-ctl input[type=search]{width:auto;flex:0 1 340px;min-width:260px}
+.gy-ctl select{width:auto;flex:0 0 auto}
+.gy-ctl .count .w{margin-left:.3em}
+.gy-ctl input[type=search]::placeholder{color:var(--ink-4)}
+.gy-ctl .count{margin-left:auto;color:var(--ink-3);font-size:.9rem;white-space:nowrap}
+.empty{padding:28px 14px;text-align:center;color:var(--ink-3)}
+/* "mark as dead" dialog demo */
+.demo{margin:46px 0 0;padding-top:26px;border-top:1px solid var(--rule)}
+.demo h2{font-size:1.3rem;margin-bottom:6px}.demo>p{color:var(--ink-2);margin-top:0}
+.dlg{max-width:520px;margin-top:16px;padding:22px 24px;border:1px solid var(--rule-hi);background:var(--panel);box-shadow:0 20px 60px #000a}
+.dlg h3{display:flex;align-items:center;gap:10px;font-size:1.25rem;margin:0 0 14px}.dlg h3 .skull{color:var(--hc);width:20px;height:20px}
+.dlg .row{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;margin-bottom:10px}
+.dlg label.l{color:var(--ink-3);font-size:.9rem}
+.dlg input[type=text],.dlg input[type=date]{background:var(--bg);border:1px solid var(--rule-hi);color:var(--ink);padding:7px 10px;font:inherit;width:100%;box-sizing:border-box}
+.dlg .pub{display:flex;gap:10px;align-items:flex-start;margin:16px 0 6px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--hc) 40%,var(--rule-hi));background:color-mix(in srgb,var(--hc) 8%,transparent)}
+.dlg .pub input{width:18px;height:18px;accent-color:var(--hc);margin:2px 0 0;flex:none}
+.dlg .pub b{color:var(--ink)}.dlg .pub span{color:var(--ink-2);font-size:.9rem}
+.dlg .acts2{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+@media (max-width:700px){.dlg{padding:18px 16px}.dlg .row{grid-template-columns:1fr;gap:4px}
+  .gy-ctl input[type=search]{min-width:0;width:100%;flex:1 1 100%}.gy-ctl .count{margin-left:auto}.gy-ctl .count .w{display:none}}
+
+.ld{width:100%;border-collapse:separate;border-spacing:0;font-size:.95rem;border:1px solid var(--rule-hi);table-layout:auto}
+.ld th{position:sticky;top:var(--stick,0);z-index:3;background:linear-gradient(#1c1d21,#0f1012);color:var(--ink-3);font:600 .74rem/1.2 var(--f-body);
+  text-transform:uppercase;letter-spacing:.07em;text-align:left;padding:10px 10px;border-bottom:1px solid var(--rule-hi);white-space:nowrap;user-select:none}
+.ld th.s{cursor:pointer}.ld th.s:hover{color:var(--ink)}
+.ld th[aria-sort]{color:var(--ink)}
+.ld th[aria-sort=ascending]::after{content:" ▲";font-size:.7em;color:var(--hc)}
+.ld th[aria-sort=descending]::after{content:" ▼";font-size:.7em;color:var(--hc)}
+.ld td{padding:6px 10px;border-bottom:1px solid #1d1e22;vertical-align:middle;color:var(--ink-2)}
+.ld tbody tr:last-child td{border-bottom:0}
+.ld .num{text-align:right;font-variant-numeric:tabular-nums}
+.ld .c-rank{width:4em;color:var(--ink-3)}
+.ld .c-lv{width:3.6em;text-align:center}
+.ld td.c-ch .nm{font-size:1.08rem}
+.ld td.c-ch .self{margin-left:6px}
+.ld td.c-asc .a{font-family:var(--f-poe);color:var(--ink-2)}
+.ld td.c-val .gv{font-size:1.06rem}
+.ld td.c-where,.ld td.c-died,.ld td.c-pl{color:var(--ink-3);white-space:nowrap}
+.ld td.c-kill{max-width:220px}
+.ld th .ts{display:none}
+.ld .sub{display:none;color:var(--ink-3);font-size:.82rem;margin-top:2px;line-height:1.35}
+
+.sum{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--rule-hi);background:var(--panel);margin:4px 0 22px}
+.sum>div{padding:14px 18px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.sum>div+div{border-left:1px solid var(--rule)}
+.sum small{color:var(--ink-3);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
+.sum b{font:400 1.55rem/1.15 var(--f-poe);color:var(--ink);font-weight:400}.sum b.g{color:#ecd394}
+.sum .cw{background:linear-gradient(100deg,color-mix(in srgb,var(--hc) 14%,transparent),transparent 70%)}
+.sum .cw span{color:var(--ink-2);font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld .c-x{width:1.4em;padding-right:0;color:var(--ink-3)}
+.ld tr.row td{background:#0f1012}
+.ld tr.row.alt td{background:#131417}
+.ld tr.row{cursor:pointer}
+.ld tr.row:hover td{background:#1b1c20}
+.ld tr.row:focus-visible{outline:2px solid var(--ink-2);outline-offset:-2px}
+.ld .chev{display:inline-block;transition:transform .15s;font-size:.8rem}
+.ld tr.row[aria-expanded=true] .chev{transform:rotate(90deg);color:var(--ink)}
+.ld tr.row[aria-expanded=true] td{background:#18191d;border-bottom-color:transparent}
+.ld tr.feat td{background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 16%,#0f1012),#0f1012 60%)}
+.ld tr.feat td:first-child{box-shadow:inset 3px 0 0 var(--hc)}
+.ld .ftag{display:inline-block;margin-left:6px;font:700 .66rem/1.5 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--hc);border:1px solid color-mix(in srgb,var(--hc) 55%,transparent);padding:0 5px;vertical-align:middle;white-space:nowrap}
+.ld tr.det td{background:#18191d;padding:4px 14px 18px 40px;border-bottom:1px solid var(--rule-hi)}
+.det .g{display:grid;grid-template-columns:1.1fr 1.4fr auto;gap:16px 34px;align-items:start}
+.det h4{margin:6px 0 8px;font:600 .74rem var(--f-body);text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3)}
+.det .ep{font:italic 1.05rem/1.4 var(--f-head);color:var(--ink-2)}.det .ep.none{font-style:normal;color:var(--ink-4);font-family:var(--f-body);font-size:.92rem}
+.det .facts{color:var(--ink-3);font-size:.9rem;margin-top:10px;line-height:1.55}
+.det ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.det li{display:flex;justify-content:space-between;gap:16px;border-bottom:1px dashed #2a2c31;padding-bottom:5px}
+.det li .in{font-family:var(--f-poe)}.det li .in.u{color:var(--u)}.det li .in.r{color:var(--r-rare)}
+.det .acts{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding-top:26px}
+.det .acts small{color:var(--ink-3);font-size:.8rem;max-width:200px}
+.gy-ctl label.chk{display:flex;gap:8px;align-items:center;color:var(--ink-2);font-size:.92rem;cursor:pointer}
+.gy-ctl label.chk input{accent-color:var(--hc);width:16px;height:16px}
+@media (max-width:900px){.sum{grid-template-columns:repeat(2,1fr)}.sum>div:nth-child(3){border-left:0}.sum>div:nth-child(n+3){border-top:1px solid var(--rule)}}
+
+@media (max-width:700px){
+  .ld{font-size:.88rem}
+  .ld th,.ld td{padding:7px 6px}
+  .ld td.c-ch .nm{overflow-wrap:anywhere}
+  .ld th.c-val{width:5.4em}.ld th.c-died{width:3.4em}.ld th.c-ch{width:auto}
+  .ld th{white-space:normal;font-size:.68rem;letter-spacing:.04em}
+  .ld th .tl{display:none}.ld th .ts{display:inline}
+  .ld .lv{min-width:0;padding:1px 4px;font-size:.92rem}
+  .ld th[aria-sort]::after{content:none}
+  .ld .c-asc,.ld .c-kill,.ld .c-where,.ld .c-pl{display:none}
+  .ld .sub{display:block}
+  .ld td.c-ch .self{margin-left:6px}
+  .ld .c-rank{width:1.9em}.ld .c-lv{width:3em}
+  .ld td.c-ch .nm{font-size:1rem;word-break:break-word}
+  .ld td.c-val .gv{font-size:.95rem}
+  .ld td.c-died{white-space:normal;font-size:.8rem}
+}
+
+@media (max-width:700px){
+  .sum>div{padding:10px 12px}.sum b{font-size:1.25rem}
+  .ld .c-x{width:12px;padding-left:6px;padding-right:0}
+  .ld tr.det td{padding:4px 10px 16px}
+  .det .g{grid-template-columns:minmax(0,1fr);gap:6px;max-width:calc(100vw - 2 * var(--pad) - 24px)}
+  .det li .in{overflow-wrap:anywhere}
+  .det .acts{padding-top:6px}.det .acts small{max-width:none}
+  .ld .ftag{margin-left:0}
+  .gy-ctl select{flex:1}
+}
+
+
+.tabs{display:flex;border-bottom:1px solid var(--rule-hi);margin:0 0 14px}
+.tabs button{all:unset;cursor:pointer;padding:10px 16px 9px;font:600 .95rem/1 var(--f-body);color:var(--ink-3);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;text-align:center}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--hc)}
+.tabs button:focus-visible{outline:2px solid var(--ink-2);outline-offset:-2px}
+.tabs .ts{display:none}
+.gy-ctl input[type=search]{flex:1 1 260px}
+.r .l2 .nw{white-space:nowrap}
+.lst{border:1px solid var(--rule-hi);background:var(--panel)}
+.grp{padding:7px 14px;font:600 .72rem var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);background:linear-gradient(#1c1d21,#0f1012);border-bottom:1px solid var(--rule-hi);position:sticky;top:var(--stick,0);z-index:2}
+.r{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:9px 14px;text-decoration:none;color:inherit;border-bottom:1px solid #1d1e22}
+.r:nth-of-type(even){background:#0a0a0c}
+.r:last-child{border-bottom:0}
+.r:hover{background:#1b1c20}.r:hover .nm{text-decoration:underline;text-decoration-color:var(--ink-3)}
+.r .rk{color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums;font-size:.92rem}
+.r .l1{display:flex;align-items:center;gap:4px 9px;flex-wrap:wrap;min-width:0}
+.r .l1 .nm{font-size:1.15rem;line-height:1.2;word-break:break-word}
+.r .l1 .as{font-family:var(--f-poe);color:var(--ink-2);font-size:.95rem}
+.r .l2{color:var(--ink-3);font-size:.86rem;margin-top:3px;line-height:1.4}
+.r .l2 .dot{color:#4a4d55;margin:0 5px}
+.r .v{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+.r .v .gv{font-size:1.2rem;line-height:1.1}
+.r .v small{color:var(--ink-3);font-size:.74rem;white-space:nowrap}
+.r.hot .gv{text-shadow:0 0 14px #c9a85a55}
+.more{display:flex;justify-content:center;margin-top:14px}
+@media (max-width:700px){
+  .tabs button{flex:1;padding:10px 4px 9px;font-size:.88rem}
+  .tabs .tl{display:none}.tabs .ts{display:inline}
+  .r{grid-template-columns:1.7em minmax(0,1fr) auto;gap:2px 10px;padding:9px 10px}
+  .r .rk{font-size:.82rem;align-self:start;padding-top:3px}
+  .r .l1 .nm{font-size:1.05rem}.r .l1 .as{font-size:.86rem}
+  .r .l2{font-size:.8rem}
+  .r .v{align-self:start}.r .v .gv{font-size:1.05rem}.r .v small{display:none}
+  .gy-ctl select{flex:1}
+  .gy-ctl input[type=search]{flex:1 1 100%}
+}
+
+.ld td.c-kill{max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mob{display:none}
+@media (max-width:700px){.desk{display:none}.mob{display:block}.gy-ctl label.chk{flex:1 1 100%}}
+
+.gy-foot{color:var(--ink-3);font-size:.88rem;margin-top:18px;max-width:760px}
+.gy-note{color:var(--ink-2);margin:18px 0 0}
+.det li .in{flex:1 1 auto;min-width:0}.det li .gv{flex:none}
+.det .g{grid-template-columns:minmax(220px,1fr) minmax(280px,1.4fr) auto}
+.ld td.c-ch .nm{font-size:1.08rem}
+
+</style></head>
+<body>
+<main class="wrap fade gy">
+  <div class="gy-hd">
+    <div><h1><span id="sk"></span>Graveyard</h1>
+      <p>Hardcore characters that died this league, added by their players. Click a row for the epitaph and the most valuable items.</p></div>
+  </div>
+
+  <div class="sum">
+    <div><small>Fallen this league</small><b id="nf">0</b></div>
+    <div><small>Gear lost</small><b class="g" id="lost">0 div</b></div>
+    <div><small>Highest level</small><b id="hi"></b></div>
+    <div class="cw"><small>Costliest this week</small><b class="g" id="cwv"></b><span id="cwn"></span></div>
+  </div>
+  <div class="gy-ctl">
+    <input type="search" id="q" placeholder="Search name, killer or ascendancy" aria-label="Search the Graveyard">
+    <select id="cls" aria-label="Class"></select>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="mob">
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-t="recent" aria-selected="true">Recent</button>
+    <button role="tab" data-t="value" aria-selected="false">Costliest</button>
+    <button role="tab" data-t="level" aria-selected="false">Level</button>
+    <button role="tab" data-t="played" aria-selected="false">Played</button>
+  </div>
+  <div class="lst" id="lst"></div>
+  <div class="more"><button class="btn sm" id="more">Show more</button></div>
+  </div>
+  <table class="ld desk" id="ld">
+    <thead><tr><th class="c-x" aria-label="Details"></th><th class="s num c-rank" data-k="rank" title="Rank"><span class="tl">Rank</span><span class="ts">#</span></th><th class="s c-ch" data-k="n">Character</th><th class="s c-lv" data-k="l" title="Level"><span class="tl">Level</span><span class="ts">Lv</span></th>
+        <th class="s c-asc" data-k="a">Ascendancy</th><th class="s num c-val" data-k="v">Gear value</th><th class="s c-kill" data-k="k">Killed by</th>
+        <th class="s c-died" data-k="h">Died</th><th class="s num c-pl" data-k="p">Played</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  <p class="gy-note" id="note"></p>
+  <p class="gy-foot">Gear values are worked out by our server from that day's prices: uniques from poe.ninja, rares from the trade searches the player ran. Characters come from Path of Building codes, which can't be checked with GGG yet. To add a character, open it, tick <b>Mark as dead</b> and keep <b>Add to the Graveyard</b> ticked. <a href="privacy.html#graveyard">What's shown</a></p>
+
+</main>
+<script src="assets/cost.js"></script>
+<script src="assets/pricing.js"></script>
+<script>
+let DATA = [];
+const CLASSES = [["Mercenary",["Witchhunter","Gemling Legionnaire"]],["Sorceress",["Stormweaver","Chronomancer"]],["Monk",["Invoker","Acolyte of Chayula"]],
+  ["Ranger",["Deadeye","Pathfinder"]],["Warrior",["Titan","Warbringer"]],["Witch",["Blood Mage","Infernalist"]],["Huntress",["Amazon","Ritualist"]],["Druid",["Shaman","Oracle"]]];
+const NOW = new Date();
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+// same rule as Cost.fmtN: thousands grouped with a thin space, never a comma
+function fmtN(n) { const a = Math.abs(n);
+  if (a >= 1000) return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u202F");
+  if (a >= 100) return n.toFixed(0); if (a >= 10) return n.toFixed(1).replace(/\.0$/, "");
+  if (a >= 1) return n.toFixed(2).replace(/0$/, "").replace(/\.0$/, ""); return n.toFixed(2); }
+const div = v => fmtN(v) + "\u00A0div";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dt = h => new Date(NOW - h * 3600e3);
+function ago(h) { if (h < 1) return Math.max(1, Math.round(h * 60)) + " min ago"; if (h < 24) return Math.round(h) + " h ago";
+  const d = Math.round(h / 24); if (d < 14) return d + " d ago"; const t = dt(h); return MON[t.getMonth()] + " " + t.getDate(); }
+function full(h) { const t = dt(h); return `Died ${MON[t.getMonth()]} ${t.getDate()}, ${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}`; }
+// ladder rank, as in-game: highest level first, then longest played
+DATA.sort((a, b) => b.l - a.l || b.p - a.p).forEach((r, i) => r.rank = i + 1);
+const hay = r => (r.n + " " + r.k + " " + r.a + " " + r.c).toLowerCase();
+const matchQ = (r, q) => !q || q.trim().toLowerCase().split(/\s+/).every(w => hay(r).includes(w));
+const matchClass = (r, v) => !v || (v[0] == "c" ? r.c == v.slice(2) : r.a == v.slice(2));
+const classOptions = () => `<option value="">All classes</option>` + CLASSES.map(([c, as]) =>
+  `<optgroup label="${c}"><option value="c:${c}">All ${c}</option>${as.map(a => `<option value="a:${a}">${a}</option>`).join("")}</optgroup>`).join("");
+const SELF = `<span class="self" title="Value worked out from the player's Path of Building code; not verified with GGG">self-reported</span>`;
+const lv = l => `<span class="lv" title="Level ${l}">${l}</span>`;
+function stickTop() { const b = document.querySelector(".bar");
+  const t = b && getComputedStyle(b).position == "sticky" ? b.offsetHeight : 0;
+  document.documentElement.style.setProperty("--stick", t + "px"); }
+function bootCommon(T) {
+  document.querySelector("#sk").innerHTML = T.skull();
+  stickTop(); addEventListener("resize", stickTop);
+}
+
+// default direction for each column when first clicked
+const DEF = {rank: 1, n: 1, l: -1, a: 1, v: -1, k: 1, w: 1, h: 1, p: -1};
+function cmp(k, dir) { return (x, y) => { const a = x[k], b = y[k];
+  const c = typeof a == "string" ? a.localeCompare(b) : a - b; return c * dir || x.rank - y.rank; }; }
+function rowCells(r, extraName = "") { return `
+  <td class="num c-rank">${r.rank}</td>
+  <td class="c-ch"><a class="nm" href="character.html#s=${r.id}" title="Open ${esc(r.n)} as it died">${esc(r.n)}</a>${extraName}
+    <div class="sub">${esc(r.a)} · <span class="kb">${esc(r.k)}</span></div></td>
+  <td class="c-lv">${lv(r.l)}</td>
+  <td class="c-asc"><span class="a">${esc(r.a)}</span> <span class="cls">${r.c}</span></td>
+  <td class="num c-val"><span class="gv">${div(r.v)}</span></td>
+  <td class="c-kill"><span class="kb">${esc(r.k)}</span></td>
+  <td class="c-died" title="${full(r.h)}">${ago(r.h)}</td>
+  <td class="num c-pl">${r.p} h</td>`; }
+function wireSort(st, render) {
+  document.querySelectorAll(".ld th.s").forEach(th => th.addEventListener("click", () => {
+    const k = th.dataset.k; st.dir = st.key == k ? -st.dir : DEF[k]; st.key = k; st.page = 1; render(); }));
+}
+function paintSort(st) { document.querySelectorAll(".ld th.s").forEach(th => {
+  if (th.dataset.k == st.key) th.setAttribute("aria-sort", st.dir > 0 ? "ascending" : "descending"); else th.removeAttribute("aria-sort"); }); }
+
+const st = {q: "", cls: "", ver: false, key: "rank", dir: 1, tab: "recent", shown: 15};
+const open = new Set();
+let FEAT = null;
+function details(r) { const t = dt(r.h); return `<tr class="det" id="det-${r.rank}"><td colspan="10"><div class="g">
+  <div><h4>Epitaph</h4>${r.e ? `<div class="ep">"${esc(r.e)}"</div>` : `<div class="ep none">No epitaph</div>`}
+    <div class="facts">Killed by <span class="kb">${esc(r.k)}</span> <br>${full(r.h)} · ${r.p} h played<br>
+      ${esc(r.a)} (${r.c}) · level ${r.l}</div></div>
+  <div><h4>Most valuable items</h4><ol>${r.it.map(([n, rar, v]) => `<li><span class="in ${rar}">${esc(n)}</span><span class="gv">${div(v)}</span></li>`).join("")}</ol></div>
+  <div class="acts"><a class="btn sm" href="character.html#s=${r.id}">Open character ›</a>
+</div>
+  </div></td></tr>`; }
+function row(r, feat, i = 0) { const o = open.has(r.rank);
+  return `<tr class="row${feat ? " feat" : ""}${i % 2 ? " alt" : ""}" tabindex="0" data-r="${r.rank}" aria-expanded="${o}" aria-controls="det-${r.rank}">
+    <td class="c-x"><span class="chev">▶</span></td>${rowCells(r, feat ? `<span class="ftag">Costliest this week</span>` : "")}</tr>${o ? details(r) : ""}`; }
+function render() { renderB(); renderC(); }
+function renderB() {
+  const all = DATA.filter(r => matchQ(r, st.q) && matchClass(r, st.cls) && (!st.ver || !r.s)).sort(cmp(st.key, st.dir));
+  const pin = FEAT && all.includes(FEAT) ? FEAT : null, rest = all.filter(r => r != pin);
+  document.querySelector("#tb").innerHTML = all.length ? (pin ? row(pin, true) : "") + rest.map((r, i) => row(r, false, i + (pin ? 1 : 0))).join("")
+    : `<tr><td colspan="10" class="empty">No fallen characters match${st.q ? ` "${esc(st.q)}"` : ""}.</td></tr>`;
+  document.querySelector("#count").innerHTML = `${all.length} of ${DATA.length}<span class="w">characters</span>`;
+  paintSort(st);
+}
+function toggle(tr) { const k = +tr.dataset.r; open.has(k) ? open.delete(k) : open.add(k); render();
+  document.querySelector(`tr.row[data-r="${k}"]`)?.focus({preventScroll: true}); }
+Cost.boot("graveyard.html", T => {
+  bootCommon(T);
+  document.querySelector("#cls").innerHTML = classOptions();
+  load(T);
+  document.querySelector("#q").addEventListener("input", e => { st.q = e.target.value; st.shown = STEP; render(); });
+  document.querySelector("#cls").addEventListener("change", e => { st.cls = e.target.value; st.shown = STEP; render(); });
+  const tb = document.querySelector("#tb");
+  tb.addEventListener("click", e => { if (e.target.closest("a")) return; const tr = e.target.closest("tr.row"); if (tr) toggle(tr); });
+  tb.addEventListener("keydown", e => { const tr = e.target.closest("tr.row"); if (tr && (e.key == "Enter" || e.key == " ")) { e.preventDefault(); toggle(tr); } });
+  wireC(); wireSort(st, render);
+});
+// the real list: GET /v1/graveyard for the selected HC league (the page follows the SC/HC switch)
+async function load(T) {
+  const lg = T.snap.league, note = document.querySelector("#note");
+  if (!lg.startsWith("HC ")) { DATA = []; render(); note.innerHTML = `The Graveyard is for Hardcore. <button class="lnk" id="tohc">Switch to HC</button>`;
+    document.querySelector("#tohc").onclick = () => document.querySelector("#seg-league button.hc")?.click(); return; }
+  note.textContent = "Loading…";
+  let g;
+  try { const r = await fetch(`${T.live.api}/v1/graveyard?league=${encodeURIComponent(lg)}`); g = r.ok ? await r.json() : null; } catch { g = null; }
+  if (!g) { note.textContent = "Couldn't reach the Graveyard right now. Try again in a minute."; return; }
+  DATA = g.entries.map(e => ({ id: e.share, n: e.name || e.asc || e.cls, l: e.level || 0, a: e.asc || e.cls || "", c: e.asc ? e.cls : "",
+    v: e.value || 0, k: e.killer || "unknown", h: Math.max(0, (NOW - new Date(e.died + "T12:00:00")) / 3600e3), p: Math.round((e.played || 0) / 60), e: e.epitaph, it: e.items || [] }));
+  DATA.sort((a, b) => b.l - a.l || b.p - a.p).forEach((r, i) => r.rank = i + 1);
+  FEAT = DATA.filter(r => r.h <= 168 && r.v > 0).sort((a, b) => b.v - a.v)[0] || null;
+  document.querySelector("#nf").textContent = fmtN(g.count);
+  document.querySelector("#lost").textContent = div(g.lost);
+  document.querySelector("#hi").textContent = g.maxLevel || "—";
+  document.querySelector("#cwv").textContent = FEAT ? div(FEAT.v) : "—";
+  document.querySelector("#cwn").textContent = FEAT ? `${FEAT.n} · ${FEAT.a} · ${FEAT.l}` : "nobody yet";
+  note.textContent = DATA.length ? "" : "No one has fallen yet this league. May it stay that way.";
+  if (FEAT) open.add(FEAT.rank);
+  render();
+}
+
+
+const STEP = 15;
+const SORT = {recent: (a, b) => a.h - b.h, value: (a, b) => b.v - a.v, level: (a, b) => b.l - a.l || b.p - a.p, played: (a, b) => b.p - a.p};
+const grpOf = h => h <= 24 ? "Last 24 hours" : h <= 168 ? "This week" : "Earlier this league";
+function item(r, i) { return `<a class="r${st.tab == "value" && i < 3 ? " hot" : ""}" href="character.html#s=${r.id}" title="Open ${esc(r.n)} as it died">
+  <span class="rk">${i + 1}</span>
+  <span><span class="l1"><span class="nm">${esc(r.n)}</span>${lv(r.l)}<span class="as">${esc(r.a)} <span class="cls">${r.c}</span></span></span>
+    <span class="l2">Killed&nbsp;by&nbsp;<span class="kb">${esc(r.k)}</span><span class="dot">·</span><span class="nw" title="${full(r.h)}">${ago(r.h)}</span><span class="dot">·</span><span class="nw">${r.p} h played</span></span></span>
+  <span class="v"><span class="gv">${div(r.v)}</span><small>gear at death</small></span></a>`; }
+function renderC() {
+  const all = DATA.filter(r => matchQ(r, st.q) && matchClass(r, st.cls) && (!st.ver || !r.s)).sort(SORT[st.tab]);
+  const rows = all.slice(0, st.shown);
+  let html = "", g = "";
+  rows.forEach((r, i) => { if (st.tab == "recent" && grpOf(r.h) != g) { g = grpOf(r.h); html += `<div class="grp">${g}</div>`; } html += item(r, i); });
+  document.querySelector("#lst").innerHTML = html || `<div class="empty">No fallen characters match${st.q ? ` "${esc(st.q)}"` : ""}.</div>`;
+  const m = document.querySelector("#more"); m.parentNode.style.display = all.length > st.shown ? "" : "none";
+  m.textContent = `Show ${Math.min(STEP, all.length - st.shown)} more`;
+}
+
+function wireC() {
+  document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("#tabs button").forEach(x => x.setAttribute("aria-selected", x == b)); st.tab = b.dataset.t; st.shown = STEP; renderC(); }));
+  document.querySelector("#more").addEventListener("click", () => { st.shown += STEP; renderC(); });
+}
+
+// entries only know the day of death, not the time
+full = h => { const t = dt(h); return `Died ${MON[t.getMonth()]} ${t.getDate()}`; };
+
+</script>
+</body></html>

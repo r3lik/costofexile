@@ -3,6 +3,7 @@
   <url><loc>https://costofexile.com/</loc><changefreq>hourly</changefreq><priority>1.0</priority></url>
   <url><loc>https://costofexile.com/market.html</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>
   <url><loc>https://costofexile.com/pricing.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://costofexile.com/graveyard.html</loc><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://costofexile.com/confidence.html</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
   <url><loc>https://costofexile.com/privacy.html</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
 </urlset>
