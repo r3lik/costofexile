@@ -72,7 +72,7 @@
 /* the count on its own line; when it was priced and the keep-fresh box on a second, quieter line that only breaks between its parts */
 .band .prog .psub{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;margin-top:3px;font-size:.86rem;font-weight:400;color:var(--ink-3)}.band .prog .psub .freshopt{color:var(--ink-2)}
 @media (min-width:861px){.band .prog .psub .pstamp{white-space:nowrap}}
-.band .ticks{display:flex;gap:3px;margin-top:6px}.ticks i{flex:1;height:10px;max-width:40px;border-radius:1px;background:var(--rule-hi)}.ticks i.ok{background:var(--ok)}.ticks i.run{background:var(--t-mid)}
+.band .ticks{display:flex;gap:3px;margin-top:6px}.ticks i{flex:1;height:10px;max-width:40px;border-radius:1px;box-sizing:border-box;border:1px solid var(--ink-3);background:none}.ticks i.ok,.ticks i.run{border-color:transparent}.ticks i.ok{background:var(--ok)}.ticks i.run{background:var(--t-mid)}
 .band .go{border-left:0!important;padding-right:0;align-items:flex-end}
 .band .go .s{display:none}
 .band .go .warn{color:var(--neg);font-size:.92rem;max-width:16em;text-align:right;line-height:1.3}
@@ -237,7 +237,7 @@
 .below{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:28px 36px;margin-top:44px;align-items:start}
 .cbox{padding:18px 20px}.sideconf{margin-top:22px}
 .cbox .lab2{color:var(--ink-3);font-size:.95rem}
-.ap-mix{display:flex;height:6px;margin:12px 0 6px;background:var(--rule);gap:1px}.ap-mix span{display:block;height:100%}
+.ap-mix{display:flex;height:10px;margin:12px 0 6px;background:var(--rule);gap:1px}.ap-mix span{display:block;height:100%}
 .ap-warn{color:var(--neg);font-size:.95rem;margin:12px 0 0}
 .ap-note{font-size:.92rem;color:var(--ink-3);margin:10px 0 0;max-width:44em}
 .ap-cmp{margin-top:16px;padding-top:14px;border-top:1px dashed var(--rule-hi)}
@@ -931,7 +931,7 @@ Cost.boot("character.html", async T => {
     ${B ? `<div class="cell alt"><span class="lab">At ${B.lab} prices</span><span class="v">${B.fmt(B.total)} <span class="${dB >= 0 ? "up" : "down"}">${dB >= 0 ? "+" : ""}${T.fmtN(dB)}%</span></span></div>`
       : `<div class="cell alt"><span class="lab">Same in</span><span class="num v">${["div", "chaos", "ex"].filter(k => k !== T.pickUnit(total)).map(k => T.price(total, k)).join(" ")}</span></div>`}
     <div class="cell rng"><span class="lab">Likely range, priced items</span><span class="v">${T.price(lo)} – ${T.price(hi)}</span></div>
-    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} items priced</span>${when || freshBox ? `<span class="psub">${[when, freshBox].filter(Boolean).join("")}</span>` : ""}<span class="ticks" aria-hidden="true">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : RUN.state[i] === "searching" ? "run" : ""}"></i>`).join("")}</span></div>
+    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} items priced</span>${when || freshBox ? `<span class="psub">${[when, freshBox].filter(Boolean).join("")}</span>` : ""}<span class="ticks" title="One box per item: filled when it has a price, empty when it doesn't yet">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : RUN.state[i] === "searching" ? "run" : ""}" title="${T.esc(p.it.name || p.it.base || "item")}: ${p.div != null ? "priced" : RUN.state[i] === "searching" ? "searching" : "no price yet"}"></i>`).join("")}</span></div>
     ${go ? `<div class="cell go">${go}</div>` : ""}
   </div>`;
   bandStuck();
@@ -1095,7 +1095,7 @@ Cost.boot("character.html", async T => {
     <ul>${heavy.map(p => `<li class="r-${p.it.rarity}"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}${kind(p.it) ? `<span class="kd">${kind(p.it)}</span>` : ""}</a><span class="hv">${T.price(p.div)}</span>${T.confHtml(p.conf)}</li>`).join("")}</ul></div>` : "";
   document.querySelector("#confbox").innerHTML = `<div class="lab2"><span class="badge ${tag(T.snap.league).toLowerCase()}">${tag(T.snap.league)}</span> Total ${T.price(total)} at ${T.esc(T.snap.league)} prices</div>
     <div class="ap-range">Likely between ${T.price(lo)} and ${T.price(hi)}</div>
-    ${total ? `<div class="ap-overall">Overall: <b>${T.confWord(wScore)}</b> <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
+    ${total ? `<div class="ap-overall">Overall: <b>${total && Lw / total > 0.5 ? "low" : T.confWord(wScore)}</b> <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
     <div class="ap-mix" title="share of the total by confidence"><span style="flex:${H};background:var(--ok)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
     <div class="small muted"><span style="color:var(--ok)">■</span> good or high ${T.fmtN(total ? H / total * 100 : 0)}% &nbsp; <span style="color:var(--div)">■</span> fair ${T.fmtN(total ? F / total * 100 : 0)}% &nbsp; <span style="color:var(--neg)">■</span> low ${T.fmtN(total ? Lw / total * 100 : 0)}%</div>
     ${heavyHtml}
