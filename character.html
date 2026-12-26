@@ -173,6 +173,7 @@
 .setup .rtag{font-weight:700;font-size:.85rem;color:var(--ok)}
 .swc{display:inline-flex;align-items:center;gap:8px;color:var(--ink-3);font-size:.92rem;white-space:nowrap}.swc select{width:auto;max-width:13em;padding-top:6px;padding-bottom:6px}
 .pstamp{color:var(--ink-3);font-weight:400}.pstamp .lnk{font:inherit}
+.sharebtn svg{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em;margin-right:2px}
 </style></head>
 <body>
 <main>
@@ -480,7 +481,7 @@ Cost.boot("character.html", async T => {
       ${hcTwin && !C.diedInHC && C.source !== "paste" && !RO ? `<label class="ap-chk" title="Hardcore characters that die move to the softcore league. Tick this to record the death, compare SC and HC prices, and add the date and killer.">${T.skull()}<input type="checkbox" id="died" ${died ? "checked" : ""}> ${died ? "Died in HC" : "Mark as dead"}</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
         <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
-      <div class="pick">${C.items.length ? `<button class="btn sm" id="share">${T.mark()} Share</button>${MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="your latest share link">${eye(MY_SHARE.views)}</a>` : ""}` : ""}<a class="btn sm" href="./#import">Import ${RO ? "yours" : "another"}</a>${(o => o.length ? `<label class="swc"><span>Switch to</span><select onchange="location.search='?c='+encodeURIComponent(this.value)"><option value="" selected disabled>${o.length === 1 ? "1 other character" : o.length + " other characters"}</option>${o.map(c => `<option value="${T.esc(c.id)}">${T.esc(c.name)}</option>`).join("")}</select></label>` : "")(SAVED.filter(c => c.id !== key))}</div>
+      <div class="pick">${C.items.length ? `<button class="btn sm sharebtn" id="share" title="Copy a link to this character (shows a preview card in Discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"/></svg> Share</button>${MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="your latest share link">${eye(MY_SHARE.views)}</a>` : ""}` : ""}<a class="btn sm" href="./#import">Import ${RO ? "yours" : "another"}</a>${(o => o.length ? `<label class="swc"><span>Switch to</span><select onchange="location.search='?c='+encodeURIComponent(this.value)"><option value="" selected disabled>${o.length === 1 ? "1 other character" : o.length + " other characters"}</option>${o.map(c => `<option value="${T.esc(c.id)}">${T.esc(c.name)}</option>`).join("")}</select></label>` : "")(SAVED.filter(c => c.id !== key))}</div>
     </div>`;
   document.querySelector("#why").innerHTML = T.snap.league !== now && !cmp ? `<p class="ap-why">Priced at <b>${T.esc(T.snap.league)}</b> prices${died ? ", the league this character died in" : ""}. It now lives in ${T.esc(now)}.</p>` : "";
   const kp = document.querySelector("#keep");
