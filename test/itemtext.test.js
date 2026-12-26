@@ -93,3 +93,10 @@ Adds (4-6) to (10-12) Fire Damage`;
     "Adds 5 to 11 Fire Damage",
   ]);
 });
+
+test("pasted text keeps implicit lines apart for upgrade comparisons", () => {
+  const r = P.parseItemText(RING).items[0];
+  assert.deepStrictEqual(r.imp, ["+12 to maximum Life"]);
+  assert.deepStrictEqual(r.mods, ["Adds 1 to 30 Lightning Damage to Attacks"]);
+  assert.deepStrictEqual(P.parseItemText(BOW).items[0].imp, ["Bolts Pierce 1 additional target"]);
+});

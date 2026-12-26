@@ -27,6 +27,11 @@
   };
   const batches = new Map(); // league|charId -> promise of API answers
 
+  // an equipped item as the Upgrades endpoints want it. imp/rmods (implicit and rune lines) exist on characters
+  // imported since the site started keeping them; without them our API compares explicit mods only.
+  const upItem = (item) => ({ base: item.base, rarity: item.rarity, mods: (item.mods || []).slice(0, 20), quality: item.quality || undefined,
+    imp: Array.isArray(item.imp) ? item.imp.slice(0, 6) : undefined, rmods: Array.isArray(item.rmods) ? item.rmods.slice(0, 8) : undefined });
+
   T.live = {
     api: API, helper,
     /* -> array aligned with `items`: {key, url, strict, loose, price|null} or null when the API is unreachable */
@@ -35,7 +40,9 @@
       if (!batches.has(id)) batches.set(id, (async () => {
         const want = items.map((it) => ({ base: it.base, rarity: it.rarity, mods: (it.mods || []).slice(0, 20), quality: it.quality || undefined,
           // twink gear: the item's level requirement, else the character's level (it can't wear anything above it)
-          req: it.req || it._reqcap || undefined }));
+          req: it.req || it._reqcap || undefined,
+          // socketed runes: part of a weapon's physical DPS (never searched as mods)
+          rmods: it.rmods && it.rmods.length ? it.rmods.slice(0, 8) : undefined }));
         if (!want.length) return [];
         try {
           const r = await fetch(`${API}/v1/query/batch`, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -103,7 +110,7 @@
       const budget_ex = budgetDiv && ex ? budgetDiv / ex : null;
       const r = await fetch(`${API}/v1/upgrades/query`, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ league, goal, gain, budget_ex, keep_res: !!keepRes, no_uniques: !!noUniques,
-          item: { base: item.base, rarity: item.rarity, mods: (item.mods || []).slice(0, 20), quality: item.quality || undefined,
+          item: { ...upItem(item),
             // upgrades: gear this character can wear now or within 3 levels (it'll get there in a session)
             req: item._reqcap ? Math.min(100, item._reqcap + 3) : undefined } }), signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error(r.status);
@@ -112,7 +119,7 @@
     async upScore(item, goal, listings) {
       const r = await fetch(`${API}/v1/upgrades/score`, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ goal, listings: listings.slice(0, 20),
-          item: { base: item.base, rarity: item.rarity, mods: (item.mods || []).slice(0, 20), quality: item.quality || undefined } }), signal: AbortSignal.timeout(8000) });
+          item: upItem(item) }), signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error(r.status);
       return (await r.json()).scores;
     },

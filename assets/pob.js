@@ -44,7 +44,7 @@
   }
   function parseItem(raw) {
     const lines = raw.split("\n").map((l) => l.trim()).filter(Boolean);
-    const it = { mods: [], markers: [], runes: [] };
+    const it = { mods: [], markers: [], runes: [], imp: [], rmods: [] };
     let i = 0;
     const r = (lines[i] || "").match(/^Rarity:\s*(\w+)/i);
     it.rarity = r ? r[1].toLowerCase() : "normal"; if (r) i++;
@@ -65,13 +65,17 @@
       const rng = (l.match(/\{range:([\d.,]+)\}/) || [])[1];
       const text = rolled(l.replace(/\{[^}]*\}/g, "").trim(), rng ? rng.split(",").map(Number) : null);
       if (!text) continue;
-      if (tags.includes("rune") || tags.includes("enchant")) { implicits--; continue; } // socketed rune lines, not item mods
-      if (implicits > 0) { implicits--; it.mods.push({ text, kind: "implicit" }); continue; }
+      // socketed rune lines and implicits aren't searched as mods, but they're part of what the item gives (its
+      // resistances, a weapon's damage): kept apart for weapon DPS and upgrade comparisons. "Bonded:" lines only
+      // work for one ascendancy and are left out.
+      if (tags.includes("rune")) { implicits--; if (!/^Bonded:/i.test(text)) it.rmods.push(text); continue; }
+      if (tags.includes("enchant")) { implicits--; it.imp.push(text); continue; }   // an enchantment is the item's own
+      if (implicits > 0) { implicits--; it.imp.push(text); continue; }
       if (tags.includes("fractured")) it.markers.push("fractured");
       if (tags.includes("desecrated")) it.markers.push("desecrated");
       it.mods.push({ text: (tags.includes("fractured") ? "Fractured: " : tags.includes("desecrated") ? "Desecrated: " : "") + text, kind: "explicit" });
     }
-    it.mods = it.mods.filter((m) => m.kind === "explicit").map((m) => m.text).concat();
+    it.mods = it.mods.map((m) => m.text);
     it.markers = [...new Set(it.markers)];
     it.name = it.name?.replace(/&apos;/g, "'"); it.base = it.base?.replace(/&apos;/g, "'");
     return it;
@@ -129,8 +133,10 @@
       const names = head.filter(l => !/^(Item Class|Rarity):/.test(l));
       const name = names[0] || cls, base = names[1] || names[0] || cls;
       const lvl = secs.findIndex(x => x.some(l => /^Item Level:/.test(l)));
-      const mods = [];
+      const mods = [], imp = [], rmods = [];
       for (const sec of secs.slice(lvl < 0 ? secs.length : lvl + 1)) for (let l of sec) {
+        const side = l.match(/^(.*\S)\s*\((implicit|rune|enchant)\)$/);   // kept apart, like a build code's (see parseItem)
+        if (side && !/^Bonded:/i.test(side[1])) (side[2] === "rune" ? rmods : imp).push(side[1]);
         if (/\((implicit|rune|enchant|crafted)\)$/.test(l) || /^(Corrupted|Unidentified|Mirrored|Sanctified|Note:|Unmodifiable)/.test(l) || /^".*"$/.test(l)) continue;
         if (/:\s/.test(l) && !/^(Fractured|Desecrated):/.test(l)) continue; // property lines like "Quality: +20%"
         const fr = / \(fractured\)$/.test(l), ds = / \(desecrated\)$/.test(l);
@@ -141,7 +147,7 @@
       if (slot === "weapon" && used.weapon) slot = "offhand";
       if (["ring", "jewel", "charm", "flask"].includes(slot)) slot += (used[slot] = (used[slot] || 0) + 1);
       else used[slot] = 1;
-      const it = { slot, rarity: ["unique", "rare", "magic"].includes(rarity) ? rarity : "normal", name: rarity === "unique" || rarity === "rare" ? name : base, base, mods };
+      const it = { slot, rarity: ["unique", "rare", "magic"].includes(rarity) ? rarity : "normal", name: rarity === "unique" || rarity === "rare" ? name : base, base, mods, imp, rmods };
       const rq = b.match(/^Requires:?\s*Level\s*(\d+)/mi) || b.match(/^Level:\s*(\d+)\s*$/m);   // "Requires: Level 33, 51 Dex"
       if (rq) it.req = +rq[1];
       if (b.includes("\nCorrupted")) it.markers = ["corrupted"];

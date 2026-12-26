@@ -57,3 +57,32 @@ test("two ranges in one line use the listed positions in order; plain values pas
   const it = parseItem(RING);
   assert.deepStrictEqual(it.mods, ["Adds 12 to 20 Physical Damage to Attacks", "Adds 21 to 37 Cold damage to Attacks", "+224 to Evasion Rating"]);
 });
+
+test("implicit and rune lines are kept apart from the mods (Bonded rune lines dropped)", () => {
+  const cap = parseItem(`Rarity: RARE
+Beast Salvation
+Woven Cap
+Item Level: 74
+Quality: 20
+Sockets: S
+Rune: Greater Glacial Rune
+LevelReq: 65
+Implicits: 3
+{enchant}{rune}Bonded: +20 to maximum Life
+{enchant}{rune}Bonded: +20 to maximum Mana
+{enchant}{rune}+18% to Cold Resistance
+{tags:defences,evasion}{prefix}{range:0.916667}(43-55)% increased Evasion Rating
+{tags:resource,life}{prefix}+120 to maximum Life`);
+  assert.deepStrictEqual(cap.rmods, ["+18% to Cold Resistance"]);
+  assert.deepStrictEqual(cap.imp, []);
+  assert.deepStrictEqual(cap.mods, ["54% increased Evasion Rating", "+120 to maximum Life"]);
+  const ring = parseItem(`Rarity: RARE
+Skull Finger
+Sapphire Ring
+Item Level: 77
+Implicits: 1
+{tags:cold_resistance}{range:0.4}+(20-30)% to Cold Resistance
+{tags:defences,evasion}{prefix}{range:0.7}+(203-233) to Evasion Rating`);
+  assert.deepStrictEqual(ring.imp, ["+24% to Cold Resistance"]);
+  assert.deepStrictEqual(ring.mods, ["+224 to Evasion Rating"]);
+});
