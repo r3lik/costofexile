@@ -538,7 +538,7 @@ function startPricing(T, league, jobs, names) {
       if (!RUN.log.at(-1)?.includes("waiting")) logLine(`waiting ${ev.seconds} s (${ev.why?.penalty ? "GGG penalty" : "rate limit"})`); }
     if (ev.type === "log") logLine(ev.line);
     if (ev.type === "result" && j) { RUN.state[j.index] = ev.prices?.length ? "done" : "none"; RUN.until = 0;
-      logLine(`${RUN.names[j.index] || "item"}: ${ev.prices?.length ? `${ev.total} listings, priced` : "no comparable listings"}${ev.mode === "loose" ? " (wider search)" : ev.mode === "widest" ? " (widest search)" : ""}${ev.cached ? " (helper reused its earlier search: update the helper to 0.2.4 to re-price)" : ""}`); }
+      logLine(`${RUN.names[j.index] || "item"}: ${ev.prices?.length ? `${ev.total} listings, priced` : "no comparable listings"}${ev.mode === "loose" ? " (wider search)" : ev.mode === "widest" ? " (widest search)" : ev.mode === "tight" ? " (tighter search)" : ""}${ev.cached ? " (helper reused its earlier search: update the helper to 0.2.4 to re-price)" : ""}`); }
     if (ev.type === "stopped") { logLine(`stopped: ${ev.code} ${ev.message}`); stopRun(ev.code === "user" ? "Stopped. Retry the rest whenever you like." : ev.message + (ev.retry ? ` Try again in ${ev.retry} s.` : ""), ev.code !== "user"); }
     if (ev.type === "disconnected" && RUN.active) { logLine("helper disconnected"); stopRun("The helper stopped (the browser may have paused it). Retry the rest.", true); }
     if (ev.type === "done") { logLine("done"); stopRun("", false); }

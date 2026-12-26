@@ -121,6 +121,7 @@
     // at the price floor with a deep market: whatever its exact price, it is cheap
     const floor = T.toUnits(p.div).ex < 3 && n >= 50;
     if (floor) { why.unshift(["Dozens of similar items at the price floor: it's worth very little, for sure", 1]); score = Math.max(score, 66); }
+    if (p.mode === "tight") why.splice(1, 0, ["Close matches only: every searched mod at 90% of this item's roll or better", 1]);
     if (p.mode === "widest") {
       why.unshift(["Few close matches: priced from items that share only its key mods", -1]);
       score = Math.min(score, 49);

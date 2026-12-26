@@ -54,3 +54,8 @@ test("widest search and old searches are capped or marked down; shared prices wi
   const shared = T.scoreLive({ source: "shared", contributors: 2, div: 1, listings: 20, spread: 0.2, at: Date.now() });   // an older site's shared price
   assert.ok(shared.score > 25 && shared.score <= 74);
 });
+
+test("a price from the tighter search says so", () => {
+  const r = s({ mode: "tight", total: 40, listings: 40 });
+  assert.ok(says(r, /Close matches only/)); assert.ok(r.score >= s({ total: 40, listings: 40 }).score);
+});

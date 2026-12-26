@@ -124,7 +124,9 @@
       T.live._runHandler = handler;
       window.addEventListener("message", handler);
       window.postMessage({ source: "coe-page", type: "price", jobs: jobs.map((j) => ({ key: j.key, league, strict: j.strict, loose: j.loose, widest: j.widest || undefined, force: !!j.force,
-        ceil: j.ceil || undefined, ceilFrom: j.ceil ? CEIL_FROM : undefined })), divValue }, location.origin);
+        ceil: j.ceil || undefined, ceilFrom: j.ceil ? CEIL_FROM : undefined,
+        // a trial on the testing sites: a tighter search for deep markets, and the listing count from which to use it (helper 1.0.4+)
+        tight: j.tight || undefined, tightFrom: j.tight ? j.tight_from || undefined : undefined })), divValue }, location.origin);
     },
     /* Market data: the listings a search saw (item + price; the helper already left out everything about the
        seller) go to our API, which learns from them which mods move prices. */

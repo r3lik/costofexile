@@ -131,6 +131,7 @@ test("with the helper, a fresh import prices its rares; prices carry their evide
   const jobs = await page.evaluate(() => window.__helperJobs);
   assert.equal(jobs.length, 5);
   assert.ok(jobs.every((j) => j.strict && j.ceil && j.ceilFrom === 0.5), "each job carries the as-good-as-yours search");
+  assert.ok(jobs.every((j) => j.tight && j.tightFrom === 300), "and the tighter search with the count to use it from, when our API offers one");
   const sent = calls.filter((x) => x.path === "/v1/prices");
   assert.equal(sent.length, 5);
   assert.equal(sent[0].body.total, 240);
