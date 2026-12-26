@@ -114,7 +114,7 @@
 .tag{position:absolute;right:3px;bottom:3px;z-index:1;font:700 .8rem/1 var(--f-body);padding:4px 5px;border-radius:2px;background:#000;border:1px solid var(--rule-hi);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 .tag .u{margin-left:2px}.tag .u.chaos{color:var(--chaos)}.tag .u.ex{color:var(--ex)}.tag .u.div{color:var(--div)}
 .tag.q{border-style:dashed;border-color:var(--ink-3);min-width:20px;text-align:center}
-.tag.qd{opacity:.45}
+.tag.qd{opacity:.45}.freshopt{display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}.freshopt input{margin:0;width:auto}
 /* right column tabs + Upgrades */
 .upar{color:var(--ok);font-size:.8em;margin-right:2px}
 .stab .newpill{margin-left:6px;padding:0 5px;font:700 .6rem/1.5 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:#0c0c0e;background:var(--ok);vertical-align:3px}
@@ -310,7 +310,7 @@
   <div class="opts">
     <section class="opt rec"><span class="rtag">Recommended</span><h3>Add the CostofExile.com Helper</h3>
       <p>A small browser extension, <a href="https://github.com/r3lik/costofexile-helper" target="_blank" rel="noopener">open source on GitHub</a>. Click “Price” and it searches the trade site for each item and fills in the prices, about a minute for a whole character.</p>
-      <ul><li>Can only reach the trade site's search, nothing else</li><li>Runs only when you import a character or click Price</li><li>Never sees or sends your account details</li></ul>
+      <ul><li>Can only reach the trade site's search, nothing else</li><li>Runs only when you import a character, click Price or turn on Keep prices fresh</li><li>Never sees or sends your account details</li></ul>
       <p class="store-btns"><a class="btn sm" href="https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf" target="_blank" rel="noopener">Add to Chrome ↗</a><a class="btn sm" href="https://addons.mozilla.org/firefox/addon/costofexile-helper/" target="_blank" rel="noopener">Firefox add-on ↗</a></p>
       <p class="small muted">Chrome also covers Brave, Edge, Opera and Vivaldi. The Firefox listing goes live once Mozilla's review finishes; until then, <a href="pricing#helper-firefox">install it from the zip</a>.</p></section>
     <section class="opt"><h3>Check each item yourself</h3>
@@ -864,16 +864,19 @@ Cost.boot("character.html", async T => {
     : unpriced.length ? `<button class="btn primary" id="autoprice">${T.mark()}<span class="l">Price ${unpriced.length} item${unpriced.length > 1 ? "s" : ""} automatically</span><span class="s">Price ${unpriced.length}</span></button>`
     : `${live.length ? `<button class="btn" id="repriceall" title="Search the trade site again for every rare and magic item">${T.mark()}<span class="l">Re-price all ${live.length}</span><span class="s">Re-price</span></button>` : ""}${!RO ? `<button class="btn primary upgo" data-goup title="Find better items for each slot within your budget"><span class="upar">▲</span><span class="l">Find upgrades</span><span class="s">Upgrades</span></button>` : ""}`;
   const when = oldest ? `<span class="pstamp" title="Rare prices come from trade searches; uniques and currency from poe.ninja, refreshed hourly">Rares priced ${T.ago(oldest)}${liveAt.length > 1 && Math.max(...liveAt) - oldest > 3600e3 ? ` – ${T.ago(Math.max(...liveAt))}` : ""}${unpriced.length && canRun && live.some(x => x.p.it._live.price) ? ` · <button class="lnk" id="repriceall">re-price all</button>` : ""}</span>` : "";
+  const freshBox = !RO && canRun ? `<label class="freshopt" title="When you open this page, re-price rares whose price is more than a day old (or whose search changed). Uses your trade searches; off by default."><input type="checkbox" id="freshopt"${localStorage.getItem("cost.keepfresh") === "1" ? " checked" : ""}> Keep prices fresh</label>` : "";
   const dB = B && total ? (B.total - total) / total * 100 : 0;
   document.querySelector("#band").innerHTML = `<div class="wrap">
     <div class="cell tot"><span class="lab">Gear value · ${tag(T.snap.league)}</span><span class="big">${T.price(total)}</span></div>
     ${B ? `<div class="cell alt"><span class="lab">At ${B.lab} prices</span><span class="v">${B.fmt(B.total)} <span class="${dB >= 0 ? "up" : "down"}">${dB >= 0 ? "+" : ""}${T.fmtN(dB)}%</span></span></div>`
       : `<div class="cell alt"><span class="lab">Same in</span><span class="num v">${["div", "chaos", "ex"].filter(k => k !== T.pickUnit(total)).map(k => T.price(total, k)).join(" ")}</span></div>`}
     <div class="cell rng"><span class="lab">Likely range, priced items</span><span class="v">${T.price(lo)} – ${T.price(hi)}</span></div>
-    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} items priced${when ? " · " + when : ""}</span><span class="ticks" aria-hidden="true">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : RUN.state[i] === "searching" ? "run" : ""}"></i>`).join("")}</span></div>
+    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} items priced${when ? " · " + when : ""}${freshBox ? " · " + freshBox : ""}</span><span class="ticks" aria-hidden="true">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : RUN.state[i] === "searching" ? "run" : ""}"></i>`).join("")}</span></div>
     ${go ? `<div class="cell go">${go}</div>` : ""}
   </div>`;
   bandStuck();
+  document.querySelector("#freshopt")?.addEventListener("change", e => { localStorage.setItem("cost.keepfresh", e.target.checked ? "1" : "0");
+    if (e.target.checked) { window.__freshRan = false; Cost.emit?.(); } });
   // run the helper over some items; force = search again even if priced (re-price)
   const runJobs = (list, force) => {
     const jobs = list.map(x => ({ index: x.i, ...x.p.it._live, base: x.p.it.base, force }));
@@ -891,6 +894,15 @@ Cost.boot("character.html", async T => {
       if (priced.some((p, i) => p.div == null && p.it._live && RUN.state[i] !== "none")) setTimeout(priceAll, 300);
     } } catch {}
   const repriceAll = () => runJobs(live, true);
+  // "Keep prices fresh" (opt-in, this browser): on opening the page, re-price rares priced more than a day ago,
+  // and price those whose search changed since (they show as unpriced). Once per page load.
+  const STALE = 24 * 3600e3;
+  if (localStorage.getItem("cost.keepfresh") === "1" && T.live.helper.version && apiOK && !RUN.active && !RO && !window.__freshRan) {
+    const due = live.filter(x => !x.p.it._live.price || Date.now() - x.p.it._live.price.at > STALE)
+      .concat(priced.map((p, i) => ({ p, i })).filter(x => x.p.div == null && x.p.it._live && RUN.state[x.i] !== "none" && !live.some(y => y.i === x.i)));
+    window.__freshRan = true;
+    if (due.length) setTimeout(() => { if (!RUN.active) runJobs(due, true); }, 600);
+  }
   const repriceOne = (i) => runJobs(live.filter(x => x.i === i), true);
   RUN.retry = priceAll;   // "Retry the rest" in the pricing card uses this render's item list
   const ap = document.querySelector("#autoprice");
