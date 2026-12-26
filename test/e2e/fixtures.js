@@ -1,6 +1,8 @@
 // Test data for the browser tests: a made-up character as a Path of Building code, pasted item text, canned
 // answers from our API, and a stand-in for the helper extension. Nothing here is a real player's character.
 const zlib = require("node:zlib");
+// what the canned API remembers within a test: the last shared character, and (when a test sets it) a cached price
+const SHARES = { last: null, cached: null };
 
 const item = (id, text) => `<Item id="${id}">\n${text}\n</Item>`;
 const ITEMS = [
@@ -62,14 +64,14 @@ function api(route, calls) {
   const q = (tag) => ({ query: { status: { option: "available" }, filters: {}, stats: [], tag }, sort: { price: "asc" } });
   if (url.pathname === "/v1/query/batch") return json({ items: body.items.map((it, i) => ({ key: ("k" + it.base.replace(/\W/g, "") + it.mods.length).padEnd(24, "0").slice(0, 24), matched: it.mods.length, unmatched: [],
     category: "armour.helmet", filters: [{ text: "+120 total maximum Life", min: 96, pseudo: true, level: false }], strict: q("strict"), loose: q("loose"), widest: null, ceil: q("ceil"), tight: q("tight"), tight_from: 300, widen_below: 8, widen_max: 300,
-    key_trial: ("t" + it.base.replace(/\W/g, "") + it.mods.length).padEnd(24, "0").slice(0, 24), url: "https://www.pathofexile.com/trade2/search/poe2/x", cached: null, left: null })) });
+    key_trial: ("t" + it.base.replace(/\W/g, "") + it.mods.length).padEnd(24, "0").slice(0, 24), url: "https://www.pathofexile.com/trade2/search/poe2/x", cached: SHARES.cached || null, left: null })) });
   if (url.pathname === "/v1/upgrades/query") { const alt = (mode) => ({ mode, query: { query: { status: { option: "available" }, filters: {}, stats: [] }, sort: mode === "cheap" ? { price: "asc" } : { "statgroup.0": "desc" } } });
     return json({ goal: body.goal, label: "x", unit: "life", current: 120, target: 126, now: { life: 120, res: 75, esm: 0, all: 195, ev: 678, spirit: 0, fire: 38, cold: 0, lightning: 37, chaos: 0 }, kept: ["ev"], whole: true, query: alt("bare").query, alts: [alt("bare"), alt("best"), alt("cheap")], url: "" }); }
   if (url.pathname === "/v1/upgrades/score") return json({ scores: body.listings.map((l) => { const life = +/\+(\d+) to maximum/.exec(l.mods.e[0])[1], res = +/\+(\d+)%/.exec(l.mods.e[1])[1];
     return { iid: l.iid, value: life, gain: life - 120, pct: Math.round((life - 120) / 120 * 100), per_div: l.div ? (life - 120) / l.div : null, diff: { life: life - 120, res: res - 75, fire: res - 38, lightning: l.iid === "id13" ? -37 : -10, all: life - 120 + res - 75 } }; }) });
-  if (url.pathname === "/v1/share") return json({ id: "TESTshare" });
+  if (url.pathname === "/v1/share") { SHARES.last = body.payload; return json({ id: "TESTshare" }); }
   if (url.pathname === "/v1/feedback") return body.message.includes("FAIL") ? json({ detail: "That doesn't look like an email address. Leave it empty if you don't want a reply." }, 400) : json({ ok: true });
-  if (url.pathname.startsWith("/v1/share/")) return json({ views: 3 });       // the view count redraws the header
+  if (url.pathname.startsWith("/v1/share/")) return json({ views: 3, payload: SHARES.last || undefined });   // the view count redraws the header; a visitor gets the character
   if (url.pathname === "/v1/market") return json({ stored: body.listings.length, gone: 0 });
   if (url.pathname === "/v1/prices") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
   if (url.pathname === "/v1/history") return json({ days: [], series: {} });
@@ -107,4 +109,4 @@ const HELPER = `(() => {
   });
 })();`;
 
-module.exports = { POB_CODE, ITEM_TEXT, api, HELPER, COMPS, UPGRADES };
+module.exports = { POB_CODE, ITEM_TEXT, api, HELPER, COMPS, UPGRADES, SHARES };

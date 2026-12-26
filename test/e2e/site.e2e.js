@@ -154,6 +154,32 @@ test("the Feedback form sends the message, the page and the setup; errors are sh
   await ctx.close();
 });
 
+test("a share link shows the prices its owner saw, not our cache's; its notice can be closed", async () => {
+  const own = await open({ helper: true });
+  await own.ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await importPob(own.page);
+  await own.page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
+  const total = await own.page.textContent("#band .cell.tot .big");
+  await own.page.click("#share");                                                // shares the character as it looks now, prices included
+  await own.page.waitForFunction(() => /Link copied/.test(document.querySelector("#share")?.textContent || ""));
+  await own.ctx.close();
+  // a visitor, in a browser that has never seen the character; our cache holds a different, newer price for every rare
+  F.SHARES.cached = { div: 9, contributors: 1, listings: 3, spread: null, updated: Date.now() / 1000 + 60, wall: 1, seen: 3, total: 3 };
+  const { ctx, page, errors } = await open();
+  try {
+    await page.goto(server.url + "/character.html#s=TESTshr1");               // real ids are 8 characters
+    await page.waitForSelector("#shareclose", { timeout: 6000 }).catch(async () => { console.log("DEBUG", JSON.stringify({ last: (F.SHARES.last || "").length, url: page.url(), errors, text: (await page.textContent("body")).replace(/\s+/g, " ").slice(0, 400) })); throw new Error("no share notice"); });
+    assert.match(await page.textContent("#notes"), /Shared character/);
+    assert.equal(await page.textContent("#band .cell.tot .big"), total);   // the owner's total, not 5 x 9 div
+    assert.doesNotMatch(await page.textContent("#band"), /45/);
+    await page.click("#shareclose");
+    assert.equal(await page.locator("#notes .ap-shared").count(), 0);
+    await page.reload(); await page.waitForSelector("#band .cell");
+    assert.equal(await page.locator("#shareclose").count(), 0);                        // stays closed for this visit
+    assert.deepEqual(errors, []);
+  } finally { F.SHARES.cached = null; await ctx.close(); }
+});
+
 test("a bad code says so and stays on the page; pasted item text imports", async () => {
   const { ctx, page, errors } = await open();
   await page.goto(server.url + "/");

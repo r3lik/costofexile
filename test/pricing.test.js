@@ -47,12 +47,11 @@ test("a result counts as a trial's only when a trial rule decided it", () => {
   assert.equal(byTrial({ mode: "widest", tried: { strict: 0, loose: 1, widest: 9 } }), false);
 });
 
-test("a share link's price replaces nothing newer and never the visitor's own search", () => {
+test("a share link shows the prices its owner saw; only the visitor's own search replaces one", () => {
   const px = { div: 1, at: 2000 };
-  assert.equal(sharedWins(null, px), true);                                    // nothing here: use the sharer's
-  assert.equal(sharedWins({ source: "shared", at: 1000, div: 6 }, px), true);  // our cache is older than what the sharer saw
-  assert.equal(sharedWins({ source: "shared", at: 3000, div: 2 }, px), false); // a newer search: today's price
-  assert.equal(sharedWins({ source: "you", at: 1000, div: 3 }, px), false);
-  assert.equal(sharedWins({ source: "shared", at: 1000 }, null), false);
-  assert.equal(sharedWins({ source: "shared", at: 1000 }, { div: 1 }), false);  // an old link without times: fills gaps only
+  assert.equal(sharedWins(null, px), true);
+  assert.equal(sharedWins({ source: "shared", at: 1000, div: 6 }, px), true);   // our cache, older
+  assert.equal(sharedWins({ source: "shared", at: 3000, div: 6 }, px), true);   // our cache, newer: still "an item like this", not this item
+  assert.equal(sharedWins({ source: "you", at: 1000, div: 3 }, px), false);     // the visitor searched for it themselves
+  assert.equal(sharedWins({ source: "shared", at: 1000 }, null), false);        // the sharer had no price: ours fills the gap
 });

@@ -54,10 +54,11 @@
   // or more (the live site widens only under 3). `tried` comes from helper 1.0.5+.
   const byTrial = (m) => m.mode === "tight" || (m.mode === "loose" && (m.tried?.strict ?? 0) >= 3);
 
-  // A share link carries the prices its owner saw. One of them replaces what the page has when the page has
-  // nothing, or only a price from our shared cache that is older: the link never shows an earlier price than the
-  // sharer saw. The visitor's own search (source "you") always stands.
-  const sharedWins = (cur, px) => !!px && (!cur || (cur.source === "shared" && !!px.at && (cur.at || 0) < px.at));
+  // A share link carries the rare prices its owner saw, each found by a search for that exact item. They are what
+  // the link shows: our shared cache is only "an item like this", may be older, and on the testing sites comes
+  // from a different search, so mixing the two gave a total nobody had seen (3.9 div shared, 11.6 div shown).
+  // Only the visitor's own search (source "you") replaces a shared price.
+  const sharedWins = (cur, px) => !!px && !(cur && cur.source === "you");
 
   T.live = {
     sharedWins,
