@@ -976,7 +976,16 @@ Cost.boot("character.html", async T => {
   document.querySelector("#freshopt")?.addEventListener("change", e => { localStorage.setItem("cost.keepfresh", e.target.checked ? "1" : "0");
     if (e.target.checked) { window.__freshRan = false; Cost.emit?.(); } });
   // run the helper over some items; force = search again even if priced (re-price)
+  // The searches were written by our API when this page loaded. A tab left open keeps them, so after a change to
+  // how items are searched a re-price would run the old searches (and store prices where nobody looks: a tab from
+  // before the level cap was removed found 0 to 1 matches per item). Older than 10 minutes: reload first, then
+  // carry on with what was clicked.
+  window.__loadedAt = window.__loadedAt || Date.now();
   const runJobs = (list, force) => {
+    if (list.length && T.live.helper.version && Date.now() - window.__loadedAt > 10 * 60e3) {
+      sessionStorage.setItem("cost.resume", JSON.stringify({ id: key, at: Date.now(), force: !!force, slots: list.map(x => x.p.it.slot) }));
+      location.reload(); return;
+    }
     const jobs = list.map(x => ({ index: x.i, ...x.p.it._live, base: x.p.it.base, mods: x.p.it.mods, force }));
     const names = Object.fromEntries(priced.map((p, i) => [i, p.it.name]));
     if (!jobs.length) return;
@@ -992,6 +1001,11 @@ Cost.boot("character.html", async T => {
       if (priced.some((p, i) => p.div == null && p.it._live && RUN.state[i] !== "none")) setTimeout(priceAll, 300);
     } } catch {}
   const repriceAll = () => runJobs(live, true);
+  // ...the click that made the page reload for fresh searches (see runJobs)
+  try { const rs = JSON.parse(sessionStorage.getItem("cost.resume") || "null"); sessionStorage.removeItem("cost.resume");
+    if (rs && rs.id === key && Date.now() - rs.at < 30000 && T.live.helper.version && apiOK && !RUN.active && !RO)
+      setTimeout(() => runJobs(priced.map((p, i) => ({ p, i })).filter(x => x.p.it._live && rs.slots.includes(x.p.it.slot) && (rs.force || x.p.div == null)), rs.force), 300);
+  } catch {}
   // "Keep prices fresh" (opt-in, this browser): on opening the page, re-price rares priced more than a day ago,
   // and price those whose search changed since (they show as unpriced). Once per page load.
   const STALE = 24 * 3600e3;

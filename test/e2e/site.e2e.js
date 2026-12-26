@@ -214,6 +214,28 @@ test("Update: a newer build code goes into the same character and its value hist
   await ctx.close();
 });
 
+test("re-pricing from a tab left open reloads first, so it runs today's searches, then carries on", async () => {
+  const { ctx, page, errors } = await open({ helper: true });
+  await importPob(page);
+  await page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
+  await page.waitForSelector("#repriceall");
+  const first = await page.evaluate(() => { window.__sameTab = true; const n = window.__helperJobs.length; window.__loadedAt = Date.now() - 11 * 60e3; return n; });   // as if opened 11 minutes ago
+  await page.click("#repriceall");
+  await page.waitForFunction(() => !window.__sameTab && (window.__helperJobs || []).length >= 5, null, { timeout: 15000 });   // reloaded, then all five ran
+  const jobs = await page.evaluate(() => window.__helperJobs);
+  assert.equal(first, 5); assert.equal(jobs.length, 5);
+  assert.ok(jobs.every((j) => j.force), "it is still a re-price");
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("cost.resume")), null);
+  // a tab opened just now runs straight away, without a reload
+  await page.waitForSelector("#repriceall");
+  await page.evaluate(() => { window.__sameTab = true; });
+  await page.click("#repriceall");
+  await page.waitForFunction(() => window.__helperJobs.length >= 10, null, { timeout: 15000 });
+  assert.equal(await page.evaluate(() => window.__sameTab), true);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("a bad code says so and stays on the page; pasted item text imports", async () => {
   const { ctx, page, errors } = await open();
   await page.goto(server.url + "/");
