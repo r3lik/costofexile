@@ -88,7 +88,8 @@
     fmtN(n) {
       if (n == null || !isFinite(n)) return "—";
       const a = Math.abs(n);
-      if (a >= 1000) return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+      // thousands grouped with a thin space (ISO style): commas read as decimals in much of Europe
+      if (a >= 1000) return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u202F");
       if (a >= 100) return n.toFixed(0);
       if (a >= 10) return n.toFixed(1).replace(/\.0$/, "");
       if (a >= 1) return n.toFixed(2).replace(/0$/, "").replace(/\.0$/, "");

@@ -180,6 +180,7 @@
 .lgnote .lg-s{display:none}.lgnote b{font-weight:600;color:var(--hc);display:inline-flex;align-items:center;gap:5px}.lgnote.sc b{color:var(--sc)}.lgnote b svg{width:13px;height:13px}.lgnote .lnk{font:inherit;color:var(--ink)}
 @media (max-width:700px){.head:has(.lgnote){padding-top:28px}.lgnote{font-size:.8rem}.lgnote .lg-l{display:none}.lgnote .lg-s{display:inline}}
 .lglive{color:var(--ink-3)}
+.band .alt .v .price+.price,.tip .k .price+.price{margin-left:10px}
 </style></head>
 <body>
 <main>
@@ -607,7 +608,7 @@ Cost.boot("character.html", async T => {
   document.querySelector("#band").innerHTML = `<div class="wrap">
     <div class="cell tot"><span class="lab">Gear value · ${otherLg ? `at ${tag(T.snap.league)} prices <span class="lglive">(lives in ${now.startsWith("HC ") ? "HC" : "SC"})</span>` : tag(T.snap.league)}</span><span class="big">${T.price(total)}</span></div>
     ${B ? `<div class="cell alt"><span class="lab">At ${B.lab} prices</span><span class="v">${B.fmt(B.total)} <span class="${dB >= 0 ? "up" : "down"}">${dB >= 0 ? "+" : ""}${T.fmtN(dB)}%</span></span></div>`
-      : `<div class="cell alt"><span class="lab">Same in</span><span class="num v">${[["div", "div"], ["chaos", "c"], ["ex", "ex"]].filter(([k]) => k !== T.pickUnit(total)).map(([k, l]) => `${T.fmtN(u[k])} ${l}`).join(" · ")}</span></div>`}
+      : `<div class="cell alt"><span class="lab">Same in</span><span class="num v">${["div", "chaos", "ex"].filter(k => k !== T.pickUnit(total)).map(k => T.price(total, k)).join(" ")}</span></div>`}
     <div class="cell rng"><span class="lab">Likely range, priced items</span><span class="v">${T.price(lo)} – ${T.price(hi)}</span></div>
     <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} items priced${when ? " · " + when : ""}</span><span class="ticks" aria-hidden="true">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : RUN.state[i] === "searching" ? "run" : ""}"></i>`).join("")}</span></div>
     ${go ? `<div class="cell go">${go}</div>` : ""}
@@ -680,7 +681,7 @@ Cost.boot("character.html", async T => {
       <div class="tt-h"><div class="nm">${T.esc(it.name)}</div>${it.base && it.base !== it.name ? `<div class="bs">${T.esc(it.base)}</div>` : ""}</div>
       <div class="tt-b"><div><span class="k">${rar} · </span><span class="w">${LABEL[it.slot]}</span></div><hr>
       ${(it.mods || []).length ? `<div class="tt-mods">${it.mods.map(m => `<div class="${/^Fractured/.test(m) ? "fr" : /^Desecrated/.test(m) ? "ds" : ""}">${T.esc(m.replace(/^(Fractured|Desecrated): /, ""))}</div>`).join("")}${(it.markers || []).includes("corrupted") ? `<div class="cor">Corrupted</div>` : ""}</div><hr>` : ""}
-      ${uu ? `<div class="big">${T.price(p.div)}</div><div class="k num">${[["div", "div"], ["chaos", "c"], ["ex", "ex"]].filter(([k]) => k !== T.pickUnit(p.div)).map(([k, l]) => `${T.fmtN(uu[k])} ${l}`).join(" · ")}</div>
+      ${uu ? `<div class="big">${T.price(p.div)}</div><div class="k num">${["div", "chaos", "ex"].filter(k => k !== T.pickUnit(p.div)).map(k => T.price(p.div, k)).join(" ")}</div>
         <div><span class="k">${srcLabel(p)} · </span><span class="w">${p.n != null ? `<span class="num">${p.n}</span> listings` : ""}</span> ${T.confHtml(p.conf)}</div>
         ${un?.trend != null ? `<div><span class="k">7-day change </span><span class="w num">${un.trend > 0 ? "+" : ""}${T.fmtN(un.trend)}%</span> ${T.spark(un.spark, { w: 54, h: 14, trend: un.trend })}</div>` : ""}
         ${B ? `<div><span class="k">At ${B.lab} prices </span><span class="w">${B.fmt(B.r[i].div)}</span></div>` : ""}
