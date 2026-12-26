@@ -20,7 +20,10 @@
   window.postMessage({ source: "coe-page", type: "hello" }, location.origin);
 
   const mine = (league, key) => {
-    try { const v = JSON.parse(localStorage.getItem(lsKey(league, key))); return v && Date.now() - v.at < TTL ? v : null; } catch { return null; }
+    try { const v = JSON.parse(localStorage.getItem(lsKey(league, key)));
+      // stored asking prices are re-read with today's rule, so a rule change applies without searching again
+      if (v && v.prices?.length) v.div = CoeCheapEnd(v.prices) ?? v.div;
+      return v && Date.now() - v.at < TTL ? v : null; } catch { return null; }
   };
   const batches = new Map(); // league|charId -> promise of API answers
 
@@ -132,9 +135,12 @@
     },
   };
   const CoeMedian = (a) => { const s = [...a].sort((x, y) => x - y), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
-  /* What the item sells for. Six or more listings: the cheap end (median of the cheapest half, at most five).
-     Fewer: too few to call a cheap end (one quiver search found 5c, 1, 12 and 30 div), so the median of all
-     of them, shown with low confidence (score.js FEW). Same rule as our API (app/cache.py). */
-  const CoeCheapEnd = (a) => { const s = [...a].filter((x) => x > 0).sort((x, y) => x - y); if (!s.length) return null;
-    return s.length < 6 ? CoeMedian(s) : CoeMedian(s.slice(0, Math.min(5, Math.ceil(s.length / 2)))); };
+  /* What the item sells for: the cheapest real listing (what a buyer pays, what a seller has to beat). One
+     suspiciously cheap listing (under 40% of the next, with 3+ listings) is skipped as bait or already sold; the
+     helper drops bait among 6+ listings. Fewer than 6 still shows with low confidence (score.js FEW).
+     Same rule as our API (app/cache.py). */
+  const CoeCheapEnd = (a) => { let s = [...a].filter((x) => x > 0).sort((x, y) => x - y); if (!s.length) return null;
+    if (s.length >= 3 && s[0] < 0.4 * s[1]) s = s.slice(1);
+    return s[0]; };
+
 })();
