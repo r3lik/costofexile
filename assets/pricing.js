@@ -61,6 +61,9 @@
     /* Run searches through the helper. onEvent gets {type: progress|result|stopped|done, index, ...}. */
     run(jobs, league, onEvent) {
       const divValue = Object.fromEntries(T.snap.currency.map((c) => [c.id, c.div]));
+      // one listener per page: a run abandoned after a stall left its listener behind, so a retry logged every
+      // event twice, posted each price twice and mapped results onto the old run's item list
+      if (T.live._runHandler) window.removeEventListener("message", T.live._runHandler);
       const handler = async (e) => {
         if (e.source !== window || e.data?.source !== "coe-helper" || e.data.type === "hello") return;
         const m = e.data;
@@ -77,6 +80,7 @@
         onEvent(m);
         if (m.type === "done" || m.type === "stopped") window.removeEventListener("message", handler);
       };
+      T.live._runHandler = handler;
       window.addEventListener("message", handler);
       window.postMessage({ source: "coe-page", type: "price", jobs: jobs.map((j) => ({ key: j.key, league, strict: j.strict, loose: j.loose, widest: j.widest || undefined, force: !!j.force })), divValue }, location.origin);
     },
