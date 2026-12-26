@@ -18,6 +18,9 @@
   const FRAME = ["n", "magic", "rare", "unique"];
   // trade listings tag mods: "+30% to [Resistances|Fire Resistance]" -> "+30% to Fire Resistance"
   const plain = (s) => String(s).replace(/\[[^\]|]*\|([^\]]*)\]/g, "$1").replace(/\[([^\]|]*)\]/g, "$1");
+  // what an upgrade adds, in real stats: "+30 life, +25% res" (the combined goal's sum is never shown as a number)
+  const parts = (d, T) => [["life", "life"], ["res", "% res"], ["esm", "ES"]].filter(([k]) => d[k] > 0)
+    .map(([k, u]) => `+${T.fmtN(Math.round(d[k]))}${u.startsWith("%") ? "" : " "}${u}`).join(", ");
   const vNum = (v) => (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10);
 
   const eligible = (goal, it, now) => {
@@ -44,6 +47,12 @@
       const sorted = (arr) => [...arr].sort(UP.sort === "gain" ? (a, b) => b.gain - a.gain : UP.sort === "cheap" ? (a, b) => (a.l.div ?? 1e9) - (b.l.div ?? 1e9)
         : (a, b) => (b.per_div ?? 0) - (a.per_div ?? 0));
       const goalName = (g) => GOALS.find((x) => x[0] === g)[1];
+      // "+30 life, +25% res" for the combined goal; "+41 life (+59%)" for one stat
+      const gainTxt = (x) => st.goal === "all" ? (parts(x.diff, T) || "better overall")
+        : `+${T.fmtN(vNum(x.gain))} ${UNIT[st.goal]}${x.pct != null ? ` (+${x.pct}%)` : ""}`;
+      const nowTxt = (now) => st.goal === "all"
+        ? `now ${T.fmtN(Math.round(now.life || 0))} life, ${T.fmtN(Math.round(now.res || 0))}% res${now.esm ? `, ${T.fmtN(Math.round(now.esm))} ES` : ""}`
+        : `now ${T.fmtN(vNum(now[st.goal] || 0))} ${UNIT[st.goal]}`;
       const rows = items.map((it) => {
         const r = R(it.slot), now = r?.now;
         const can = eligible(st.goal, it, now || (["es", "ar", "ev"].includes(st.goal) ? { [st.goal]: 1 } : null));
@@ -54,37 +63,37 @@
       document.querySelectorAll("#dollbox .upmark").forEach((e) => e.remove());
       rows.forEach((x) => { const b = best(x); if (!b) return;
         const el = document.querySelector(`#dollbox .slot[data-slot="${CSS.escape(x.it.slot)}"] .cw`);
-        if (el) el.insertAdjacentHTML("beforeend", `<span class="upmark" title="Upgrade found">▲${b.pct != null ? " +" + b.pct + "%" : ""}</span>`); });
+        if (el) el.insertAdjacentHTML("beforeend", `<span class="upmark" title="Upgrade found: ${T.esc(gainTxt(b))}">▲${b.pct != null && st.goal !== "all" ? " +" + b.pct + "%" : ""}</span>`); });
 
       const seg = GOALS.map(([g, full, short]) => `<button aria-pressed="${st.goal === g}" data-goal="${g}" title="${full}"><span class="lg">${full}</span><span class="sh">${short}</span></button>`).join("");
       const chips = (name, list, cur, fmt) => `<span class="seg useg">${list.map((v) => `<button aria-pressed="${cur === v}" data-${name}="${v}">${fmt(v)}</button>`).join("")}</span>`;
       const card = (x, it) => {
         const l = x.l, rar = FRAME[l.frame] || "rare";
         const mods = [...(l.mods.i || []), ...(l.mods.e || []), ...(l.mods.f || []), ...(l.mods.d || []), ...(l.mods.r || [])];
-        const chipsH = Object.entries(x.diff).filter(([k]) => k !== st.goal && DIFF[k] && !(["fire", "cold", "lightning", "chaos"].includes(k) && !(x.diff[k] < 0)))
+        const chipsH = Object.entries(x.diff).filter(([k]) => k !== st.goal && k !== "all" && DIFF[k] && !(st.goal === "all" && (["life", "res"].includes(k) && x.diff[k] > 0 || k === "es"))
+            && !(["fire", "cold", "lightning", "chaos"].includes(k) && !(x.diff[k] < 0)))
           .slice(0, 5).map(([k, v]) => `<span class="dchip ${v > 0 ? "up" : "dn"}">${v > 0 ? "+" : "−"}${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}</span>`).join("");
         return `<li class="ucard">
           <div class="uh"><span class="unm r-${rar}">${T.esc(l.name || l.base)}</span><span class="upx">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</span></div>
           <div class="ub">${T.esc(l.base)}${l.ilvl ? ` · ilvl ${l.ilvl}` : ""}${l.corrupted ? ' · <span class="neg">corrupted</span>' : ""} · <span class="${l.online ? "on" : "off"}">${l.online ? "● online" : "○ offline"}</span></div>
-          <div class="ug"><span class="gchip">+${T.fmtN(vNum(x.gain))} ${UNIT[st.goal]}${x.pct != null ? ` (+${x.pct}%)` : ""}</span>${chipsH}</div>
-          ${x.per_div ? `<div class="upd">${T.fmtN(vNum(x.per_div))} ${UNIT[st.goal]} per div</div>` : ""}
+          <div class="ug"><span class="gchip">${gainTxt(x)}</span>${chipsH}</div>
           <details class="umods"><summary>Mods</summary><ul>${mods.map((m) => `<li>${T.esc(plain(m))}</li>`).join("")}</ul></details>
-          <a class="utr" href="https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}/${encodeURIComponent(R(it.slot).searchId)}" target="_blank" rel="noopener">View on trade ↗</a>
+          <a class="utr" href="https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}/${encodeURIComponent(R(it.slot).searchId)}" target="_blank" rel="noopener" data-one="${T.esc(it.slot)}" data-iid="${T.esc(l.iid || "")}">View this item on trade ↗</a>
         </li>`;
       };
       const row = (x) => {
         const r = x.r, b = best(x), open = UP.open === x.it.slot && x.list.length;
         const stale = r && r.goal !== st.goal;
-        const nowTxt = r?.now ? `now ${T.fmtN(vNum(r.now[st.goal] || 0))} ${UNIT[st.goal]}` : "";
+        const nowLine = r?.now ? nowTxt(r.now) : "";
         const st2 = UP.busy && UP.state?.[x.it.slot];
         return `<li class="urow${open ? " open" : ""}" data-slot="${T.esc(x.it.slot)}">
           <button class="uhead" data-open="${T.esc(x.it.slot)}"${x.list.length ? "" : " disabled"}>
             <span class="us r-${x.it.rarity}">${LBL[x.it.slot]}</span>
             <span class="ut">${st2 === "searching" ? '<span class="spin">⧗</span> searching…' : st2 === "queued" ? "queued"
-              : b ? `<b>+${T.fmtN(vNum(b.gain))} ${UNIT[st.goal]}${b.pct != null ? ` (+${b.pct}%)` : ""}</b> for ${T.price(b.l.div)}`
+              : b ? `<b>${gainTxt(b)}</b> for ${T.price(b.l.div)}`
               : r && !stale ? `<span class="muted">${r.total ? `${r.total} found, none better within ${st.budget} div` : "nothing better listed"}</span>`
               : stale ? `<span class="muted">searched for ${T.esc(goalName(r.goal))}</span>` : `<span class="muted">not searched</span>`}
-              ${nowTxt ? `<small>${nowTxt}${x.list.length ? ` · ${x.list.length} found` : ""}</small>` : ""}</span>
+              ${nowLine ? `<small>${nowLine}${x.list.length ? ` · ${x.list.length} found` : ""}</small>` : ""}</span>
             ${x.list.length ? `<span class="chev" aria-hidden="true">›</span>` : ""}</button>
           ${!UP.busy && ok && !ctx.RO ? `<button class="lnk ugo" data-go="${T.esc(x.it.slot)}">${r && !stale ? "Search again" : "Find upgrades"}</button>` : ""}
           ${open ? `<div class="usort"><span class="seg useg">${[["value", "Best value"], ["gain", "Biggest gain"], ["cheap", "Cheapest"]].map(([k, t]) => `<button aria-pressed="${UP.sort === k}" data-sort="${k}">${t}</button>`).join("")}</span></div>
@@ -98,7 +107,7 @@
         <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">per item</span></div>
         <label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>
         ${ctx.level ? `<p class="unote">Only gear you can wear by level ${Math.min(100, ctx.level + 3)} (yours + 3).</p>` : ""}
-        ${st.goal === "all" ? `<p class="unote">One point per life, % resistance and energy shield from mods, against what you wear now.</p>` : ""}
+        ${st.goal === "all" ? `<p class="unote">Items that add more life, resistance and energy shield together than what you wear now, even if one of them drops a little. "Best value" ranks by how much you get for the price.</p>` : ""}
         ${st.goal === "dps" ? `<p class="unote">The weapon's own physical DPS. Your skills' damage needs Path of Building.</p>` : ""}
         ${ctx.RO ? `<p class="unote">Upgrades search with your own trade login: import the character to use them.</p>`
           : !hv ? `<p class="unote">Needs the CostofExile.com Helper: <a href="${T.stores.chrome}" target="_blank" rel="noopener">Add to Chrome ↗</a> · <a href="pricing#helper">other browsers</a></p>`
@@ -121,6 +130,18 @@
       box.querySelector("#ukeep")?.addEventListener("change", (e) => { st.keep = e.target.checked; save(); });
       box.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { UP.open = UP.open === b.dataset.open ? null : b.dataset.open; rer(); });
       box.querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { UP.sort = b.dataset.sort; rer(); });
+      // "View this item": the trade site has no link to one listing, so search again for exactly it: the same search
+      // plus its exact asking price (amount + currency). That leaves that listing, or one or two near-identical ones.
+      box.querySelectorAll("[data-one]").forEach((a) => a.onclick = (e) => {
+        const r = R(a.dataset.one), l = r?.listings?.find((x) => x.iid === a.dataset.iid);
+        if (!r?.query || !l || !(l.amount > 0) || !l.currency) return;   // fall back to the whole search (the link)
+        e.preventDefault();
+        const q = JSON.parse(JSON.stringify(r.query));
+        q.query.filters = q.query.filters || {};
+        q.query.filters.trade_filters = { filters: { price: { option: l.currency, min: l.amount, max: l.amount } } };
+        const url = `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(q))}`;
+        T.live.openTrade({ key: "up-" + a.dataset.one, strict: q }, league, url);
+      });
       box.querySelector("#ustop")?.addEventListener("click", () => window.postMessage({ source: "coe-page", type: "stop" }, location.origin));
 
       const scan = async (slots) => {
