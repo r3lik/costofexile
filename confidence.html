@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How sure a price is — CostofExile</title>
+<meta name="description" content="What CostofExile's 1–4 confidence bars mean, how the likely range is worked out, and what makes a Path of Exile 2 price more or less certain.">
+<meta property="og:site_name" content="CostofExile"><meta property="og:type" content="website">
+<meta property="og:title" content="How sure a price is · CostofExile"><meta property="og:description" content="What the confidence bars mean and how the likely range is worked out.">
+<meta property="og:url" content="https://costofexile.com/confidence.html">
+<link rel="canonical" href="https://costofexile.com/confidence.html">
+<meta property="og:image" content="https://costofexile.com/assets/og.png?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#e24a52">
+<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="assets/cost.css">
+<style>
+.pw{max-width:780px;padding:40px 0}
+.pw h1{font-size:clamp(2rem,4.4vw,3rem);margin-bottom:12px}
+.pw h2{font-size:1.35rem;margin:36px 0 10px}
+.pw h3{font-size:1.1rem;margin:22px 0 8px;color:var(--ink)}
+.pw p,.pw li{color:var(--ink-2)}.pw .small{color:var(--ink-3)}
+.pw ul{padding-left:20px}.pw li{margin-bottom:6px}
+.bars{width:100%;border-collapse:collapse;margin:12px 0}
+.bars td,.bars th{padding:10px 12px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+.bars th{color:var(--ink-3);font-weight:600;font-size:.92rem}
+.bars td:first-child{white-space:nowrap}
+.sig{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0}
+.sig .up{color:var(--ok)}.sig .down{color:var(--neg)}.sig .mu{color:var(--ink-3)}
+.ex{margin:14px 0;padding:14px 18px;border:1px solid var(--rule-hi);background:var(--panel)}
+.ex .why ul{margin:6px 0 0}
+</style></head>
+<body>
+<main class="wrap fade"><article class="pw">
+  <h1>How sure a price is</h1>
+  <p>Every price on CostofExile comes with <b>1 to 4 bars</b>. They answer one question: how close would you get to this price if you listed the item today? Hover or tap the bars anywhere on the site to see the reasons for that item.</p>
+
+  <h2 id="bars">What the bars mean</h2>
+  <table class="bars">
+    <tr><th>Bars</th><th>Means</th><th>Typical case</th></tr>
+    <tr><td><span id="b4"></span> High</td><td>A deep, steady market. Expect to sell close to this.</td><td>A popular unique with hundreds of listings and a steady price.</td></tr>
+    <tr><td><span id="b3"></span> Good</td><td>A real market, a little room either way.</td><td>A unique with dozens of listings, or a rare with many similar listings that agree.</td></tr>
+    <tr><td><span id="b2"></span> Fair</td><td>A reasonable guess. Check the listings before you buy or sell.</td><td>A rare with a handful of similar listings, or a unique whose price moved a lot this week.</td></tr>
+    <tr><td><span id="b1"></span> Low</td><td>A rough guess.</td><td>Fewer than 6 listings to go on, prices that disagree, or a possibly price-fixed unique.</td></tr>
+  </table>
+  <p class="small">Behind the bars is a score out of 100: 75+ is four bars, 50–74 three, 25–49 two, below 25 one. Rare items never get four bars, because they're priced from similar items, not your exact one.</p>
+
+  <h2 id="uniques">Uniques and currency</h2>
+  <p>Priced from poe.ninja, which tracks real listings in the league. What moves the score:</p>
+  <div class="sig">
+    <span class="up">+</span><span><b>Number of listings.</b> More listings means a real market. Under 5 is a thin market; 200+ is a deep one.</span>
+    <span class="down">−</span><span><b>Price moved this week.</b> More than 25% in 7 days lowers it; more than 100% counts as unstable.</span>
+    <span class="down">−</span><span><b>Possible price-fixing.</b> A unique priced more than 10× the next one in its slot, on fewer than 100 listings, with no other version agreeing, gets a ☠ flag.</span>
+    <span class="mu">·</span><span><b>At the price floor.</b> Items near poe.ninja's ~1 Exalted floor are worth "almost nothing", not that exact number.</span>
+  </div>
+
+  <h2 id="rares">Rare and magic items</h2>
+  <p>Priced from similar listings on the official trade site (see <a href="pricing.html#rares">how rares are searched</a>). What moves the score:</p>
+  <div class="sig">
+    <span class="up">+</span><span><b>Number of matching listings.</b> 15 or more is good; under 5 is thin.</span>
+    <span class="down">−</span><span><b>Fewer than 6 listings to go on.</b> The price is then the middle of all of them, and confidence is capped at one bar.</span>
+    <span class="up">+</span><span><b>The cheapest listings agree.</b> If they're far apart, the score drops.</span>
+    <span class="up">+</span><span><b>Shared by several players.</b> A price found by more players' searches counts a little more than one search.</span>
+    <span class="down">−</span><span><b>Age.</b> A search more than 12 hours old counts for less; prices move. <b>Re-price</b> refreshes it.</span>
+  </div>
+
+  <h2 id="range">The likely range</h2>
+  <p>The character page shows a total and "likely between X and Y". Each item adds a margin based on its score: a high-confidence item barely moves the range, a low-confidence one can be off by up to 90%. The range adds up those margins, so a character with mostly one-bar rares has a wide range even if the total looks precise.</p>
+  <p>The coloured bar under the range shows how much of the total comes from <span style="color:var(--ok)">good or high</span>, <span style="color:var(--div)">fair</span> and <span style="color:var(--neg)">low</span> confidence prices.</p>
+
+  <h2 id="example">An example</h2>
+  <div class="ex" id="ex"></div>
+  <p class="small">An illustrative rare priced from 4 listings found 3 hours ago. Every item page shows this same breakdown for the real item.</p>
+
+  <h2 id="better">Making prices more certain</h2>
+  <ul>
+    <li><b>Re-price</b> old rares (from an item's tooltip or page, or "Re-price all").</li>
+    <li>Open the item and click <b>Open the exact search we priced from</b> to see the listings yourself.</li>
+    <li>Log what you actually paid on the item page. Your own price is shown beside the market value.</li>
+  </ul>
+</article></main>
+<script src="assets/cost.js"></script>
+<script src="assets/score.js"></script>
+<script>Cost.boot("", T => {
+  [4, 3, 2, 1].forEach(n => document.querySelector("#b" + n).innerHTML = T.confHtml({ score: [0, 10, 30, 60, 85][n], why: [] }));
+  document.querySelector("#ex").innerHTML = T.whyHtml(T.scoreLive({ source: "you", listings: 4, prices: [0.3, 0.4, 0.9, 1.2], spread: 3, at: Date.now() - 3 * 3600e3 }));
+});</script>
+</body></html>

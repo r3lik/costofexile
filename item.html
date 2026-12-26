@@ -44,6 +44,7 @@
 .it-stamp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0 0;color:var(--ink-3);font-size:.95rem}
 .it-ev{margin:14px 0 0;padding:12px 14px;border:1px solid var(--rule);background:var(--panel);font-size:.98rem;line-height:1.6}.it-ev .warn{color:var(--neg)}.it-ev a{display:inline-block;margin-top:4px}
 .it-trade{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:16px 0 4px}.it-trade .muted{font-size:.95rem}
+.rule-more{margin-left:auto;font-size:.88rem;color:var(--ink-3);text-decoration:none;font-weight:400}.rule-more:hover{color:var(--ink)}
 </style></head>
 <body>
 <main class="wrap fade"><div class="it-grid" id="root"></div></main>
@@ -113,7 +114,7 @@ Cost.boot("character.html", async T => {
       <div><div class="lab">7-day trend</div><span class="num trend" style="justify-content:flex-start">${u?.spark ? T.spark(u.spark, { w: 90, h: 22, trend: u.trend }) : ""}${u?.trend != null ? (u.trend > 0 ? "+" : "") + T.fmtN(u.trend) + "%" : "—"}</span></div>
       <div><div class="lab">Level req.</div><span class="num">${u?.levelRequired ?? "—"}</span></div>
     </div></div>
-    <div class="it-sec"><div class="rule"><b>Confidence</b> how much to trust this price</div>${T.whyHtml(A.conf)}</div>
+    <div class="it-sec"><div class="rule"><b>Confidence</b> how much to trust this price <a class="rule-more" href="confidence.html">What the bars mean ›</a></div>${T.whyHtml(A.conf)}</div>
     ${IT._live ? `<div class="it-sec"><div class="rule"><b>Trade search</b> what the trade search filters on</div>
       <ul class="it-flt"><li>Item type: <b>${T.esc(CAT[IT._live.category] || IT.base)}</b>${IT._live.category ? " <small class=\"muted\">(any base)</small>" : ""} · rare or magic · instant buyout and in-person listings</li>
       ${(IT._live.filters || []).map(f => `<li>✓ ${T.esc(f.text)} <small class="muted">${f.level ? "this level or higher" : f.min != null ? `at least ${T.fmtN(f.min)}` : ""}${f.pseudo ? " · total from all mods" : ""}</small></li>`).join("")}
