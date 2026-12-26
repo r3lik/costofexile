@@ -259,7 +259,7 @@
   <div class="opts">
     <section class="opt rec"><span class="rtag">Recommended</span><h3>Add the CostofExile.com Helper</h3>
       <p>A small browser extension, <a href="https://github.com/r3lik/costofexile-helper" target="_blank" rel="noopener">open source on GitHub</a>. Click “Price” and it searches the trade site for each item and fills in the prices, about a minute for a whole character.</p>
-      <ul><li>Can only reach the trade site's search, nothing else</li><li>Runs only when you click Price</li><li>Never sees or sends your account details</li></ul>
+      <ul><li>Can only reach the trade site's search, nothing else</li><li>Runs only when you import a character or click Price</li><li>Never sees or sends your account details</li></ul>
       <p class="store-btns"><a class="btn sm" href="https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf" target="_blank" rel="noopener">Add to Chrome ↗</a><a class="btn sm" href="https://addons.mozilla.org/firefox/addon/costofexile-helper/" target="_blank" rel="noopener">Firefox add-on ↗</a></p>
       <p class="small muted">Chrome also covers Brave, Edge, Opera and Vivaldi. The Firefox listing goes live once Mozilla's review finishes; until then, <a href="pricing#helper-firefox">install it from the zip</a>.</p></section>
     <section class="opt"><h3>Check each item yourself</h3>
@@ -780,6 +780,13 @@ Cost.boot("character.html", async T => {
     else document.querySelector("#setup").showModal();
   };
   const priceAll = () => runJobs(priced.map((p, i) => ({ p, i })).filter(x => x.p.div == null && x.p.it._live && RUN.state[x.i] !== "none"), false);
+  // a character just imported starts pricing by itself when the helper is installed (once; the import was the click)
+  try { const fr = JSON.parse(sessionStorage.getItem("cost.fresh") || "null");
+    if (fr && (fr.id !== key || Date.now() - fr.at > 20000)) sessionStorage.removeItem("cost.fresh");
+    else if (fr && T.live.helper.version && apiOK && !RUN.active && !RO) {
+      sessionStorage.removeItem("cost.fresh");
+      if (priced.some((p, i) => p.div == null && p.it._live && RUN.state[i] !== "none")) setTimeout(priceAll, 300);
+    } } catch {}
   const repriceAll = () => runJobs(live, true);
   const repriceOne = (i) => runJobs(live.filter(x => x.i === i), true);
   RUN.retry = priceAll;   // "Retry the rest" in the pricing card uses this render's item list

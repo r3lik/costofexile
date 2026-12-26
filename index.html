@@ -204,7 +204,10 @@ Cost.boot("index.html", async T => {
     try {
       const char = CostPoB.parseItemText(f.text.value);
       char.league = f.league.value;
-      location.href = "character.html?c=" + CostPoB.save(char, f.text.value);
+      { const id = CostPoB.save(char, char, f.text.value);
+        // just imported: the character page starts pricing its rares right away if the helper is installed
+        sessionStorage.setItem("cost.fresh", JSON.stringify({ id, at: Date.now() }));
+        location.href = "character.html?c=" + id; }
     } catch (x) { err.textContent = x.message; err.hidden = false; }
   };
   document.querySelector("#pobform").onsubmit = async e => {
@@ -214,7 +217,10 @@ Cost.boot("index.html", async T => {
       const char = await CostPoB.parse(f.code.value);
       char.league = f.league.value;
       if (f.cname.value.trim()) { char.name = f.cname.value.trim(); char.named = true; }
-      location.href = "character.html?c=" + CostPoB.save(char, f.code.value);
+      { const id = CostPoB.save(char, char, f.code.value);
+        // just imported: the character page starts pricing its rares right away if the helper is installed
+        sessionStorage.setItem("cost.fresh", JSON.stringify({ id, at: Date.now() }));
+        location.href = "character.html?c=" + id; }
     } catch (x) { err.textContent = x.message; err.hidden = false; }
   };
   // both leagues side by side, independent of the toggle
