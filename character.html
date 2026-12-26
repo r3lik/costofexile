@@ -174,7 +174,11 @@
 .swc{display:inline-flex;align-items:center;gap:8px;color:var(--ink-3);font-size:.92rem;white-space:nowrap}.swc select{width:auto;max-width:13em;padding-top:6px;padding-bottom:6px}
 .pstamp{color:var(--ink-3);font-weight:400}.pstamp .lnk{font:inherit}
 .sharebtn svg{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em;margin-right:2px}
-.otherlg{color:var(--ink-3);font-size:.92rem}.otherlg .lnk{font:inherit}
+.head{position:relative}
+.lgnote{position:absolute;top:0;left:0;max-width:100%;height:22px;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:.86rem;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2);border-left:2px solid var(--hc);background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 14%,transparent),transparent)}
+.lgnote.sc{border-left-color:var(--sc);background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 14%,transparent),transparent)}
+.lgnote .lg-s{display:none}.lgnote .lnk{font:inherit;color:var(--ink)}
+@media (max-width:700px){.head:has(.lgnote){padding-top:28px}.lgnote{font-size:.8rem}.lgnote .lg-l{display:none}.lgnote .lg-s{display:inline}}
 </style></head>
 <body>
 <main>
@@ -463,7 +467,8 @@ Cost.boot("character.html", async T => {
   // viewing a character at the other league's prices (nav switch): say so, with a way back
   const otherLg = !cmp && !SHARED && now && T.snap.league !== now && T.index.leagues.some(l => l.id === now);
   // a small inline note in the badge row (no extra block, so the page doesn't shift when switching leagues)
-  const OTHER = otherLg ? `<span class="otherlg">at ${T.hc ? "HC" : "SC"} prices · <button class="lnk" id="backlg">back to ${T.esc(now.startsWith("HC ") ? "HC" : "SC")}</button></span>` : "";
+  // slim strip in the header's top padding: says the character lives in the other league without moving the page
+  const OTHER = otherLg ? `<div class="lgnote ${now.startsWith("HC ") ? "hc" : "sc"}" role="status"><span class="lg-l">${now.startsWith("HC ") ? "Hardcore" : "Softcore"} character, shown at ${T.hc ? "Hardcore" : "Softcore"} prices</span><span class="lg-s">${now.startsWith("HC ") ? "HC" : "SC"} character at ${T.hc ? "HC" : "SC"} prices</span> · <button class="lnk" id="backlg">back to ${now.startsWith("HC ") ? "HC" : "SC"}</button></div>` : "";
   document.querySelector("#notes").innerHTML = `${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button></div>` : ""}${SHARED ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Prices below are today's.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
       ${RO ? `<button class="btn sm" id="keep">Save to my characters</button>` : ""}</div>` : ""}`;
   // blackletter for real names only: digits in blackletter misread (fallback names carry "Lv 74")
@@ -471,7 +476,7 @@ Cost.boot("character.html", async T => {
   const unnamed = / · Lv \d+$/.test(C.name || "");
   const shownName = unnamed ? (C.asc && C.asc !== "—" ? C.asc : C.cls || C.name) : C.name;
   const bl = !/\d/.test(shownName);
-  document.querySelector("#head").innerHTML = `<div class="nameblock">${T.seal(T.hc)}
+  document.querySelector("#head").innerHTML = OTHER + `<div class="nameblock">${T.seal(T.hc)}
     <div><h1 id="cname" class="${bl ? "bl" : ""}">${T.esc(shownName)}${RO ? "" : `<button class="lnk ap-ren" id="rename" title="Rename this character">rename</button>`}</h1>
     ${C.level || C.cls ? `<div class="build">${C.level ? `<span class="lvl"><small>Level</small><b>${T.esc(C.level)}</b></span>` : ""}<span class="cl">${unnamed ? "" : T.esc(C.asc && C.asc !== "—" ? C.asc : C.cls || "")}${C.asc && C.asc !== "—" && C.cls && C.cls !== C.asc ? `<small>${T.esc(C.cls)}</small>` : ""}</span></div>` : ""}
     <div class="meta">${T.esc(C.stage || "")}
