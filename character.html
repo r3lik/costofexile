@@ -244,7 +244,8 @@
 .pricer{position:fixed;right:24px;bottom:24px;z-index:70;display:flex;align-items:flex-end;gap:4px;width:min(440px,calc(100vw - 32px));
   background:#08080a;border:1px solid var(--t-rule);box-shadow:0 18px 40px #000;padding:14px 18px 16px 0;transition:opacity .5s,transform .5s}
 .pricer[hidden]{display:none}.pricer.out{opacity:0;transform:translateY(12px)}
-.pw{flex:none;width:120px;height:100px;margin:-38px 0 -16px -6px;overflow:hidden}
+/* the figure stands on the card's bottom edge, wholly inside its frame (it used to hang 5px over the left border) */
+.pw{flex:none;width:120px;height:100px;margin:0 0 -15px 3px;overflow:hidden}
 .pw img{height:100%;width:auto;display:block;animation:eyes 1.6s ease-in-out infinite}
 @keyframes eyes{50%{filter:brightness(1.35) drop-shadow(0 0 6px #5aaaff)}}
 .pb{flex:1;min-width:0}
@@ -257,7 +258,7 @@
 .pact details{flex-basis:100%;font-size:.88rem;color:var(--ink-3)}.pact summary{cursor:pointer;color:var(--ink-2)}
 #plog{margin:6px 0 4px;padding-left:1.4em;max-height:180px;overflow:auto;font-family:var(--f-num);font-variant-numeric:tabular-nums}
 #plog li{margin:2px 0}.lnk{all:unset;cursor:pointer;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
-@media (max-width:700px){.pricer{right:16px;bottom:16px}.pw{width:96px;height:80px;margin-top:-30px}}
+@media (max-width:700px){.pricer{right:16px;bottom:16px}.pw{width:96px;height:80px}}
 
 /* setup dialog (no helper yet) */
 .setup{max-width:640px;width:calc(100% - 32px);background:var(--panel);color:var(--ink);border:1px solid var(--rule-hi);padding:28px 28px 20px}
