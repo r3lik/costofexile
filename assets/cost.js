@@ -140,7 +140,7 @@
         <span>Prices from <a href="https://poe.ninja/poe2/economy">poe.ninja</a> · <span id="stamp" class="stamp"></span></span>
         <span><a href="pricing.html">How pricing works</a> · <a href="privacy.html">Privacy</a></span>
         <span title="CostofExile is a fan-made tool. It isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.">Fan-made, not affiliated with GGG</span>
-        <span class="built">${skull()} Built by <a href="https://r3lik.com">r3lik</a> · SS GL</span></div>`;
+        <span class="built">${skull()} Built by <a href="https://r3lik.com" target="_blank" rel="noopener">r3lik</a> · SS GL</span></div>`;
       document.body.append(foot);
       bar.querySelector("#seg-unit").addEventListener("click", (e) => {
         const b = e.target.closest("button"); if (!b) return;

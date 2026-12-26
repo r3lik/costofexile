@@ -30,7 +30,7 @@
     async load(charId, items, league) {
       const id = league + "|" + charId;
       if (!batches.has(id)) batches.set(id, (async () => {
-        const want = items.map((it) => ({ base: it.base, rarity: it.rarity, mods: (it.mods || []).slice(0, 20) }));
+        const want = items.map((it) => ({ base: it.base, rarity: it.rarity, mods: (it.mods || []).slice(0, 20), quality: it.quality || undefined }));
         if (!want.length) return [];
         try {
           const r = await fetch(`${API}/v1/query/batch`, { method: "POST", headers: { "Content-Type": "application/json" },

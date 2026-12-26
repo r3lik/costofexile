@@ -117,7 +117,7 @@ Cost.boot("character.html", async T => {
     <div class="it-sec"><div class="rule"><b>Confidence</b> how much to trust this price <a class="rule-more" href="confidence.html">What the bars mean ›</a></div>${T.whyHtml(A.conf)}</div>
     ${IT._live ? `<div class="it-sec"><div class="rule"><b>Trade search</b> what the trade search filters on</div>
       <ul class="it-flt"><li>Item type: <b>${T.esc(CAT[IT._live.category] || IT.base)}</b>${IT._live.category ? " <small class=\"muted\">(any base)</small>" : ""} · rare or magic · instant buyout and in-person listings</li>
-      ${(IT._live.filters || []).map(f => `<li>✓ ${T.esc(f.text)} <small class="muted">${f.level ? "this level or higher" : f.min != null ? `at least ${T.fmtN(f.min)}` : ""}${f.pseudo ? " · total from all mods" : ""}</small></li>`).join("")}
+      ${(IT._live.filters || []).map(f => `<li>✓ ${T.esc(f.text)} <small class="muted">${f.level ? "this level or higher" : f.min != null ? `at least ${T.fmtN(f.min)}` : ""}${f.pseudo ? " · total from all mods" : ""}${f.pdps ? " · base, damage mods and quality together" : ""}${f.level ? " · required" : ""}</small></li>`).join("")}
       ${(IT._live.unmatched || []).map(m => `<li class="muted">✕ ${T.esc(m)} <small>(not searchable on the trade site)</small></li>`).join("")}</ul>
       <p class="it-note">Resistances, life, mana and attributes are searched as totals, so items with the same total in a different split count too. With 4 or more filters, listings may miss one.</p></div>` : ""}
     ${variants.length > 1 ? `<div class="it-sec"><div class="rule"><b>Variants</b> priced separately</div><table><thead><tr><th>Base</th><th class="r">Listings</th><th class="r">Value</th></tr></thead><tbody>
