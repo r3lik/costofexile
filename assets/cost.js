@@ -152,7 +152,7 @@
       foot.querySelector("#betasw")?.addEventListener("click", () => { localStorage.setItem("cost.beta", this.beta ? "0" : "1"); location.reload(); });
       if (BETA_HOST) {   // the testing site says what it is on every page
         const note = document.createElement("div"); note.className = "betabar";
-        note.innerHTML = `<div class="wrap"><b>Beta</b> Features here are still being tested: prices and results may be off. The finished site is <a href="https://costofexile.com">costofexile.com</a>.</div>`;
+        note.innerHTML = `<div class="wrap"><b>Beta</b> Features here are still being tested: prices and results may be off. The live site is on <a href="https://costofexile.com">costofexile.com</a>.</div>`;
         bar.after(note);
       }
       bar.querySelector("#seg-unit").addEventListener("click", (e) => {
