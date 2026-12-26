@@ -113,7 +113,7 @@
     },
     /* Official trade site search for this base, cheapest first. A manual check until rare pricing is wired. */
     tradeUrl(it, league) {
-      const q = { query: { status: { option: "any" }, type: it.base, stats: [{ type: "and", filters: [] }] }, sort: { price: "asc" } };
+      const q = { query: { status: { option: "available" }, type: it.base, stats: [{ type: "and", filters: [] }] }, sort: { price: "asc" } };
       if (it.rarity === "unique") q.query.name = it.name;
       return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league || this.snap.league)}?q=${encodeURIComponent(JSON.stringify(q))}`;
     },
