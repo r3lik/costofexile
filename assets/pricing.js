@@ -73,11 +73,54 @@
           fetch(`${API}/v1/prices`, { method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ key: m.key, league, prices: m.prices }) }).catch(() => {});
         }
+        if (m.type === "result") T.live.observe(league, jobs[m.index]?.base, m.searchId, m.listings);
         onEvent(m);
         if (m.type === "done" || m.type === "stopped") window.removeEventListener("message", handler);
       };
       window.addEventListener("message", handler);
       window.postMessage({ source: "coe-page", type: "price", jobs: jobs.map((j) => ({ key: j.key, league, strict: j.strict, loose: j.loose, widest: j.widest || undefined, force: !!j.force })), divValue }, location.origin);
+    },
+    /* Market data: the listings a search saw (item + price; the helper already left out everything about the
+       seller) go to our API, which learns from them which mods move prices. */
+    observe(league, base, grp, listings) {
+      if (!base || !grp || !listings?.length) return;
+      const clean = listings.map(({ online, ...l }) => l);
+      fetch(`${API}/v1/market`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ league, base, grp, listings: clean.slice(0, 20) }) }).catch(() => {});
+    },
+    /* Upgrades: the trade search for one equipped item and goal (our API builds it). */
+    async upQuery(item, league, goal, gain, budgetDiv, keepRes) {
+      const ex = T.snap.currency.find((c) => c.id === "exalted")?.div;
+      const budget_ex = budgetDiv && ex ? budgetDiv / ex : null;
+      const r = await fetch(`${API}/v1/upgrades/query`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ league, goal, gain, budget_ex, keep_res: !!keepRes,
+          item: { base: item.base, rarity: item.rarity, mods: (item.mods || []).slice(0, 20), quality: item.quality || undefined } }), signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    },
+    async upScore(item, goal, listings) {
+      const r = await fetch(`${API}/v1/upgrades/score`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ goal, listings: listings.slice(0, 20),
+          item: { base: item.base, rarity: item.rarity, mods: (item.mods || []).slice(0, 20), quality: item.quality || undefined } }), signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error(r.status);
+      return (await r.json()).scores;
+    },
+    /* Run upgrade searches through the helper (1.0+). jobs: [{key, base, query}]. onEvent gets the helper's
+       messages with the "up-" taken off: progress | result {listings, total, searchId} | waiting | log | stopped | done. */
+    upgrade(jobs, league, onEvent) {
+      const divValue = Object.fromEntries(T.snap.currency.map((c) => [c.id, c.div]));
+      const handler = (e) => {
+        if (e.source !== window || e.data?.source !== "coe-helper") return;
+        const m = e.data;
+        if (m.type === "disconnected" || (m.type === "stopped" && m.code === "user")) { window.removeEventListener("message", handler); return onEvent({ ...m, type: "stopped" }); }
+        if (!String(m.type).startsWith("up-")) return;
+        const ev = { ...m, type: m.type.slice(3) };
+        if (ev.type === "result") T.live.observe(league, jobs[ev.index]?.base, ev.searchId, ev.listings);
+        onEvent(ev);
+        if (ev.type === "done" || ev.type === "stopped") window.removeEventListener("message", handler);
+      };
+      window.addEventListener("message", handler);
+      window.postMessage({ source: "coe-page", type: "upgrade", jobs: jobs.map((j) => ({ key: j.key, league, query: j.query })), divValue }, location.origin);
     },
   };
   const CoeMedian = (a) => { const s = [...a].sort((x, y) => x - y), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };

@@ -114,6 +114,45 @@
 .tag{position:absolute;right:3px;bottom:3px;z-index:1;font:700 .8rem/1 var(--f-body);padding:4px 5px;border-radius:2px;background:#000;border:1px solid var(--rule-hi);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 .tag .u{margin-left:2px}.tag .u.chaos{color:var(--chaos)}.tag .u.ex{color:var(--ex)}.tag .u.div{color:var(--div)}
 .tag.q{border-style:dashed;border-color:var(--ink-3);min-width:20px;text-align:center}
+.tag.qd{opacity:.45}
+/* right column tabs + Upgrades */
+.sect.stabs{display:flex;gap:22px;align-items:baseline;justify-content:flex-start}.stabs h2{margin:0}
+.stab{all:unset;cursor:pointer;color:var(--ink-3);border-bottom:2px solid transparent;padding-bottom:3px}
+.stab.on{color:var(--ink);border-bottom-color:currentColor}.stab:focus-visible{outline:1px solid var(--ink-3)}
+#upg .seg{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:0;margin:10px 0 8px;scrollbar-width:none}
+#upg .seg button{flex:1 0 auto;padding:5px 8px;font-size:.82rem;white-space:nowrap}
+@media (max-width:440px){#upg .seg button{padding:5px 6px;font-size:.78rem}}
+#upg .seg .lg{display:none}
+#upg .uopt{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:nowrap}
+#upg .ul{color:var(--ink-3);font-size:.8rem;min-width:52px}
+#upg .chip{padding:3px 8px;font-size:.8rem;border:1px solid var(--line);background:none;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+#upg .chip{border:1px solid var(--line)!important}#upg .chip.on{border-color:var(--ink-2)!important;color:var(--ink);background:rgba(255,255,255,.06)}
+#upg .ukeep input{width:auto;margin:0}#upg .ukeep{display:flex;gap:6px;align-items:center;justify-content:flex-start;font-size:.84rem;color:var(--ink-2);margin:8px 0 10px}
+#upg .unote{font-size:.84rem;color:var(--ink-3);margin:8px 0}#upg .unote.neg{color:var(--neg)}
+#upg .usub{font-size:.78rem;margin-left:8px}
+#upg .urows{list-style:none;margin:12px 0 0;padding:0}
+#upg .urow{border-top:1px solid var(--line);padding:8px 0}
+#upg .uhead{all:unset;display:flex;gap:10px;align-items:center;width:100%;cursor:pointer}
+#upg .uhead[disabled]{cursor:default}
+#upg .us{font-family:var(--f-poe);min-width:62px;font-size:.9rem}
+#upg .ut{flex:1;font-size:.86rem;min-width:0}#upg .ut small{display:block;color:var(--ink-3);font-size:.76rem}
+#upg .chev{color:var(--ink-3);transition:transform .15s}#upg .urow.open .chev{transform:rotate(90deg)}
+#upg .ugo{font-size:.78rem;margin:4px 0 0 72px}
+#upg .usort{display:flex;gap:6px;margin:10px 0 6px}
+#upg .ucards{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#upg .ucard{border:1px solid var(--line);padding:9px 10px;background:var(--card,rgba(255,255,255,.02))}
+#upg .uh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+#upg .unm{font-family:var(--f-poe);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#upg .unm.r-unique{color:var(--u)}#upg .unm.r-rare{color:var(--r-rare)}#upg .unm.r-magic{color:var(--r-magic)}
+#upg .ub{font-size:.76rem;color:var(--ink-3);margin-top:2px}#upg .ub .on{color:var(--ok)}
+#upg .ug{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+#upg .gchip,#upg .dchip{font-size:.76rem;padding:1px 6px;border:1px solid var(--line)}
+#upg .gchip{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
+#upg .dchip.up{color:var(--ok)}#upg .dchip.dn{color:var(--neg);border-color:color-mix(in srgb,var(--neg) 45%,transparent)}
+#upg .upd{font-size:.76rem;color:var(--ink-3);margin-top:4px}
+#upg .umods{font-size:.78rem;color:var(--ink-2);margin-top:6px}#upg .umods ul{margin:4px 0 0;padding-left:16px}
+#upg .utr{display:inline-block;font-size:.8rem;margin-top:6px}
+#dollbox .upmark{position:absolute;left:2px;top:2px;font-size:.62rem;line-height:1.2;padding:0 3px;color:var(--ok);background:rgba(0,0,0,.75);border:1px solid color-mix(in srgb,var(--ok) 50%,transparent);pointer-events:none;white-space:nowrap}.px .srch{color:var(--ink-3);font-size:.86rem;white-space:nowrap}
 .tag.run{border-color:var(--t-mid);color:var(--t-text)}
 .lower{display:flex;gap:var(--g);margin-top:18px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
 .lower .grp{display:flex;gap:var(--g);align-items:center;flex-wrap:wrap;justify-content:center}
@@ -146,7 +185,7 @@
 
 /* below the lists: confidence mix, SC/HC comparison, paid vs market, crafting floor */
 .below{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:28px 36px;margin-top:44px;align-items:start}
-.cbox{padding:18px 20px}
+.cbox{padding:18px 20px}.sideconf{margin-top:22px}
 .cbox .lab2{color:var(--ink-3);font-size:.95rem}
 .ap-mix{display:flex;height:6px;margin:12px 0 6px;background:var(--rule);gap:1px}.ap-mix span{display:block;height:100%}
 .ap-warn{color:var(--neg);font-size:.95rem;margin:12px 0 0}
@@ -226,14 +265,16 @@
     <div class="trip">
       <section class="altar" aria-label="Equipped items"><div class="dollcol"><div class="panel frame" id="dollbox"></div>
         <p class="hint">Hover or tap an item for its price. <b>?</b> means it still needs a price.</p></div></section>
-      <section class="side" aria-labelledby="h-todo"><div class="sect"><h2 id="h-todo">Needs a price</h2></div><div class="grp-h">rares and magic items, from trade listings</div><ul class="vl" id="todo"></ul></section>
+      <section class="side" aria-labelledby="h-todo"><div class="sect stabs" role="tablist"><h2><button role="tab" class="stab on" data-tab="todo" id="h-todo">Needs a price</button></h2><h2><button role="tab" class="stab" data-tab="up" id="h-up">Upgrades</button></h2></div>
+        <div class="tpane" data-pane="todo"><div class="grp-h">rares and magic items, from trade listings</div><ul class="vl" id="todo"></ul>
+          <div class="sideconf"><div class="rule"><b>How sure these prices are</b> <a class="rule-more" href="confidence">What this means ›</a></div><div class="panel cbox" id="confbox"></div></div></div>
+        <div class="tpane" data-pane="up" hidden><div id="upg"></div></div></section>
     </div>
     <section class="items" aria-labelledby="h-priced"><div class="sect"><h2 id="h-priced">Priced</h2><span class="grp-h" id="g-priced"></span></div><div id="priced"></div></section>
     <section class="vot" id="vot" aria-labelledby="h-vot" hidden><div class="sect"><h2 id="h-vot">Value over time</h2><span class="grp-h" id="vot-sum"></span></div>
       <div class="panel vot-box"><div class="vot-lg"><span><i class="u"></i>Uniques</span><span><i class="r"></i>Rares</span><span><i class="h"></i>Rares not re-priced for 3+ days</span><span><i class="pt"></i>Opened that day</span><span><i class="pf"></i>Filled in from daily prices</span></div>
         <div id="vot-chart"></div><p class="vot-read" id="vot-read"></p></div></section>
     <div class="below">
-      <section><div class="rule"><b>How sure these prices are</b> <a class="rule-more" href="confidence">What this means ›</a></div><div class="panel cbox" id="confbox"></div></section>
       <section><div class="rule"><b>Paid vs market</b> what you logged <a class="rule-more" href="ledger.html">Edit what I paid ›</a></div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
         <p class="ap-note">Paid prices are converted at the Divine rate on the day you bought, so a 15 ex boot bought when 1 div = 290 ex stays 15 ex of that day's money.</p></section>
       <section><div class="rule"><b>Crafting spend</b> minimum</div><table><tbody id="craft"></tbody></table>
@@ -284,6 +325,7 @@
 <script src="assets/pricing.js"></script>
 <script src="assets/pob.js"></script>
 <script src="assets/icons.js"></script>
+<script src="assets/upgrades.js"></script>
 <script>
 CostPoB.dedupe();
 const SAVED = CostPoB.list();
@@ -804,7 +846,7 @@ Cost.boot("character.html", async T => {
   bandStuck();
   // run the helper over some items; force = search again even if priced (re-price)
   const runJobs = (list, force) => {
-    const jobs = list.map(x => ({ index: x.i, ...x.p.it._live, force }));
+    const jobs = list.map(x => ({ index: x.i, ...x.p.it._live, base: x.p.it.base, force }));
     const names = Object.fromEntries(priced.map((p, i) => [i, p.it.name]));
     if (!jobs.length) return;
     if (T.live.helper.version) { tipHide(); startPricing(T, T.snap.league, jobs, names); }
@@ -829,10 +871,12 @@ Cost.boot("character.html", async T => {
   // ---------- equipment doll ----------
   const bySlot = s => priced.findIndex(x => x.it.slot === s);
   const tagHtml = (p, i) => {
-    if (p.div == null) return RUN.state[i] === "searching" ? `<span class="tag q run" aria-hidden="true"><span class="spin">⧗</span></span>` : `<span class="tag q" aria-hidden="true">?</span>`;
+    // being priced right now (also a re-price): a searching mark instead of the old price; queued: dimmed
+    if (RUN.active && RUN.state[i] === "searching") return `<span class="tag q run" aria-hidden="true"><span class="spin">⧗</span></span>`;
+    if (p.div == null) return `<span class="tag q${RUN.active && RUN.state[i] === "queued" ? " qd" : ""}" aria-hidden="true">?</span>`;
     const unit = T.pickUnit(p.div), [a, b] = T.fmtN(T.toUnits(p.div)[unit]).split(".");
     // phones drop the decimals to fit, except below 1 (0.4 ex must not read as 0)
-    return `<span class="tag">${a}${b ? `<span class="${/^-?0$/.test(a) ? "" : "dec"}">.${b}</span>` : ""}<span class="u ${unit}">${{ ex: "ex", chaos: "c", div: "div" }[unit]}</span></span>`;
+    return `<span class="tag${RUN.active && RUN.state[i] === "queued" ? " qd" : ""}">${a}${b ? `<span class="${/^-?0$/.test(a) ? "" : "dec"}">.${b}</span>` : ""}<span class="u ${unit}">${{ ex: "ex", chaos: "c", div: "div" }[unit]}</span></span>`;
   };
   const cellSize = (it, max) => { const s = CostIcons.size(it, T) || max || [1, 1]; return max ? [Math.min(s[0], max[0]), Math.min(s[1], max[1])] : s; };
   const slotBtn = (i, area, max) => { const p = priced[i], [w, h] = cellSize(p.it, max);
@@ -862,7 +906,8 @@ Cost.boot("character.html", async T => {
   const card = i => { const p = priced[i];
     return `<li class="r-${p.it.rarity}" data-slot="${T.esc(p.it.slot)}">${CostIcons.cell(p.it, T)}
       <a class="nm" href="${href(p)}" title="${T.esc(p.it.name)}">${T.esc(p.it.name)}</a>
-      <span class="px">${T.price(p.div)}${B ? `<span class="px2">${B.lab} ${B.fmt(B.r[i].div)}</span>` : ""}</span>
+      <span class="px">${RUN.active && RUN.state[i] === "searching" ? `<span class="srch"><span class="spin">⧗</span> searching…</span>`
+        : RUN.active && RUN.state[i] === "queued" ? `<span class="srch">queued</span>` : `${T.price(p.div)}${B ? `<span class="px2">${B.lab} ${B.fmt(B.r[i].div)}</span>` : ""}`}</span>
       <span class="sub" title="${T.esc(LABEL[p.it.slot] + " · " + p.it.base)}">${LABEL[p.it.slot]} · ${T.esc(p.it.base)}${p.it.paid ? ' · <span class="paid">paid ✓</span>' : ""}</span>
       <span class="meta" title="${T.esc(srcLabel(p))}">${T.confHtml(p.conf)}${p.n != null ? ` <span class="num">${p.n}</span> listings` : ` ${srcLabel(p)}`}</span>
       <span class="vbar" aria-hidden="true"><span style="width:${Math.max(1, p.div / max * 100)}%"></span></span></li>`; };
@@ -876,6 +921,14 @@ Cost.boot("character.html", async T => {
       <span class="who"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}</a><span class="sub">${LABEL[p.it.slot]} · ${T.esc(p.it.base)}${st ? ` · <span class="st">${st === "searching" ? '<span class="spin">⧗</span> searching…' : st === "queued" ? "queued" : st === "none" ? "no listings found" : ""}</span>` : ""}${B && B.r[i].div != null ? ` · ${B.lab} ${B.fmt(B.r[i].div)}` : ""}</span></span>
       <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("") || `<li class="empty allp"><span class="ok">✓</span> Every item on this character has a price.${live.length ? ` Rares priced ${T.ago(oldest)}.` : ""}${live.length && apiOK && !RUN.active ? ` <button class="lnk" id="repriceall2">Re-price all</button>` : ""}</li>`;
   document.querySelector("#repriceall2")?.addEventListener("click", repriceAll);
+  // right-hand column: "Needs a price" | "Upgrades" (remembered in this browser)
+  const tab = localStorage.getItem("cost.sidetab") === "up" ? "up" : "todo";
+  document.querySelectorAll(".stab").forEach(b => { b.classList.toggle("on", b.dataset.tab === tab); b.setAttribute("aria-selected", b.dataset.tab === tab);
+    b.onclick = () => { localStorage.setItem("cost.sidetab", b.dataset.tab); Cost.emit?.(); }; });
+  document.querySelectorAll(".tpane").forEach(p => p.hidden = p.dataset.pane !== tab);
+  if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { T, key, league: T.snap.league, RO,
+    items: priced.map(p => p.it) });
+  else document.querySelectorAll("#dollbox .upmark").forEach(e => e.remove());
   // "check trade": with the helper the search opens by id with every filter; otherwise the long link
   document.querySelector(".trip").onclick = e => { const t = e.target.closest(".tr[data-i]"); if (!t) return; e.preventDefault();
     const p = priced[+t.dataset.i]; T.live.openTrade(p.it._live, T.snap.league, tradeUrl(p)); };
@@ -894,7 +947,7 @@ Cost.boot("character.html", async T => {
         ${B ? `<div><span class="k">At ${B.lab} prices </span><span class="w">${B.fmt(B.r[i].div)}</span></div>` : ""}
         ${it.paid ? `<div><span class="k">You paid </span><span class="w">${T.price(paidDiv(T, it.paid))}</span></div>` : ""}
         <div class="k">${p.src === "live" ? `Priced ${T.ago(it._live.price.at)}` : p.src === "ninja" ? `poe.ninja · updated ${T.ago(T.snap.fetched)}` : ""}</div>
-        <div class="acts">${p.src === "live" && canRun ? `<button class="btn sm" data-act="reprice" data-i="${i}">${T.mark()} Re-price</button>` : ""}<a class="btn sm" href="${href(p)}">Item details</a></div>`
+        <div class="acts">${p.src === "live" && canRun ? `<button class="btn sm" data-act="reprice" data-i="${i}">${T.mark()} Re-price</button>` : ""}<a class="btn sm tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}">${it.rarity === "unique" || it._live ? "Trade ↗" : "Base type ↗"}</a><a class="btn sm" href="${href(p)}">Item details</a></div>`
       : `<div class="w need">Needs a price</div><div class="note">${it.rarity === "magic" ? "Magic" : "Rare"} items are priced from similar listings on the official trade site.</div>
         <div class="acts">${canPrice ? `<button class="btn primary sm" data-act="price">${T.mark()} Price automatically</button>` : ""}<a class="btn sm tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}">${it._live ? "Check trade ↗" : "Base type only ↗"}</a><a class="btn sm" href="${href(p)}">Item details</a></div>`}</div>` };
   };

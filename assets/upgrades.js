@@ -1,0 +1,155 @@
+/* CostofExile — Upgrades (character page, right-hand column).
+   For each equipped item, the helper (1.0+) runs one trade search our API builds: same kind of item, at least
+   +X% of the chosen goal, within a budget, keeping resistances if asked. Our API scores what comes back against
+   the equipped item. Numbers are the ITEM's (what it adds): whole-character damage needs Path of Building.
+   Results are kept per character in this browser (cost.up.<character id>). */
+(() => {
+  const GOALS = [
+    ["life", "Life", "Life"], ["res", "Resistances", "Res"], ["es", "Energy Shield", "ES"],
+    ["ar", "Armour", "Armour"], ["ev", "Evasion", "Evasion"], ["dps", "Weapon DPS", "Wpn DPS"], ["ms", "Movement speed", "Speed"],
+  ];
+  const UNIT = { life: "life", res: "% res", es: "ES", ar: "armour", ev: "evasion", dps: "pDPS", ms: "% speed" };
+  const DIFF = { life: "life", res: "res", fire: "fire res", cold: "cold res", lightning: "light. res", chaos: "chaos res",
+                 es: "ES", ar: "armour", ev: "evasion", dps: "pDPS", ms: "% speed" };
+  const GEAR = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "amulet", "ring1", "ring2", "belt"];
+  const ARM = ["offhand", "helmet", "body", "gloves", "boots"];
+  const LBL = { weapon: "Weapon", offhand: "Off-hand", helmet: "Helmet", body: "Body", gloves: "Gloves", boots: "Boots",
+                amulet: "Amulet", ring1: "Ring", ring2: "Ring 2", belt: "Belt" };
+  const FRAME = ["n", "magic", "rare", "unique"];
+  const vNum = (v) => (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10);
+
+  const eligible = (goal, it, now) => {
+    if (goal === "dps") return it.slot === "weapon";
+    if (goal === "ms") return it.slot === "boots";
+    if (["es", "ar", "ev"].includes(goal)) return ARM.includes(it.slot) && (now?.[goal] || 0) > 0;
+    return it.slot !== "weapon";
+  };
+
+  const UP = { busy: false, open: null, sort: "value" };
+
+  window.CostUpgrades = {
+    /* ctx: {T, key, items (equipped gear), league, RO, rerender()} */
+    render(box, ctx) {
+      const { T, key, league } = ctx;
+      const SK = "cost.up." + key;
+      const st = Object.assign({ goal: "life", gain: 0.2, budget: 5, keep: true, res: {} }, JSON.parse(localStorage.getItem(SK) || "{}"));
+      const save = () => localStorage.setItem(SK, JSON.stringify(st));
+      const items = ctx.items.filter((it) => GEAR.includes(it.slot));
+      const hv = T.live.helper.version, ok = hv && parseFloat(hv) >= 1;
+      const R = (slot) => st.res[slot + "|" + league];
+      const shown = (r) => (r?.scores || []).map((s, i) => ({ ...s, l: r.listings[i] }))
+        .filter((x) => x.l && x.gain > 0 && (!st.budget || (x.l.div != null && x.l.div <= st.budget)) && (x.pct == null || x.pct >= st.gain * 100 - 0.5));
+      const sorted = (arr) => [...arr].sort(UP.sort === "gain" ? (a, b) => b.gain - a.gain : UP.sort === "cheap" ? (a, b) => (a.l.div ?? 1e9) - (b.l.div ?? 1e9)
+        : (a, b) => (b.per_div ?? 0) - (a.per_div ?? 0));
+      const goalName = (g) => GOALS.find((x) => x[0] === g)[1];
+      const rows = items.map((it) => {
+        const r = R(it.slot), now = r?.now;
+        const can = eligible(st.goal, it, now || (["es", "ar", "ev"].includes(st.goal) ? { [st.goal]: 1 } : null));
+        return { it, r, can, list: r && r.goal === st.goal ? sorted(shown(r)) : [] };
+      }).filter((x) => x.can);
+      const best = (x) => x.list.length ? [...x.list].sort((a, b) => (b.per_div ?? 0) - (a.per_div ?? 0))[0] : null;
+      // doll: a small ▲ +N% on slots with an upgrade for this goal
+      document.querySelectorAll("#dollbox .upmark").forEach((e) => e.remove());
+      rows.forEach((x) => { const b = best(x); if (!b) return;
+        const el = document.querySelector(`#dollbox .slot[data-slot="${CSS.escape(x.it.slot)}"] .cw`);
+        if (el) el.insertAdjacentHTML("beforeend", `<span class="upmark" title="Upgrade found">▲${b.pct != null ? " +" + b.pct + "%" : ""}</span>`); });
+
+      const seg = GOALS.map(([g, full, short]) => `<button class="${st.goal === g ? "on" : ""}" data-goal="${g}" title="${full}"><span class="lg">${full}</span><span class="sh">${short}</span></button>`).join("");
+      const chips = (name, list, cur, fmt) => list.map((v) => `<button class="chip${cur === v ? " on" : ""}" data-${name}="${v}">${fmt(v)}</button>`).join("");
+      const card = (x, it) => {
+        const l = x.l, rar = FRAME[l.frame] || "rare";
+        const mods = [...(l.mods.i || []), ...(l.mods.e || []), ...(l.mods.f || []), ...(l.mods.d || []), ...(l.mods.r || [])];
+        const chipsH = Object.entries(x.diff).filter(([k]) => k !== st.goal && DIFF[k] && !(["fire", "cold", "lightning", "chaos"].includes(k) && !(x.diff[k] < 0)))
+          .slice(0, 5).map(([k, v]) => `<span class="dchip ${v > 0 ? "up" : "dn"}">${v > 0 ? "+" : "−"}${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}</span>`).join("");
+        return `<li class="ucard">
+          <div class="uh"><span class="unm r-${rar}">${T.esc(l.name || l.base)}</span><span class="upx">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</span></div>
+          <div class="ub">${T.esc(l.base)}${l.ilvl ? ` · ilvl ${l.ilvl}` : ""}${l.corrupted ? ' · <span class="neg">corrupted</span>' : ""} · <span class="${l.online ? "on" : "off"}">${l.online ? "● online" : "○ offline"}</span></div>
+          <div class="ug"><span class="gchip">+${T.fmtN(vNum(x.gain))} ${UNIT[st.goal]}${x.pct != null ? ` (+${x.pct}%)` : ""}</span>${chipsH}</div>
+          ${x.per_div ? `<div class="upd">${T.fmtN(vNum(x.per_div))} ${UNIT[st.goal]} per div</div>` : ""}
+          <details class="umods"><summary>Mods</summary><ul>${mods.map((m) => `<li>${T.esc(m)}</li>`).join("")}</ul></details>
+          <a class="utr" href="https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}/${encodeURIComponent(R(it.slot).searchId)}" target="_blank" rel="noopener">View on trade ↗</a>
+        </li>`;
+      };
+      const row = (x) => {
+        const r = x.r, b = best(x), open = UP.open === x.it.slot && x.list.length;
+        const stale = r && r.goal !== st.goal;
+        const nowTxt = r?.now ? `now ${T.fmtN(vNum(r.now[st.goal] || 0))} ${UNIT[st.goal]}` : "";
+        const st2 = UP.busy && UP.state?.[x.it.slot];
+        return `<li class="urow${open ? " open" : ""}" data-slot="${T.esc(x.it.slot)}">
+          <button class="uhead" data-open="${T.esc(x.it.slot)}"${x.list.length ? "" : " disabled"}>
+            <span class="us r-${x.it.rarity}">${LBL[x.it.slot]}</span>
+            <span class="ut">${st2 === "searching" ? '<span class="spin">⧗</span> searching…' : st2 === "queued" ? "queued"
+              : b ? `<b>+${T.fmtN(vNum(b.gain))} ${UNIT[st.goal]}${b.pct != null ? ` (+${b.pct}%)` : ""}</b> for ${T.price(b.l.div)}`
+              : r && !stale ? `<span class="muted">nothing in budget${r.total ? ` (${r.total} found)` : ""}</span>`
+              : stale ? `<span class="muted">searched for ${T.esc(goalName(r.goal))}</span>` : `<span class="muted">not searched</span>`}
+              ${nowTxt ? `<small>${nowTxt}${x.list.length ? ` · ${x.list.length} found` : ""}</small>` : ""}</span>
+            ${x.list.length ? `<span class="chev" aria-hidden="true">›</span>` : ""}</button>
+          ${!UP.busy && ok && !ctx.RO ? `<button class="lnk ugo" data-go="${T.esc(x.it.slot)}">${r && !stale ? "Search again" : "Find upgrades"}</button>` : ""}
+          ${open ? `<div class="usort">${[["value", "Best value"], ["gain", "Biggest gain"], ["cheap", "Cheapest"]].map(([k, t]) => `<button class="chip${UP.sort === k ? " on" : ""}" data-sort="${k}">${t}</button>`).join("")}</div>
+            <ul class="ucards">${x.list.slice(0, 8).map((c) => card(c, x.it)).join("")}</ul>` : ""}
+        </li>`;
+      };
+      const todo = rows.filter((x) => !(x.r && x.r.goal === st.goal));
+      box.innerHTML = `
+        <div class="ugoal seg" role="group" aria-label="Goal">${seg}</div>
+        <div class="uopt"><span class="ul">At least</span>${chips("gain", [0.1, 0.2, 0.3], st.gain, (v) => `+${Math.round(v * 100)}%`)}</div>
+        <div class="uopt"><span class="ul">Up to</span>${chips("budget", [1, 5, 20, 50], st.budget, (v) => `${v} div`)}</div>
+        <label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>
+        ${st.goal === "dps" ? `<p class="unote">The weapon's own physical DPS. Your skills' damage needs Path of Building.</p>` : ""}
+        ${ctx.RO ? `<p class="unote">Upgrades search with your own trade login: import the character to use them.</p>`
+          : !hv ? `<p class="unote">Needs the CostofExile.com Helper: <a href="${T.stores.chrome}" target="_blank" rel="noopener">Add to Chrome ↗</a> · <a href="pricing#helper">other browsers</a></p>`
+          : !ok ? `<p class="unote">Upgrades need helper 1.0 (you have ${T.esc(hv)}). Your browser updates it on its own within a day, or reinstall it from the store.</p>`
+          : UP.busy ? `<p class="unote"><span class="spin">⧗</span> ${T.esc(UP.msg || "Searching…")} <button class="lnk" id="ustop">Stop</button></p>`
+          : `<button class="btn sm primary" id="uscan">Scan ${todo.length || rows.length} slot${(todo.length || rows.length) === 1 ? "" : "s"}</button>
+             <span class="muted usub">${todo.length || rows.length} trade searches, about ${Math.max(1, Math.round((todo.length || rows.length) * 8 / 60))} min</span>`}
+        <ul class="urows">${rows.map(row).join("") || `<li class="empty">No equipped item fits this goal.</li>`}</ul>`;
+
+      const rer = () => CostUpgrades.render(box, ctx);
+      box.querySelectorAll("[data-goal]").forEach((b) => b.onclick = async () => {
+        st.goal = b.dataset.goal; UP.open = null; save(); rer();
+        // listings found for another goal: score them for this one too (no new search needed to compare)
+        for (const x of items) { const r = R(x.slot); if (!r || r.goal === st.goal || !r.listings?.length) continue;
+          if (!eligible(st.goal, x, r.now)) continue;
+          try { const sc = await T.live.upScore(x, st.goal, r.listings); st.res[x.slot + "|" + league] = { ...r, goal: st.goal, scores: sc, rescored: true }; save(); rer(); } catch {} }
+      });
+      box.querySelectorAll("[data-gain]").forEach((b) => b.onclick = () => { st.gain = +b.dataset.gain; save(); rer(); });
+      box.querySelectorAll("[data-budget]").forEach((b) => b.onclick = () => { st.budget = +b.dataset.budget; save(); rer(); });
+      box.querySelector("#ukeep")?.addEventListener("change", (e) => { st.keep = e.target.checked; save(); });
+      box.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { UP.open = UP.open === b.dataset.open ? null : b.dataset.open; rer(); });
+      box.querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { UP.sort = b.dataset.sort; rer(); });
+      box.querySelector("#ustop")?.addEventListener("click", () => window.postMessage({ source: "coe-page", type: "stop" }, location.origin));
+
+      const scan = async (slots) => {
+        const jobs = [];
+        UP.busy = true; UP.state = {}; UP.msg = "Building searches…"; rer();
+        for (const s of slots) {
+          const it = items.find((x) => x.slot === s);
+          try { const q = await T.live.upQuery(it, league, st.goal, st.gain, st.budget, st.keep);
+            jobs.push({ key: s, base: it.base, query: q.query, meta: q }); UP.state[s] = "queued"; }
+          catch { /* API didn't answer for this one: skip it */ }
+        }
+        if (!jobs.length) { UP.busy = false; UP.msg = ""; return rer(); }
+        UP.msg = `Searching 1 of ${jobs.length}…`; rer();
+        T.live.upgrade(jobs, league, async (ev) => {
+          const j = jobs[ev.index];
+          if (ev.type === "progress" && j) { UP.state[j.key] = "searching"; UP.msg = `Searching ${LBL[j.key]} (${ev.index + 1} of ${jobs.length})…`; rer(); }
+          if (ev.type === "waiting") { UP.msg = `Waiting ${ev.seconds} s for the trade site's limit…`; rer(); }
+          if (ev.type === "result" && j) {
+            const it = items.find((x) => x.slot === j.key);
+            let scores = [];
+            try { scores = await T.live.upScore(it, st.goal, ev.listings || []); } catch {}
+            st.res[j.key + "|" + league] = { goal: st.goal, at: Date.now(), total: ev.total, searchId: ev.searchId, listings: ev.listings || [],
+              scores, now: j.meta.now, target: j.meta.target };
+            UP.state[j.key] = "done"; save(); rer();
+          }
+          if (ev.type === "stopped" || ev.type === "done") {
+            UP.busy = false; UP.msg = ev.type === "stopped" && ev.code !== "user" ? "" : ""; rer();
+            if (ev.type === "stopped" && ev.code && ev.code !== "user") box.insertAdjacentHTML("afterbegin", `<p class="unote neg">${T.esc(ev.message || "Stopped.")}</p>`);
+          }
+        });
+      };
+      box.querySelector("#uscan")?.addEventListener("click", () => scan((todo.length ? todo : rows).map((x) => x.it.slot)));
+      box.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => scan([b.dataset.go]));
+    },
+  };
+})();
