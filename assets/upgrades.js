@@ -43,7 +43,7 @@
       const hv = T.live.helper.version, ok = hv && parseFloat(hv) >= 1;
       const R = (slot) => st.res[slot + "|" + league];
       const shown = (r) => (r?.scores || []).map((s, i) => ({ ...s, l: r.listings[i] }))
-        .filter((x) => x.l && x.gain > 0 && (!st.budget || (x.l.div != null && x.l.div <= st.budget)));
+        .filter((x) => x.l && x.gain > 0 && !(st.nouniq && x.l.frame === 3) && (!st.budget || (x.l.div != null && x.l.div <= st.budget)));
       const sorted = (arr) => [...arr].sort(UP.sort === "gain" ? (a, b) => b.gain - a.gain : UP.sort === "cheap" ? (a, b) => (a.l.div ?? 1e9) - (b.l.div ?? 1e9)
         : (a, b) => (b.per_div ?? 0) - (a.per_div ?? 0));
       const goalName = (g) => GOALS.find((x) => x[0] === g)[1];
@@ -106,13 +106,14 @@
       const todo = rows.filter((x) => !(x.r && x.r.goal === st.goal));
       const n = todo.length || rows.length;
       const gl = GOALS.find((g) => g[0] === st.goal)[1];
-      const summary = `${gl} · at least +${Math.round(st.gain * 100)}% · up to ${st.budget} div each${st.keep && st.goal !== "all" && st.goal !== "res" ? " · keeps your res" : ""}`;
+      const summary = `${gl} · at least +${Math.round(st.gain * 100)}% · up to ${st.budget} div each${st.keep && st.goal !== "all" && st.goal !== "res" ? " · keeps your res" : ""}${st.nouniq ? " · no uniques" : ""}`;
       box.innerHTML = `
         <div class="ugoal seg" role="group" aria-label="Goal">${seg}</div>
         <details class="uset"${UP.setOpen ? " open" : ""}><summary><span>${T.esc(summary)}</span><span class="uedit">Change</span></summary>
           <div class="uopt"><span class="ul">At least</span>${chips("gain", [0.05, 0.1, 0.2, 0.3], st.gain, (v) => `+${Math.round(v * 100)}%`)}</div>
           <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">each</span></div>
           ${st.goal !== "all" && st.goal !== "res" ? `<label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>` : ""}
+          <label class="ukeep"><input type="checkbox" id="unouniq"${st.nouniq ? " checked" : ""}> Exclude uniques</label>
           <p class="unote">${ctx.level ? `Only gear you can wear by level ${Math.min(100, ctx.level + 3)}. ` : ""}${st.goal === "all" ? "Counts life, resistance and energy shield together, so one may drop a little. " : ""}${st.goal === "dps" ? "The weapon's own physical DPS, not your skills' damage. " : ""}Best value = most gained for the price. <b>Beta:</b> still being tuned, so double-check an item on the trade site before buying.</p>
         </details>
         ${ctx.RO ? `<p class="unote">Upgrades search with your own trade login: import the character to use them.</p>`
@@ -134,17 +135,23 @@
       box.querySelectorAll("[data-gain]").forEach((b) => b.onclick = () => { st.gain = +b.dataset.gain; save(); rer(); });
       box.querySelectorAll("[data-budget]").forEach((b) => b.onclick = () => { st.budget = +b.dataset.budget; save(); rer(); });
       box.querySelector("#ukeep")?.addEventListener("change", (e) => { st.keep = e.target.checked; save(); });
+      // excluding uniques: hide them from results already found now; new searches leave them out entirely
+      box.querySelector("#unouniq")?.addEventListener("change", (e) => { st.nouniq = e.target.checked; save(); rer(); });
       box.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { UP.open = UP.open === b.dataset.open ? null : b.dataset.open; rer(); });
       box.querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { UP.sort = b.dataset.sort; rer(); });
-      // "View this item": the trade site has no link to one listing, so search again for exactly it: the same search
-      // plus its exact asking price (amount + currency). That leaves that listing, or one or two near-identical ones.
+      // "Trade": the trade site has no link to one listing, so search for exactly it: its base type, rarity, item level,
+      // name (uniques) and exact asking price, plus the scan's own filters when we have them. That leaves that listing.
       box.querySelectorAll("[data-one]").forEach((a) => a.onclick = (e) => {
         const r = R(a.dataset.one), l = r?.listings?.find((x) => x.iid === a.dataset.iid);
-        if (!r?.query || !l || !(l.amount > 0) || !l.currency) return;   // fall back to the whole search (the link)
+        if (!l || !(l.amount > 0) || !l.currency) return;   // nothing to pin it down by: open the whole search (the link)
         e.preventDefault();
-        const q = JSON.parse(JSON.stringify(r.query));
-        q.query.filters = q.query.filters || {};
-        q.query.filters.trade_filters = { filters: { price: { option: l.currency, min: l.amount, max: l.amount } } };
+        const q = r.query ? JSON.parse(JSON.stringify(r.query)) : { query: { status: { option: "available" }, stats: [] }, sort: { price: "asc" } };
+        const f = q.query.filters = q.query.filters || {};
+        q.query.type = l.base;
+        if (l.frame === 3 && l.name) q.query.name = l.name;
+        f.type_filters = { filters: { ...(f.type_filters?.filters || {}), rarity: { option: l.frame === 3 ? "unique" : l.frame === 1 ? "magic" : "rare" } } };
+        if (l.ilvl) f.misc_filters = { filters: { ...(f.misc_filters?.filters || {}), ilvl: { min: l.ilvl, max: l.ilvl } } };
+        f.trade_filters = { filters: { price: { option: l.currency, min: l.amount, max: l.amount } } };
         const url = `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(q))}`;
         T.live.openTrade({ key: "up-" + a.dataset.one, strict: q }, league, url);
       });
@@ -155,7 +162,7 @@
         UP.busy = true; UP.state = {}; UP.msg = "Building searches…"; rer();
         for (const s of slots) {
           const it = items.find((x) => x.slot === s);
-          try { const q = await T.live.upQuery(it, league, st.goal, st.gain, st.budget, st.keep);
+          try { const q = await T.live.upQuery(it, league, st.goal, st.gain, st.budget, st.keep, st.nouniq);
             jobs.push({ key: s, base: it.base, query: q.query, meta: q }); UP.state[s] = "queued"; }
           catch { /* API didn't answer for this one: skip it */ }
         }
