@@ -75,16 +75,30 @@
   .band .go .warn{font-size:.8rem;max-width:9em}
 }
 
-/* three columns: Priced · equipment doll · Needs a price */
-.trip{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:28px;align-items:start;padding-top:28px}
+/* top row: equipment doll · Needs a price; the priced items fill the full width below as a card grid */
+.trip{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px 40px;align-items:start;padding-top:28px}
 .trip>.side{min-width:0}
 .sect{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 4px}
 .sect h2{font-size:1.4rem}
 .grp-h{color:var(--ink-3);font-size:.92rem;margin:0 0 6px}
 .altar{display:flex;justify-content:center;background:radial-gradient(420px 340px at 50% 45%,color-mix(in srgb,var(--blood) 9%,transparent),transparent 70%)}
 .altar .hint{color:var(--ink-3);font-size:.95rem;text-align:center;margin:12px auto 0;max-width:30em}
-@media (max-width:1240px){.trip{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.trip .altar{grid-column:1/-1;grid-row:1}}
-@media (max-width:760px){.trip{grid-template-columns:minmax(0,1fr)}}
+.trip .side{max-width:560px}
+@media (max-width:1000px){.trip{grid-template-columns:minmax(0,1fr)}.trip .side{max-width:none}}
+.items{margin-top:36px}
+.items>.sect{justify-content:flex-start;gap:14px;border-bottom:1px solid var(--rule-hi);padding-bottom:6px;margin-bottom:4px}
+.items>.sect .grp-h{margin:0}
+.ig-h{display:flex;align-items:baseline;gap:10px;margin:18px 0 2px;font:600 1rem/1.2 var(--f-body);color:var(--ink-2)}
+.ig-h .num{color:var(--ink-3);font-weight:400}
+.vl.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));column-gap:28px}
+.vl.cards li{grid-template-columns:40px minmax(0,1fr) auto;grid-template-rows:auto auto auto;row-gap:3px}
+.vl.cards li>.cellbox{grid-row:1/3}
+.vl.cards .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.vl.cards .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vl.cards .px{grid-column:3;grid-row:1}
+.vl.cards .meta{grid-column:3;grid-row:2;justify-self:end;white-space:nowrap;color:var(--ink-3);font-size:.9rem}
+.vl.cards .nm{grid-column:2;grid-row:1}.vl.cards .sub{grid-column:2;grid-row:2}
+.vl.cards .vbar{grid-column:2/-1;grid-row:3}
 
 /* equipment doll: 8 x 7 cells, every item at its real inventory size */
 .dollcol{--c:56px;--g:6px}
@@ -189,11 +203,11 @@
   <section class="band" id="band" aria-label="Gear value summary"></section>
   <div class="wrap">
     <div class="trip">
-      <section class="side" aria-labelledby="h-priced"><div class="sect"><h2 id="h-priced">Priced</h2></div><div class="grp-h" id="g-priced"></div><ul class="vl" id="priced"></ul></section>
       <section class="altar" aria-label="Equipped items"><div class="dollcol"><div class="panel frame" id="dollbox"></div>
         <p class="hint">Hover or tap an item for its price. <b>?</b> means it still needs a price.</p></div></section>
       <section class="side" aria-labelledby="h-todo"><div class="sect"><h2 id="h-todo">Needs a price</h2></div><div class="grp-h">rares and magic items, from trade listings</div><ul class="vl" id="todo"></ul></section>
     </div>
+    <section class="items" aria-labelledby="h-priced"><div class="sect"><h2 id="h-priced">Priced</h2><span class="grp-h" id="g-priced"></span></div><div id="priced"></div></section>
     <div class="below">
       <section><div class="rule"><b>How sure these prices are</b> <a class="rule-more" href="confidence.html">What this means ›</a></div><div class="panel cbox" id="confbox"></div></section>
       <section><div class="rule"><b>Paid vs market</b> from your purchases</div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
@@ -667,10 +681,19 @@ Cost.boot("character.html", async T => {
   document.querySelector("#h-todo").textContent = todo.length ? `Needs a price · ${todo.length}` : "All priced";
   document.querySelector("#h-todo").closest(".side").querySelector(".grp-h").textContent = todo.length ? "rares and magic items, from trade listings" : "";
   document.querySelector("#g-priced").textContent = `most valuable first · ${tag(T.snap.league)} prices`;
-  document.querySelector("#priced").innerHTML = order.map(i => { const p = priced[i];
+  // priced items as a full-width card grid, grouped (Gear / Jewels / Flasks & charms), most valuable first in each
+  const card = i => { const p = priced[i];
     return `<li class="r-${p.it.rarity}" data-slot="${T.esc(p.it.slot)}">${CostIcons.cell(p.it, T)}
-      <span class="who"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}</a><span class="sub">${LABEL[p.it.slot]} · ${T.esc(p.it.base)} · ${srcLabel(p)} ${T.confHtml(p.conf)}${p.n != null ? ` <span class="num">${p.n}</span> listings` : ""}${p.it.paid ? ' · <span class="paid">paid ✓</span>' : ""}</span></span>
-      <span class="px">${T.price(p.div)}${B ? `<span class="px2">${B.lab} ${B.fmt(B.r[i].div)}</span>` : ""}</span><span class="vbar" aria-hidden="true"><span style="width:${Math.max(1, p.div / max * 100)}%"></span></span></li>`; }).join("") || `<li class="empty">Nothing priced yet.</li>`;
+      <a class="nm" href="${href(p)}" title="${T.esc(p.it.name)}">${T.esc(p.it.name)}</a>
+      <span class="px">${T.price(p.div)}${B ? `<span class="px2">${B.lab} ${B.fmt(B.r[i].div)}</span>` : ""}</span>
+      <span class="sub" title="${T.esc(LABEL[p.it.slot] + " · " + p.it.base)}">${LABEL[p.it.slot]} · ${T.esc(p.it.base)}${p.it.paid ? ' · <span class="paid">paid ✓</span>' : ""}</span>
+      <span class="meta" title="${T.esc(srcLabel(p))}">${T.confHtml(p.conf)}${p.n != null ? ` <span class="num">${p.n}</span> listings` : ` ${srcLabel(p)}`}</span>
+      <span class="vbar" aria-hidden="true"><span style="width:${Math.max(1, p.div / max * 100)}%"></span></span></li>`; };
+  const groupOf = i => /^jewel/.test(priced[i].it.slot) ? "Jewels" : /^(flask|charm)/.test(priced[i].it.slot) ? "Flasks & charms" : "Gear";
+  const groups = ["Gear", "Jewels", "Flasks & charms"].map(g => ({ g, ids: order.filter(i => groupOf(i) === g) })).filter(x => x.ids.length);
+  document.querySelector("#priced").innerHTML = groups.map(({ g, ids }) =>
+    `${groups.length > 1 ? `<h3 class="ig-h">${T.esc(g)} <span class="num">${ids.length} · ${T.price(ids.reduce((s, i) => s + priced[i].div, 0))}</span></h3>` : ""}<ul class="vl cards">${ids.map(card).join("")}</ul>`).join("")
+    || `<ul class="vl"><li class="empty">Nothing priced yet.</li></ul>`;
   document.querySelector("#todo").innerHTML = todo.map(i => { const p = priced[i], st = RUN.state[i];
     return `<li class="r-${p.it.rarity}" data-slot="${T.esc(p.it.slot)}">${CostIcons.cell(p.it, T)}
       <span class="who"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}</a><span class="sub">${LABEL[p.it.slot]} · ${T.esc(p.it.base)}${st ? ` · <span class="st">${st === "searching" ? '<span class="spin">⧗</span> searching…' : st === "queued" ? "queued" : st === "none" ? "no listings found" : ""}</span>` : ""}${B && B.r[i].div != null ? ` · ${B.lab} ${B.fmt(B.r[i].div)}` : ""}</span></span>
