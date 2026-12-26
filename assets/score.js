@@ -90,6 +90,10 @@
     const crowd = p.source === "shared" ? Math.min(1, 0.8 + 0.07 * (p.contributors || 1)) : 1;
     const ageF = ageH > 12 ? 0.85 : 1;
     let score = Math.min(74, Math.round(80 * (0.3 + 0.7 * L) * spreadF * crowd * ageF));   // rares top out at 3 bars
+    if (p.mode === "widest") {
+      why.unshift(["Few close matches: priced from items that share only its key mods", -1]);
+      score = Math.min(score, 49);
+    }
     if (priced < FEW) {
       why.unshift([`Only ${priced} listing${priced === 1 ? "" : "s"} to go on: the price is their median, a rough guess`, -1]);
       score = Math.min(score, 24);
