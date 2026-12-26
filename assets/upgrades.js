@@ -6,10 +6,10 @@
 (() => {
   const GOALS = [
     ["all", "Life + Res + ES", "All"], ["life", "Life", "Life"], ["res", "Resistances", "Res"], ["es", "Energy Shield", "ES"],
-    ["ar", "Armour", "Armour"], ["ev", "Evasion", "Evasion"], ["dps", "Weapon DPS", "Wpn DPS"], ["ms", "Movement speed", "Speed"],
+    ["ar", "Armour", "Armour"], ["ev", "Evasion", "Evasion"], ["dps", "Weapon DPS", "Wpn DPS"], ["ms", "Movement speed", "Speed"], ["spirit", "Spirit", "Spirit"],
   ];
-  const UNIT = { all: "pts", life: "life", res: "% res", es: "ES", ar: "armour", ev: "evasion", dps: "pDPS", ms: "% speed" };
-  const DIFF = { all: "pts", life: "life", res: "res", fire: "fire res", cold: "cold res", lightning: "light. res", chaos: "chaos res",
+  const UNIT = { spirit: "spirit", all: "pts", life: "life", res: "% res", es: "ES", ar: "armour", ev: "evasion", dps: "pDPS", ms: "% speed" };
+  const DIFF = { spirit: "spirit", all: "pts", life: "life", res: "res", fire: "fire res", cold: "cold res", lightning: "light. res", chaos: "chaos res",
                  es: "ES", ar: "armour", ev: "evasion", dps: "pDPS", ms: "% speed" };
   const GEAR = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "amulet", "ring1", "ring2", "belt"];
   const ARM = ["offhand", "helmet", "body", "gloves", "boots"];
@@ -26,6 +26,7 @@
   const eligible = (goal, it, now) => {
     if (goal === "dps") return it.slot === "weapon";
     if (goal === "ms") return it.slot === "boots";
+    if (goal === "spirit") return ["body", "amulet", "weapon", "offhand", "helmet"].includes(it.slot) || (now?.spirit || 0) > 0;
     if (["es", "ar", "ev"].includes(goal)) return ARM.includes(it.slot) && (now?.[goal] || 0) > 0;
     return it.slot !== "weapon";
   };
@@ -109,12 +110,13 @@
       const summary = `${gl} · at least +${Math.round(st.gain * 100)}% · up to ${st.budget} div each${st.keep && st.goal !== "all" && st.goal !== "res" ? " · keeps your res" : ""}${st.nouniq ? " · no uniques" : ""}`;
       box.innerHTML = `
         <div class="ugoal seg" role="group" aria-label="Goal">${seg}</div>
+        <label class="ugoalsel"><span class="ul">Goal</span><select id="ugoalsel">${GOALS.map(([g, full]) => `<option value="${g}"${st.goal === g ? " selected" : ""}>${full}</option>`).join("")}</select></label>
         <details class="uset"${UP.setOpen ? " open" : ""}><summary><span>${T.esc(summary)}</span><span class="uedit">Change</span></summary>
           <div class="uopt"><span class="ul">At least</span>${chips("gain", [0.05, 0.1, 0.2, 0.3], st.gain, (v) => `+${Math.round(v * 100)}%`)}</div>
           <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">each</span></div>
           ${st.goal !== "all" && st.goal !== "res" ? `<label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>` : ""}
           <label class="ukeep"><input type="checkbox" id="unouniq"${st.nouniq ? " checked" : ""}> Exclude uniques</label>
-          <p class="unote">${ctx.level ? `Only gear you can wear by level ${Math.min(100, ctx.level + 3)}. ` : ""}${st.goal === "all" ? "Counts life, resistance and energy shield together, so one may drop a little. " : ""}${st.goal === "dps" ? "The weapon's own physical DPS, not your skills' damage. " : ""}Best value = most gained for the price. <b>Beta:</b> still being tuned, so double-check an item on the trade site before buying.</p>
+          <p class="unote">${ctx.level ? `Only gear you can wear by level ${Math.min(100, ctx.level + 3)}. ` : ""}${st.goal === "all" ? "Counts life, resistance and energy shield together, so one may drop a little. " : ""}${st.goal === "dps" ? "The weapon's own physical DPS, not your skills' damage. " : ""}Never suggests less spirit than you have, or boots without movement speed. Best value = most gained for the price. <b>Beta:</b> still being tuned, so double-check an item on the trade site before buying.</p>
         </details>
         ${ctx.RO ? `<p class="unote">Upgrades search with your own trade login: import the character to use them.</p>`
           : !hv ? `<p class="unote">Needs the CostofExile.com Helper: <a href="${T.stores.chrome}" target="_blank" rel="noopener">Add to Chrome ↗</a> · <a href="pricing#helper">other browsers</a></p>`
@@ -125,6 +127,8 @@
       box.querySelector(".uset")?.addEventListener("toggle", (e) => { UP.setOpen = e.target.open; });
 
       const rer = () => CostUpgrades.render(box, ctx);
+      // phones: the goal is a dropdown (nine buttons don't fit on one line)
+      box.querySelector("#ugoalsel")?.addEventListener("change", (e) => { const b = box.querySelector(`[data-goal="${e.target.value}"]`); b && b.click(); });
       box.querySelectorAll("[data-goal]").forEach((b) => b.onclick = async () => {
         st.goal = b.dataset.goal; UP.open = null; save(); rer();
         // listings found for another goal: score them for this one too (no new search needed to compare)
