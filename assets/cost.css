@@ -230,3 +230,17 @@ h2:hover>.sec-link,h3:hover>.sec-link,.sec-link:focus-visible,.sec-link.ok{opaci
 .betabar{background:#1a1608;border-bottom:1px solid #5d4d17;color:var(--ink-2);font-size:.92rem;padding:7px 0}
 .betabar b{color:#0c0c0e;background:var(--div);padding:1px 7px;margin-right:8px;font:700 .72rem/1.6 var(--f-body);letter-spacing:.05em;text-transform:uppercase}
 .betabar a{color:var(--ink)}
+/* Beta switch in the top bar: a labelled on/off switch, in the testing colour when on */
+.betanav{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;margin-left:8px;padding:5px 9px;min-height:32px;border:1px solid var(--rule-hi);color:var(--ink-2);font:700 .74rem/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.betanav i{position:relative;width:26px;height:14px;border-radius:7px;background:var(--rule-hi);transition:background .15s}
+.betanav i::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--ink-3);transition:left .15s,background .15s}
+.betanav:hover{color:var(--ink);border-color:var(--ink-3)}.betanav:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.betanav[aria-checked=true]{color:var(--div);border-color:color-mix(in srgb,var(--div) 55%,transparent)}
+.betanav[aria-checked=true] i{background:color-mix(in srgb,var(--div) 45%,transparent)}.betanav[aria-checked=true] i::after{left:14px;background:var(--div)}
+/* narrower screens: just the word, filled when on (the slider doesn't fit beside four links) */
+@media (max-width:1100px){.betanav{margin-left:4px;padding:5px 8px}.betanav i{display:none}
+  .betanav[aria-checked=true]{background:var(--div);color:#0c0c0e;border-color:var(--div)}
+  .unit .lab{display:none}}
+@media (max-width:1100px) and (min-width:861px){.bar .wrap{gap:14px}.nav a{padding:8px 9px}}
+@media (max-width:860px){.betanav{min-height:30px;align-self:center}}
+@media (max-width:920px) and (min-width:861px){.bar .wrap{gap:8px}.nav .gy-nav .the{display:none}.wm{font-size:1.5rem}.brand svg{width:28px;height:28px}}

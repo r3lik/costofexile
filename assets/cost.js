@@ -135,7 +135,7 @@
       bar.className = "bar";
       bar.innerHTML = `<div class="wrap">
         <a class="brand" href="./" aria-label="CostofExile home">${SIGIL}<span class="wm">Cost<i>of</i>Exile</span></a>
-        <nav class="nav" aria-label="Main">${pages.map(([h, t]) => `<a href="${h === "index.html" ? "./#import" : /^(graveyard|market)\.html$/.test(h) ? h.slice(0, -5) : h}" ${h === active ? 'aria-current="page"' : ""}${h === "graveyard.html" ? ' class="gy-nav"' : ""}>${t}</a>`).join("")}</nav>
+        <nav class="nav" aria-label="Main">${pages.map(([h, t]) => `<a href="${h === "index.html" ? "./#import" : /^(graveyard|market)\.html$/.test(h) ? h.slice(0, -5) : h}" ${h === active ? 'aria-current="page"' : ""}${h === "graveyard.html" ? ' class="gy-nav"' : ""}>${t}</a>`).join("")}${BETA_HOST ? "" : `<button class="betanav" data-betasw role="switch" aria-checked="${this.beta}" title="Beta features are still being tested (Upgrades, for now). ${this.beta ? "Click to hide them." : "Click to try them."}"><span>Beta</span><i aria-hidden="true"></i></button>`}</nav>
         <div class="lg"><span id="lgname" class="lgname" title="League"></span><div class="seg league" id="seg-league" role="group" aria-label="League"></div></div>
         <div class="unit"><span class="lab">Show in</span><div class="seg" id="seg-unit" role="group" aria-label="Currency">
           ${["auto", "ex", "chaos", "div"].map((u) => `<button data-u="${u}" aria-pressed="${u === this.unit}" title="${{ auto: "Pick the unit per price", ex: "Exalted Orbs", chaos: "Chaos Orbs", div: "Divine Orbs" }[u]}">${{ auto: "auto", ex: "ex", chaos: "c", div: "div" }[u]}</button>`).join("")}</div></div>
@@ -145,11 +145,11 @@
       foot.className = "foot";
       foot.innerHTML = `<div class="wrap">
         <span>Prices from <a href="https://poe.ninja/poe2/economy">poe.ninja</a> · <span id="stamp" class="stamp"></span></span>
-        <span><a href="pricing">How pricing works</a> · <a href="privacy">Privacy</a> · ${BETA_HOST ? (DEV_HOST ? "Dev site" : "Beta site") : `<button class="lnk" id="betasw" title="Features still being tested, such as Upgrades. Prices and results there may be off.">Beta features: ${this.beta ? "on" : "off"}</button>`}</span>
+        <span><a href="pricing">How pricing works</a> · <a href="privacy">Privacy</a> · ${BETA_HOST ? (DEV_HOST ? "Dev site" : "Beta site") : `<button class="lnk" id="betasw" data-betasw title="Features still being tested, such as Upgrades. Prices and results there may be off.">Beta features: ${this.beta ? "on" : "off"}</button>`}</span>
         <span title="CostofExile is a fan-made tool. It isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.">Fan-made, not affiliated with GGG</span>
         <span class="built">${skull()} Built by <a href="https://r3lik.com" target="_blank" rel="noopener">r3lik</a> · SS GL</span></div>`;
       document.body.append(foot);
-      foot.querySelector("#betasw")?.addEventListener("click", () => { localStorage.setItem("cost.beta", this.beta ? "0" : "1"); location.reload(); });
+      document.querySelectorAll("[data-betasw]").forEach((b) => b.addEventListener("click", () => { localStorage.setItem("cost.beta", this.beta ? "0" : "1"); location.reload(); }));
       if (BETA_HOST) {   // the testing site says what it is on every page
         const note = document.createElement("div"); note.className = "betabar";
         note.innerHTML = DEV_HOST

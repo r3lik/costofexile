@@ -60,9 +60,11 @@ test("importing a Path of Building code opens the character, at its own league's
   assert.equal(await page.locator("#h-up").isVisible(), false);
   assert.equal(await page.locator("[data-goup]").count(), 0);
   assert.match(await page.textContent("#betasw"), /Beta features: off/);
-  await page.click("#betasw");
+  assert.equal(await page.getAttribute(".bar .betanav", "aria-checked"), "false");   // the switch in the top bar
+  await page.click(".bar .betanav");
   await page.waitForSelector("#h-up", { state: "visible" });
-  assert.match(await page.textContent("#betasw"), /Beta features: on/);
+  assert.equal(await page.getAttribute(".bar .betanav", "aria-checked"), "true");
+  assert.match(await page.textContent("#betasw"), /Beta features: on/);            // the footer link says the same
   await page.click("#h-up");
   assert.equal(await page.getAttribute("#h-up", "aria-selected"), "true");
   assert.equal(await page.locator("#upg").isVisible(), true);
@@ -198,7 +200,7 @@ test("Upgrades: a scan lists better items, with the gain against the character a
 });
 
 const PAGES = ["/", "/market", "/graveyard", "/pricing", "/confidence", "/privacy", "/ledger.html", "/character.html", "/item.html", "/no-such-page"];
-for (const [w, h] of [[1300, 900], [390, 800]]) {
+for (const [w, h] of [[1300, 900], [1000, 800], [861, 800], [390, 800]]) {   // 861-1100: the top bar is at its tightest
   test(`every page loads without script errors or sideways scrolling at ${w}px`, async () => {
     const { ctx, page, errors } = await open({ width: w, height: h });
     for (const p of PAGES) {
