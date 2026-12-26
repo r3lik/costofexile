@@ -120,7 +120,7 @@
     }
     if (it._live?.price) return { div: it._live.price.div, src: "live", n: it._live.price.listings, conf: T.scoreLive(it._live.price) };
     if (!it.est && !(it.comps || []).length) return { div: null, src: "none", n: 0,
-      conf: { score: 0, why: [[`${it.rarity === "magic" ? "Magic" : it.rarity === "normal" ? "Normal" : "Rare"} items are priced from live trade listings, which aren't connected yet`, -1]] } };
+      conf: { score: 0, why: [[`${it.rarity === "magic" ? "Magic" : it.rarity === "normal" ? "Normal" : "Rare"} items are priced from trade listings: no search has been run for this one yet`, -1]] } };
     const c = (it.comps || []).map((f) => f * it.est), r = T.scoreComps({ ...it, comps: c });
     return { div: c.length ? median(c) : it.est, src: "est", n: it.listings, conf: r, comps: c };
   };
