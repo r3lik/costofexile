@@ -65,7 +65,8 @@ test("a character's address works as a link with no switch to set; Share shows t
   await page.waitForFunction(() => /#s=TESTshare/.test(location.hash), null, { timeout: 10000 });   // saved for linking on its own
   assert.equal(calls.filter((x) => x.path === "/v1/share").length, 1);
   assert.equal(await page.locator("#autolink").count(), 0);
-  assert.doesNotMatch(await page.textContent(".morebox"), /Linkable/);
+  assert.equal(await page.locator("details.more").count(), 0);                   // just Share and Import another, side by side
+  assert.match(await page.textContent(".acts .pick"), /Share.*Import another/s);
   await page.click("#share");
   await page.waitForSelector(".sharepop");
   await page.waitForSelector(".ap-views");                                       // the header was redrawn; the popover stays
