@@ -133,9 +133,12 @@
 .upnext{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;column-gap:8px;align-items:center;width:100%;margin-top:14px;padding:11px 12px;border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 7%,transparent);color:var(--ink)}
 .upnext small{grid-column:2;color:var(--ink-3);font-size:.8rem}.upnext .chev{grid-row:1/span 2;grid-column:3;color:var(--ok);font-size:1.2rem}
 .upnext .upar{grid-row:1/span 2}.upnext:hover{background:color-mix(in srgb,var(--ok) 13%,transparent)}
-.sect.stabs{display:flex;gap:22px;align-items:baseline;justify-content:flex-start}.stabs h2{margin:0}
-.stab{all:unset;cursor:pointer;color:var(--ink-3);border-bottom:2px solid transparent;padding-bottom:3px}
-.stab.on{color:var(--ink);border-bottom-color:currentColor}.stab:focus-visible{outline:1px solid var(--ink-3)}
+/* two real tabs on a rule: the open one is a lit box with the league colour under it, the other lights up on hover */
+.sect.stabs{display:flex;gap:4px;align-items:stretch;justify-content:flex-start;border-bottom:1px solid var(--rule-hi);padding-bottom:0}.stabs h2{margin:0;display:flex}
+.stab{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px 7px;margin-bottom:-1px;color:var(--ink-2);border:1px solid transparent;border-bottom:2px solid transparent;transition:background .12s,color .12s}
+.stab:hover{color:var(--ink);background:var(--panel-2)}
+.stab.on{color:var(--ink);background:var(--panel);border-color:var(--rule-hi);border-bottom-color:var(--acc,var(--ink))}.stab:focus-visible{outline:2px solid var(--ink-3);outline-offset:-2px}
+.stab .cnt{margin-left:9px;padding:1px 7px;font:600 .74rem/1.5 var(--f-body);color:var(--ink-2);border:1px solid var(--rule-hi);white-space:nowrap}.stab .cnt.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
 .ap-overall{margin:8px 0 2px;font-size:.98rem}.ap-heavy{margin-top:12px}.ap-heavy ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
 .ap-heavy li{display:flex;align-items:center;gap:10px;min-width:0}.ap-heavy .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--f-poe);color:inherit}
 .ap-heavy .kd{margin-left:8px;font-family:var(--f-body);font-size:.88rem;color:var(--ink-3)}
@@ -307,7 +310,7 @@
     <div class="trip">
       <section class="altar" aria-label="Equipped items"><div class="dollcol"><div class="panel frame" id="dollbox"></div>
         <p class="hint">Hover or tap an item for its price. <b>?</b> means it still needs a price.</p></div></section>
-      <section class="side" aria-labelledby="h-todo"><div class="sect stabs" role="tablist"><h2><button role="tab" class="stab on" data-tab="todo" id="h-todo">Needs a price</button></h2><h2><button role="tab" class="stab" data-tab="up" id="h-up"><span class="upar">▲</span> Upgrades<span class="betapill" title="Upgrades is new and still being tuned: results may be off. Tell us what looks wrong.">Beta</span></button></h2></div>
+      <section class="side" aria-labelledby="h-todo"><div class="sect stabs" role="tablist"><h2><button role="tab" class="stab on" data-tab="todo" id="h-todo">Prices</button></h2><h2><button role="tab" class="stab" data-tab="up" id="h-up"><span class="upar">▲</span> Upgrades<span class="betapill" title="Upgrades is new and still being tuned: results may be off. Tell us what looks wrong.">Beta</span></button></h2></div>
         <div class="tpane" data-pane="todo"><div class="grp-h">rares and magic items, from trade listings</div><ul class="vl" id="todo"></ul>
           <div class="sideconf"><div class="rule"><b>How sure are these prices?</b> <a class="rule-more" href="confidence">What this means ›</a></div><div class="panel cbox" id="confbox"></div></div></div>
         <div class="tpane" data-pane="up" hidden><div id="upg"></div></div></section>
@@ -986,8 +989,8 @@ Cost.boot("character.html", async T => {
   const order = priced.map((p, i) => i).filter(i => priced[i].div != null).sort((a, b) => priced[b].div - priced[a].div), max = order.length ? priced[order[0]].div || 1 : 1;
   const todo = priced.map((p, i) => i).filter(i => priced[i].div == null);
   document.querySelector("#h-priced").textContent = `Priced · ${order.length}`;
-  // when nothing is left to price, the column says so instead of "Needs a price · 0"
-  document.querySelector("#h-todo").textContent = todo.length ? `Needs a price · ${todo.length}` : "All priced";
+  // the tab keeps its name; what's left to do is a small tag on it
+  document.querySelector("#h-todo").innerHTML = `Prices<span class="cnt${todo.length ? "" : " ok"}" title="${todo.length ? todo.length + " item" + (todo.length === 1 ? "" : "s") + " still need a price" : "Every item has a price"}">${todo.length ? todo.length + " to do" : "✓"}</span>`;
   document.querySelector("#h-todo").closest(".side").querySelector(".grp-h").textContent = todo.length ? "rares and magic items, from trade listings" : "";
   document.querySelector("#g-priced").textContent = `most valuable first · ${tag(T.snap.league)} prices`;
   // priced items as a full-width card grid, grouped (Gear / Jewels / Flasks & charms), most valuable first in each
@@ -1009,7 +1012,7 @@ Cost.boot("character.html", async T => {
       <span class="who"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}</a><span class="sub">${LABEL[p.it.slot]} · ${T.esc(p.it.base)}${st ? ` · <span class="st">${st === "searching" ? '<span class="spin">⧗</span> searching…' : st === "queued" ? "queued" : st === "none" ? "no listings found" : ""}</span>` : ""}${B && B.r[i].div != null ? ` · ${B.lab} ${B.fmt(B.r[i].div)}` : ""}</span></span>
       <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("") || `<li class="empty allp"><span class="ok">✓</span> Every item on this character has a price.${live.length ? ` Rares priced ${T.ago(oldest)}.` : ""}${live.length && apiOK && !RUN.active ? ` <button class="lnk" id="repriceall2">Re-price all</button>` : ""}${!RO ? `<button class="upnext" data-goup><span class="upar">▲</span> <b>Next: find upgrades</b><small>better gear for each slot, best deals first</small><span class="chev">›</span></button>` : ""}</li>`;
   document.querySelector("#repriceall2")?.addEventListener("click", repriceAll);
-  // right-hand column: "Needs a price" | "Upgrades" (remembered in this browser)
+  // right-hand column: "Prices" | "Upgrades" (remembered in this browser)
   const tab = localStorage.getItem("cost.sidetab") === "up" ? "up" : "todo";
   document.querySelectorAll(".stab").forEach(b => { b.classList.toggle("on", b.dataset.tab === tab); b.setAttribute("aria-selected", b.dataset.tab === tab);
     b.onclick = () => { localStorage.setItem("cost.sidetab", b.dataset.tab); Cost.emit?.(); }; });

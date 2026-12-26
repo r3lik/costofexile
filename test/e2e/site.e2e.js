@@ -55,6 +55,10 @@ test("importing a Path of Building code opens the character, at its own league's
   const batch = calls.find((x) => x.path === "/v1/query/batch");
   assert.equal(batch.body.items.length, 5);                                     // every non-unique asks our API for its search
   assert.match(await page.textContent("#band"), /1 of 6 items priced/);          // the unique charm, from the snapshot
+  assert.match(await page.textContent("#h-todo"), /^Prices\s*5 to do$/);         // the tab keeps its name; the status is a tag
+  await page.click("#h-up");
+  assert.equal(await page.getAttribute("#h-up", "aria-selected"), "true");
+  assert.equal(await page.locator("#upg").isVisible(), true);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
