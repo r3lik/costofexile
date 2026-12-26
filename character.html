@@ -53,6 +53,12 @@
 .band .cell:first-child{padding-left:0}
 .band .cell+.cell{border-left:1px solid var(--rule)}
 .band .big{font-size:2.1rem;line-height:1.05;white-space:nowrap;font-weight:700}.band .big .cur{font-size:.7rem}
+/* the gear value is the headline: larger, in the game's face, warm gold, on its own lit plate */
+.band .tot{padding-right:28px;background:linear-gradient(90deg,transparent,#ffffff06 30%,#ffffff0a);position:relative}
+.band .tot::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#c9a85a 40%,#c9a85a)}
+.band .tot .lab{color:var(--ink-2)}
+.band .tot .big{font:400 2.75rem/1 var(--f-poe);color:#ecd394;text-shadow:0 0 18px #c9a85a40,0 2px 0 #000;letter-spacing:.01em}
+.band .tot .big .cur{font:700 .75rem/1 var(--f-body);color:#ecd394;border-color:#c9a85a99;vertical-align:.5em}
 .band .v{white-space:nowrap}
 .band .prog{flex:1;min-width:150px}
 .band .ticks{display:flex;gap:3px;margin-top:6px}.ticks i{flex:1;height:10px;max-width:40px;border-radius:1px;background:var(--rule-hi)}.ticks i.ok{background:var(--ok)}.ticks i.run{background:var(--t-mid)}
@@ -63,7 +69,7 @@
 @media (max-width:860px){.band{top:0}.band .alt{display:none}}
 @media (max-width:700px){
   .band{--band-h:68px}
-  .band .cell{padding:0 12px}.band .big{font-size:1.45rem}.band .tot .lab{font-size:.82rem}
+  .band .cell{padding:0 12px}.band .big{font-size:1.45rem}.band .tot .big{font-size:1.9rem}.band .tot .lab{font-size:.82rem}
   .band .prog .ticks{display:none}.band .prog{min-width:0}
   .band .go .l{display:none}.band .go .s{display:inline}.band .go .btn{padding:8px 12px}
   .band .go .warn{font-size:.8rem;max-width:9em}
