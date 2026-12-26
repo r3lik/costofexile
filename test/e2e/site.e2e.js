@@ -157,7 +157,7 @@ test("with the helper, a fresh import prices its rares; prices carry their evide
   assert.equal(px[0].div, 0.6);                                                  // the cheapest real listing
   assert.equal(px[0].ceil.div, 1.4);
   assert.match(await page.textContent("#confbox"), /Overall:.*weighted by value/s);
-  assert.match(await page.textContent(".sideconf .rule"), /How sure are these prices\?/);
+  assert.match(await page.textContent(".sideconf .rule"), /Price confidence/);
   assert.match(await page.textContent(".ap-heavy"), /Beast Dome\s*Helmet|Doom Core\s*Weapon|Oblivion Shell\s*Body armour|Sorrow Spur\s*Boots|Skull Finger\s*Ring/);   // the kind of item beside a rare's name
   // the item page explains the price
   await page.goto(server.url + "/item.html?c=" + new URL(page.url()).searchParams.get("c") + "&s=helmet");

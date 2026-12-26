@@ -13,7 +13,7 @@ PAGES = {
     "graveyard": ("HARDCORE", "The Graveyard", "Characters that died this league: the gear they died in, what it was worth, their last words."),
     "market": ("PATH OF EXILE 2", "Market prices", "Uniques and currency priced hourly from the live market, with 7-day trends."),
     "pricing": ("HOW IT WORKS", "Pricing", "Uniques from poe.ninja, rares from similar listings on the official trade site, searched with your own login."),
-    "confidence": ("HOW SURE IS A PRICE", "Confidence", "What the 1-4 bars mean, how the likely range is worked out, and how to make a price more certain."),
+    "confidence": ("HOW MUCH TO TRUST A PRICE", "Price confidence", "What the 1-4 bars mean, how the likely range is worked out, and how to make a price more certain."),
     "privacy": ("NO PERSONAL DATA", "Privacy", "No accounts, no IPs, no tracking cookies. What is shared, and what never leaves your browser."),
 }
 
