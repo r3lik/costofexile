@@ -54,8 +54,8 @@
         const el = document.querySelector(`#dollbox .slot[data-slot="${CSS.escape(x.it.slot)}"] .cw`);
         if (el) el.insertAdjacentHTML("beforeend", `<span class="upmark" title="Upgrade found">▲${b.pct != null ? " +" + b.pct + "%" : ""}</span>`); });
 
-      const seg = GOALS.map(([g, full, short]) => `<button class="${st.goal === g ? "on" : ""}" data-goal="${g}" title="${full}"><span class="lg">${full}</span><span class="sh">${short}</span></button>`).join("");
-      const chips = (name, list, cur, fmt) => list.map((v) => `<button class="chip${cur === v ? " on" : ""}" data-${name}="${v}">${fmt(v)}</button>`).join("");
+      const seg = GOALS.map(([g, full, short]) => `<button aria-pressed="${st.goal === g}" data-goal="${g}" title="${full}"><span class="lg">${full}</span><span class="sh">${short}</span></button>`).join("");
+      const chips = (name, list, cur, fmt) => `<span class="seg useg">${list.map((v) => `<button aria-pressed="${cur === v}" data-${name}="${v}">${fmt(v)}</button>`).join("")}</span>`;
       const card = (x, it) => {
         const l = x.l, rar = FRAME[l.frame] || "rare";
         const mods = [...(l.mods.i || []), ...(l.mods.e || []), ...(l.mods.f || []), ...(l.mods.d || []), ...(l.mods.r || [])];
@@ -85,7 +85,7 @@
               ${nowTxt ? `<small>${nowTxt}${x.list.length ? ` · ${x.list.length} found` : ""}</small>` : ""}</span>
             ${x.list.length ? `<span class="chev" aria-hidden="true">›</span>` : ""}</button>
           ${!UP.busy && ok && !ctx.RO ? `<button class="lnk ugo" data-go="${T.esc(x.it.slot)}">${r && !stale ? "Search again" : "Find upgrades"}</button>` : ""}
-          ${open ? `<div class="usort">${[["value", "Best value"], ["gain", "Biggest gain"], ["cheap", "Cheapest"]].map(([k, t]) => `<button class="chip${UP.sort === k ? " on" : ""}" data-sort="${k}">${t}</button>`).join("")}</div>
+          ${open ? `<div class="usort"><span class="seg useg">${[["value", "Best value"], ["gain", "Biggest gain"], ["cheap", "Cheapest"]].map(([k, t]) => `<button aria-pressed="${UP.sort === k}" data-sort="${k}">${t}</button>`).join("")}</span></div>
             <ul class="ucards">${x.list.slice(0, 8).map((c) => card(c, x.it)).join("")}</ul>` : ""}
         </li>`;
       };
@@ -93,7 +93,7 @@
       box.innerHTML = `
         <div class="ugoal seg" role="group" aria-label="Goal">${seg}</div>
         <div class="uopt"><span class="ul">At least</span>${chips("gain", [0.1, 0.2, 0.3], st.gain, (v) => `+${Math.round(v * 100)}%`)}</div>
-        <div class="uopt"><span class="ul">Up to</span>${chips("budget", [1, 5, 20, 50], st.budget, (v) => `${v} div`)}</div>
+        <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">per item</span></div>
         <label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>
         ${st.goal === "dps" ? `<p class="unote">The weapon's own physical DPS. Your skills' damage needs Path of Building.</p>` : ""}
         ${ctx.RO ? `<p class="unote">Upgrades search with your own trade login: import the character to use them.</p>`

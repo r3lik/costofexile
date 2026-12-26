@@ -129,19 +129,19 @@
 .sect.stabs{display:flex;gap:22px;align-items:baseline;justify-content:flex-start}.stabs h2{margin:0}
 .stab{all:unset;cursor:pointer;color:var(--ink-3);border-bottom:2px solid transparent;padding-bottom:3px}
 .stab.on{color:var(--ink);border-bottom-color:currentColor}.stab:focus-visible{outline:1px solid var(--ink-3)}
-#upg .seg{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:0;margin:10px 0 8px;scrollbar-width:none}
-#upg .seg button{flex:1 0 auto;padding:5px 8px;font-size:.82rem;white-space:nowrap}
-@media (max-width:440px){#upg .seg button{padding:5px 6px;font-size:.78rem}}
-#upg .seg .lg{display:none}
+#upg .ugoal{display:flex;flex-wrap:nowrap;overflow-x:auto;margin:10px 0 8px;scrollbar-width:none}
+#upg .ugoal button{flex:1 0 auto;justify-content:center;padding:6px 8px;font-size:.82rem;white-space:nowrap}
+@media (max-width:440px){#upg .ugoal button{padding:6px 6px;font-size:.78rem}#upg .ueach{display:none}}
+#upg .ugoal .lg{display:none}
 #upg .uopt{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:nowrap}
-#upg .ul{color:var(--ink-3);font-size:.8rem;min-width:52px}
+#upg .ul{color:var(--ink-3);font-size:.8rem;min-width:74px}#upg .useg button{padding:5px 10px;font-size:.8rem}#upg .ueach{font-size:.78rem}
 #upg .chip{padding:3px 8px;font-size:.8rem;border:1px solid var(--line);background:none;color:var(--ink-2);cursor:pointer;white-space:nowrap}
 #upg .chip{border:1px solid var(--line)!important}#upg .chip.on{border-color:var(--ink-2)!important;color:var(--ink);background:rgba(255,255,255,.06)}
 #upg .ukeep input{width:auto;margin:0}#upg .ukeep{display:flex;gap:6px;align-items:center;justify-content:flex-start;font-size:.84rem;color:var(--ink-2);margin:8px 0 10px}
 #upg .unote{font-size:.84rem;color:var(--ink-3);margin:8px 0}#upg .unote.neg{color:var(--neg)}
 #upg .usub{font-size:.78rem;margin-left:8px}
 #upg .urows{list-style:none;margin:12px 0 0;padding:0}
-#upg .urow{border-top:1px solid var(--line);padding:8px 0}
+#upg .urow{border-top:1px solid var(--rule);padding:8px 0}
 #upg .uhead{all:unset;display:flex;gap:10px;align-items:center;width:100%;cursor:pointer}
 #upg .uhead[disabled]{cursor:default}
 #upg .us{font-family:var(--f-poe);min-width:62px;font-size:.9rem}
@@ -150,13 +150,13 @@
 #upg .ugo{font-size:.78rem;margin:4px 0 0 72px}
 #upg .usort{display:flex;gap:6px;margin:10px 0 6px}
 #upg .ucards{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-#upg .ucard{border:1px solid var(--line);padding:9px 10px;background:var(--card,rgba(255,255,255,.02))}
+#upg .ucard{border:1px solid var(--rule-hi);padding:9px 10px;background:var(--card,rgba(255,255,255,.02))}
 #upg .uh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 #upg .unm{font-family:var(--f-poe);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #upg .unm.r-unique{color:var(--u)}#upg .unm.r-rare{color:var(--r-rare)}#upg .unm.r-magic{color:var(--r-magic)}
 #upg .ub{font-size:.76rem;color:var(--ink-3);margin-top:2px}#upg .ub .on{color:var(--ok)}
 #upg .ug{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-#upg .gchip,#upg .dchip{font-size:.76rem;padding:1px 6px;border:1px solid var(--line)}
+#upg .gchip,#upg .dchip{font-size:.76rem;padding:1px 6px;border:1px solid var(--rule-hi)}
 #upg .gchip{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
 #upg .dchip.up{color:var(--ok)}#upg .dchip.dn{color:var(--neg);border-color:color-mix(in srgb,var(--neg) 45%,transparent)}
 #upg .upd{font-size:.76rem;color:var(--ink-3);margin-top:4px}
