@@ -34,7 +34,7 @@
 /* after Share: the link itself, so the player sees what was copied */
 .sharepop{position:absolute;z-index:31;width:min(360px,calc(100vw - 32px));padding:14px;background:var(--bg-2,#141518);border:1px solid var(--rule-hi);box-shadow:0 10px 30px rgba(0,0,0,.5);text-align:left}
 .sharepop b{display:block;font-family:var(--f-poe);font-size:1.02rem;color:var(--ink);margin-bottom:8px}.sharepop b .ok{color:var(--pos,#6fcf97)}
-.sharepop .row{display:flex;gap:8px}.sharepop input{flex:1;min-width:0;font:inherit;font-size:.92rem;padding:7px 9px;background:rgba(0,0,0,.35);border:1px solid var(--rule);color:var(--ink)}
+.sharepop .row{display:flex}.sharepop input{flex:1;min-width:0;font:inherit;font-size:.92rem;padding:7px 9px;background:rgba(0,0,0,.35);border:1px solid var(--rule);color:var(--ink)}
 .sharepop p{margin:8px 0 0;font-size:.86rem;color:var(--ink-3)}
 
 .ctl{display:flex;gap:8px;align-items:center}.ctl>label{color:var(--ink-3);font-size:.9rem}
@@ -719,6 +719,9 @@ Cost.boot("character.html", async T => {
       px: priced.map(p => p.src === "live" ? { div: p.it._live.price.div, listings: p.it._live.price.listings, spread: p.it._live.price.spread, at: p.it._live.price.at } : null),
       played: playedMin || undefined, died: died || undefined, rip: rip || undefined });
   const sh = document.querySelector("#share");
+  const shareLabel = sh ? sh.innerHTML : "";
+  const sayCopied = () => { const b = document.querySelector("#share"); if (b && window.__shareOk > Date.now()) b.innerHTML = "✓ Link copied"; };
+  sayCopied();
   if (sh) sh.onclick = async () => {
     const payload = buildPayload();
     const packed = await CostPoB.encodeShare(payload), page = new URL("character.html", location.href).href;
@@ -733,18 +736,20 @@ Cost.boot("character.html", async T => {
     } catch {}
     const text = `${C.name}: ${T.price(total)} of gear in ${T.snap.league}`;
     if (navigator.share && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ title: "CostofExile", text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
-    let copied = false; try { await navigator.clipboard.writeText(url); copied = true; } catch {}
+    // Copy the link and say so on the button. Only when the browser refuses to copy: a small panel with the link to copy by hand.
     document.querySelector(".sharepop")?.remove();
+    // (the header is redrawn when the view count arrives, so the confirmation is kept by time, not on this one button)
+    try { await navigator.clipboard.writeText(url); window.__shareOk = Date.now() + 2200; sayCopied();
+      setTimeout(() => { const b = document.querySelector("#share"); if (b) b.innerHTML = shareLabel; }, 2250); return; } catch {}
     const pop = document.createElement("div"); pop.className = "sharepop";
-    pop.innerHTML = `<b>${copied ? '<span class="ok">✓</span> Link copied' : "Copy this link"}</b>
-      <div class="row"><input readonly aria-label="Share link" value="${T.esc(url)}"><button class="btn sm">Copy</button></div>
+    pop.innerHTML = `<b>Copy this link</b>
+      <div class="row"><input readonly aria-label="Share link" value="${T.esc(url)}"></div>
       <p>Anyone with the link sees this character and its prices as they are now.</p>`;
     // on the page itself, not in the header: the header is redrawn when the view count arrives
     const at = sh.getBoundingClientRect();
     pop.style.top = (at.bottom + scrollY + 8) + "px"; pop.style.left = Math.max(16, Math.min(at.left + scrollX, document.documentElement.clientWidth - 376)) + "px";
     document.body.appendChild(pop);
-    const inp = pop.querySelector("input"); inp.onfocus = () => inp.select(); if (!copied) inp.focus();
-    pop.querySelector("button").onclick = async () => { try { await navigator.clipboard.writeText(url); } catch { inp.focus(); document.execCommand?.("copy"); } pop.querySelector("b").innerHTML = '<span class="ok">✓</span> Link copied'; };
+    const inp = pop.querySelector("input"); inp.onfocus = () => inp.select(); inp.focus();
     const shut = e => { if (!pop.contains(e.target) && !e.target.closest?.("#share")) { pop.remove(); document.removeEventListener("click", shut); } };
     setTimeout(() => document.addEventListener("click", shut), 0);
   };

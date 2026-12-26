@@ -59,8 +59,9 @@ test("importing a Path of Building code opens the character, at its own league's
   await ctx.close();
 });
 
-test("a character's address works as a link with no switch to set; Share shows the link it copied", async () => {
+test("a character's address works as a link with no switch to set; Share copies the short link and says so", async () => {
   const { ctx, page, errors, calls } = await open();
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
   await importPob(page);
   await page.waitForFunction(() => /#s=TESTshare/.test(location.hash), null, { timeout: 10000 });   // saved for linking on its own
   assert.equal(calls.filter((x) => x.path === "/v1/share").length, 1);
@@ -68,8 +69,23 @@ test("a character's address works as a link with no switch to set; Share shows t
   assert.equal(await page.locator("details.more").count(), 0);                   // just Share and Import another, side by side
   assert.match(await page.textContent(".acts .pick"), /Share.*Import another/s);
   await page.click("#share");
+  await page.waitForSelector(".ap-views");                                       // the header was redrawn by the view count...
+  assert.match(await page.textContent("#share"), /Link copied/);                 // ...and still says so
+  assert.equal(await page.locator(".sharepop").count(), 0);                      // no panel when copying worked
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /#s=TESTshare$/);
+  await page.waitForFunction(() => /Share/.test(document.querySelector("#share").textContent), null, { timeout: 5000 });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("when the browser won't copy, Share shows the link to copy by hand", async () => {
+  const { ctx, page, errors } = await open();
+  await page.addInitScript(() => { Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("blocked")) } }); });
+  await importPob(page);
+  await page.waitForFunction(() => /#s=TESTshare/.test(location.hash), null, { timeout: 10000 });
+  await page.click("#share");
   await page.waitForSelector(".sharepop");
-  await page.waitForSelector(".ap-views");                                       // the header was redrawn; the popover stays
+  await page.waitForSelector(".ap-views");                                       // the header was redrawn; the panel stays
   assert.match(await page.inputValue(".sharepop input"), /#s=TESTshare$/);
   await page.click("h1");                                                        // a click elsewhere closes it
   assert.equal(await page.locator(".sharepop").count(), 0);
