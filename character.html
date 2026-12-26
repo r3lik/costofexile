@@ -440,7 +440,7 @@ function paintPricer() {
   $("#pstop").hidden = !RUN.active;
   const rest = RUN.jobs.filter(j => !["done", "none"].includes(RUN.state[j.index]));
   $("#pretry").hidden = true;
-  $("#pretry").hidden = RUN.active || !rest.length || !RUN.retry;
+  $("#pretry").hidden = RUN.active || !rest.length;
   $("#pretry").textContent = `Retry the rest (${rest.length})`;
   $("#pclose").hidden = RUN.active;
   const pl = $("#plog"), atEnd = pl.scrollTop + pl.clientHeight >= pl.scrollHeight - 4;
@@ -465,6 +465,8 @@ function startPricing(T, league, jobs, names) {
   const settled = jobs.some(j => j.force) ? 0 : Object.keys(RUN.state).filter(k => ["done", "none"].includes(RUN.state[k]) && !jobs.some(j => j.index == k)).length;
   if (jobs.some(j => j.force)) RUN.state = {};   // a re-price counts only the items it searches
   RUN.jobs = jobs; RUN.names = names; RUN.total = jobs.length + settled;
+  if (!RUN.retrying) RUN.autoRetried = false;   // a run the player started gets its own automatic retry
+  RUN.retrying = false; RUN.T = T; RUN.league = league;
   RUN.active = true; RUN.msg = ""; RUN.bad = false; RUN.until = 0; RUN.why = null; RUN.cur = null; RUN.last = Date.now();
   jobs.forEach(j => { if (j.force || !["done", "none"].includes(RUN.state[j.index])) RUN.state[j.index] = "queued"; });
   logLine(`${jobs.some(j => j.force) ? "re-pricing" : "started"}: ${jobs.length} item${jobs.length === 1 ? "" : "s"} to search`);
@@ -474,7 +476,13 @@ function startPricing(T, league, jobs, names) {
   ticker = setInterval(() => {
     if (!RUN.active) return clearInterval(ticker);
     const quiet = Date.now() - Math.max(RUN.last, RUN.until);
-    if (quiet > 45000) { logLine("no word from the helper for 45 s"); stopRun("The helper stopped answering. Retry the rest, or reload the page if it happens again.", true); T.emit(); }
+    if (quiet > 45000) {
+      logLine("no word from the helper for 45 s");
+      window.postMessage({ source: "coe-page", type: "reset" }, location.origin);   // helper 1.0.1+: drop the dead connection
+      stopRun("The helper stopped answering. Retry the rest, or reload the page if it happens again.", true); T.emit();
+      // once per run: try again on a fresh connection (Chrome sometimes stops the helper during a long GGG pause)
+      if (!RUN.autoRetried && retryRest()) { RUN.autoRetried = true; logLine("retrying the rest on a fresh connection"); }
+    }
     paintPricer();
   }, 1000);
   T.live.run(jobs, league, ev => {
@@ -492,7 +500,16 @@ function startPricing(T, league, jobs, names) {
     T.emit(); paintPricer();
   });
 }
-document.querySelector("#pretry").addEventListener("click", () => RUN.retry && RUN.retry());
+// "Retry the rest": the unfinished jobs of THIS run (a re-price keeps its force flag; priceAll would skip items
+// that still carry an old price, so a stalled re-price never finished)
+function retryRest() {
+  const rest = RUN.jobs.filter(j => !["done", "none"].includes(RUN.state[j.index]));
+  if (!rest.length || !RUN.T) return false;
+  RUN.retrying = true;
+  setTimeout(() => startPricing(RUN.T, RUN.league, rest, RUN.names), 500);
+  return true;
+}
+document.querySelector("#pretry").addEventListener("click", () => { RUN.autoRetried = false; retryRest() || (RUN.retry && RUN.retry()); });
 document.querySelector("#pstop").addEventListener("click", () => window.postMessage({ source: "coe-page", type: "stop" }, location.origin));
 document.querySelector("#pclose").addEventListener("click", () => { clearTimeout(pricerHide); pricer.hidden = true; });
 document.querySelector("#pcopy").addEventListener("click", async (e) => {
