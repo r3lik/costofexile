@@ -227,6 +227,3 @@ h2:hover>.sec-link,h3:hover>.sec-link,.sec-link:focus-visible,.sec-link.ok{opaci
 .nav .gy-nav.sc-view .hc-tag{display:inline-block}
 @media (max-width:860px){.nav .gy-nav .the{display:none}}
 
-/* character page: "Linkable" next to Share */
-.linkable{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:.82rem;color:var(--ink-3);cursor:pointer;white-space:nowrap}
-.linkable input{accent-color:var(--accent,#9a9aa3);margin:0}

@@ -67,6 +67,7 @@ function api(route, calls) {
   if (url.pathname === "/v1/upgrades/score") return json({ scores: body.listings.map((l) => { const life = +/\+(\d+) to maximum/.exec(l.mods.e[0])[1], res = +/\+(\d+)%/.exec(l.mods.e[1])[1];
     return { iid: l.iid, value: life, gain: life - 120, pct: Math.round((life - 120) / 120 * 100), per_div: l.div ? (life - 120) / l.div : null, diff: { life: life - 120, res: res - 75, fire: res - 38, lightning: l.iid === "id13" ? -37 : -10, all: life - 120 + res - 75 } }; }) });
   if (url.pathname === "/v1/share") return json({ id: "TESTshare" });
+  if (url.pathname.startsWith("/v1/share/")) return json({ views: 3 });       // the view count redraws the header
   if (url.pathname === "/v1/market") return json({ stored: body.listings.length, gone: 0 });
   if (url.pathname === "/v1/prices") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
   if (url.pathname === "/v1/history") return json({ days: [], series: {} });

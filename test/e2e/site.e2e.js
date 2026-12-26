@@ -59,6 +59,23 @@ test("importing a Path of Building code opens the character, at its own league's
   await ctx.close();
 });
 
+test("a character's address works as a link with no switch to set; Share shows the link it copied", async () => {
+  const { ctx, page, errors, calls } = await open();
+  await importPob(page);
+  await page.waitForFunction(() => /#s=TESTshare/.test(location.hash), null, { timeout: 10000 });   // saved for linking on its own
+  assert.equal(calls.filter((x) => x.path === "/v1/share").length, 1);
+  assert.equal(await page.locator("#autolink").count(), 0);
+  assert.doesNotMatch(await page.textContent(".morebox"), /Linkable/);
+  await page.click("#share");
+  await page.waitForSelector(".sharepop");
+  await page.waitForSelector(".ap-views");                                       // the header was redrawn; the popover stays
+  assert.match(await page.inputValue(".sharepop input"), /#s=TESTshare$/);
+  await page.click("h1");                                                        // a click elsewhere closes it
+  assert.equal(await page.locator(".sharepop").count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("a bad code says so and stays on the page; pasted item text imports", async () => {
   const { ctx, page, errors } = await open();
   await page.goto(server.url + "/");
