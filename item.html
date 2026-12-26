@@ -41,6 +41,7 @@
 .it-flt small{color:var(--ink-3)}
 .it-note{font-size:.95rem;color:var(--ink-3);max-width:44em}
 .it-empty{padding:40px 0}.it-empty h1{font-size:2.2rem;margin-bottom:8px}
+.it-stamp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0 0;color:var(--ink-3);font-size:.95rem}
 .it-ev{margin:14px 0 0;padding:12px 14px;border:1px solid var(--rule);background:var(--panel);font-size:.98rem;line-height:1.6}.it-ev .warn{color:var(--neg)}.it-ev a{display:inline-block;margin-top:4px}
 .it-trade{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:16px 0 4px}.it-trade .muted{font-size:.95rem}
 </style></head>
@@ -98,6 +99,8 @@ Cost.boot("character.html", async T => {
     <div class="rule"><b>Market value</b> ${T.esc(T.snap.league)} · ${T.ago(T.snap.fetched)}</div>
     ${units ? `<div class="it-tri">${["ex", "chaos", "div"].map(k => `<div class="${k === best ? "pick" : ""}"><div class="lab">${{ ex: "Exalted", chaos: "Chaos", div: "Divine" }[k]}${k === best ? " · reads best" : ""}</div><div class="v">${T.price(div, k)}</div></div>`).join("")}</div>`
       : `<p class="muted">${isU ? `No price for this item in ${T.esc(T.snap.league)} yet.` : "Not priced yet. Use “Price automatically” on the character page, or check the listings yourself."}</p>`}
+    ${A.src === "live" ? `<div class="it-stamp">Priced ${T.ago(IT._live.price.at)} (${new Date(IT._live.price.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}) · ${IT._live.price.source === "you" ? "your trade search" : "shared trade searches"}
+      <button class="btn sm" id="reprice" type="button">${T.mark()} Re-price</button><span id="rpmsg" class="muted"></span></div>` : isU ? `<div class="it-stamp">poe.ninja price · updated ${T.ago(T.snap.fetched)} (refreshes hourly)</div>` : ""}
     ${A.src === "live" && IT._live.price.prices?.length ? `<div class="it-ev"><b>Priced from ${IT._live.price.prices.length} listing${IT._live.price.prices.length === 1 ? "" : "s"}</b>${IT._live.price.mode === "loose" ? " (wider search: about half the filters)" : ""}:
       ${IT._live.price.prices.map(d => T.price(d)).join(" · ")}
       ${IT._live.price.prices.length < 3 ? `<div class="warn">Only ${IT._live.price.prices.length} comparable listing${IT._live.price.prices.length === 1 ? "" : "s"}: treat this as a rough guess. We use the cheapest.</div>` : `<div class="muted">We use the cheap end: the median of the cheapest ${Math.min(5, Math.ceil(IT._live.price.prices.length / 2))}.</div>`}
@@ -128,6 +131,17 @@ Cost.boot("character.html", async T => {
       <p class="it-note" id="paidmsg">The day's Divine rate is stored with it.</p></div>
   </section>`;
   document.querySelector("[name=date]").valueAsDate = new Date();
+  // Re-price: one fresh trade search through the helper, then reload with the new price
+  document.querySelector("#reprice")?.addEventListener("click", (e) => {
+    const msg = document.querySelector("#rpmsg");
+    if (!T.live.helper.version) { msg.textContent = " Needs the helper extension (see How pricing works)."; return; }
+    e.target.disabled = true; msg.textContent = " Searching…";
+    T.live.run([{ ...IT._live, force: true }], T.snap.league, (ev) => {
+      if (ev.type === "waiting") msg.textContent = ` Waiting ${ev.seconds} s for GGG's limits…`;
+      if (ev.type === "result") { msg.textContent = ev.prices?.length ? " Done." : " No comparable listings found."; if (ev.prices?.length) setTimeout(() => location.reload(), 600); else e.target.disabled = false; }
+      if (ev.type === "stopped") { msg.textContent = " " + ev.message; e.target.disabled = false; }
+    });
+  });
   // with the helper, open the search through the player's login so every filter shows on the trade site
   document.querySelector("#tradego").addEventListener("click", (e) => {
     if (!IT._live?.strict || !T.live.helper.version) return;

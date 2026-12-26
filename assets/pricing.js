@@ -77,7 +77,7 @@
         if (m.type === "done" || m.type === "stopped") window.removeEventListener("message", handler);
       };
       window.addEventListener("message", handler);
-      window.postMessage({ source: "coe-page", type: "price", jobs: jobs.map((j) => ({ key: j.key, league, strict: j.strict, loose: j.loose })), divValue }, location.origin);
+      window.postMessage({ source: "coe-page", type: "price", jobs: jobs.map((j) => ({ key: j.key, league, strict: j.strict, loose: j.loose, force: !!j.force })), divValue }, location.origin);
     },
   };
   const CoeMedian = (a) => { const s = [...a].sort((x, y) => x - y), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };

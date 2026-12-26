@@ -161,6 +161,7 @@
 .setup .opt ul{margin:6px 0;padding-left:18px;color:var(--ink-2);font-size:.95rem}
 .setup .rtag{font-weight:700;font-size:.85rem;color:var(--ok)}
 .swc{display:inline-flex;align-items:center;gap:8px;color:var(--ink-3);font-size:.92rem;white-space:nowrap}.swc select{width:auto;max-width:13em;padding-top:6px;padding-bottom:6px}
+.pstamp{color:var(--ink-3);font-weight:400}.pstamp .lnk{font:inherit}
 </style></head>
 <body>
 <main>
@@ -314,11 +315,12 @@ function stopRun(msg, bad) {
 function startPricing(T, league, jobs, names) {
   T_ESC = T.esc;
   // a retry keeps what earlier runs already settled (and the log); the count covers both
-  const settled = Object.keys(RUN.state).filter(k => ["done", "none"].includes(RUN.state[k]) && !jobs.some(j => j.index == k)).length;
+  const settled = jobs.some(j => j.force) ? 0 : Object.keys(RUN.state).filter(k => ["done", "none"].includes(RUN.state[k]) && !jobs.some(j => j.index == k)).length;
+  if (jobs.some(j => j.force)) RUN.state = {};   // a re-price counts only the items it searches
   RUN.jobs = jobs; RUN.names = names; RUN.total = jobs.length + settled;
   RUN.active = true; RUN.msg = ""; RUN.bad = false; RUN.until = 0; RUN.why = null; RUN.cur = null; RUN.last = Date.now();
-  jobs.forEach(j => { if (!["done", "none"].includes(RUN.state[j.index])) RUN.state[j.index] = "queued"; });
-  logLine(`started: ${jobs.length} item${jobs.length === 1 ? "" : "s"} to search`);
+  jobs.forEach(j => { if (j.force || !["done", "none"].includes(RUN.state[j.index])) RUN.state[j.index] = "queued"; });
+  logLine(`${jobs.some(j => j.force) ? "re-pricing" : "started"}: ${jobs.length} item${jobs.length === 1 ? "" : "s"} to search`);
   T.emit(); paintPricer();
   clearInterval(ticker);
   // once a second: tick the countdown; if the helper goes quiet well past any pause it announced, say so
@@ -336,7 +338,7 @@ function startPricing(T, league, jobs, names) {
       if (!RUN.log.at(-1)?.includes("waiting")) logLine(`waiting ${ev.seconds} s (${ev.why?.penalty ? "GGG penalty" : "rate limit"})`); }
     if (ev.type === "log") logLine(ev.line);
     if (ev.type === "result" && j) { RUN.state[j.index] = ev.prices?.length ? "done" : "none"; RUN.until = 0;
-      logLine(`${RUN.names[j.index] || "item"}: ${ev.prices?.length ? `${ev.total} listings, priced` : "no comparable listings"}${ev.mode === "loose" ? " (wider search)" : ""}${ev.cached ? " (searched earlier today)" : ""}`); }
+      logLine(`${RUN.names[j.index] || "item"}: ${ev.prices?.length ? `${ev.total} listings, priced` : "no comparable listings"}${ev.mode === "loose" ? " (wider search)" : ""}${ev.cached ? " (helper reused its earlier search: update the helper to 0.2.2 to re-price)" : ""}`); }
     if (ev.type === "stopped") { logLine(`stopped: ${ev.code} ${ev.message}`); stopRun(ev.code === "user" ? "Stopped. Retry the rest whenever you like." : ev.message + (ev.retry ? ` Try again in ${ev.retry} s.` : ""), ev.code !== "user"); }
     if (ev.type === "disconnected" && RUN.active) { logLine("helper disconnected"); stopRun("The helper stopped (the browser may have paused it). Retry the rest.", true); }
     if (ev.type === "done") { logLine("done"); stopRun("", false); }
@@ -374,7 +376,8 @@ function tipPlace(el) {
   const r = el.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
   let x = r.right + 12; if (x + tw > innerWidth - 8) x = r.left - tw - 12; if (x < 8) x = 8;
   // stay below the pinned bar + band
-  const minY = Math.max(8, (bandEl ? bandEl.getBoundingClientRect().bottom : 0) + 8);
+  let minY = Math.max(8, (bandEl ? bandEl.getBoundingClientRect().bottom : 0) + 8);
+  if (th > innerHeight - minY - 8) minY = 8;   // a tall tooltip (many mods) may cover the band rather than lose its buttons
   const y = Math.max(Math.min(Math.max(r.top, minY), innerHeight - th - 8), 8);
   tip.style.left = x + "px"; tip.style.top = y + "px";
 }
@@ -561,28 +564,40 @@ Cost.boot("character.html", async T => {
   const [lo, hi] = range(priced);
   const unpriced = priced.filter((p, i) => p.div == null && RUN.state[i] !== "none");
   const runDone = Object.values(RUN.state).filter(v => v === "done" || v === "none").length;
-  const go = !unpriced.length ? "" : !apiOK ? `<span class="warn">Pricing service unreachable: use “check trade” on each item</span>`
-    : RUN.active ? `<button class="btn" disabled><span class="spin">⧗</span><span class="l">Pricing ${runDone} of ${RUN.total}…</span><span class="s">${runDone}/${RUN.total}</span></button>`
-    : `<button class="btn primary" id="autoprice">${T.mark()}<span class="l">Price ${unpriced.length} item${unpriced.length > 1 ? "s" : ""} automatically</span><span class="s">Price ${unpriced.length}</span></button>`;
+  const live = priced.map((p, i) => ({ p, i })).filter(x => x.p.it._live && x.p.it.rarity !== "unique");
+  const liveAt = live.map(x => x.p.it._live.price?.at).filter(Boolean);
+  const oldest = liveAt.length ? Math.min(...liveAt) : null;
+  const canRun = apiOK && !RUN.active;
+  const go = RUN.active ? `<button class="btn" disabled><span class="spin">⧗</span><span class="l">Pricing ${runDone} of ${RUN.total}…</span><span class="s">${runDone}/${RUN.total}</span></button>`
+    : !apiOK ? (unpriced.length ? `<span class="warn">Pricing service unreachable: use “check trade” on each item</span>` : "")
+    : unpriced.length ? `<button class="btn primary" id="autoprice">${T.mark()}<span class="l">Price ${unpriced.length} item${unpriced.length > 1 ? "s" : ""} automatically</span><span class="s">Price ${unpriced.length}</span></button>`
+    : live.length ? `<button class="btn" id="repriceall" title="Search the trade site again for every rare and magic item">${T.mark()}<span class="l">Re-price all ${live.length}</span><span class="s">Re-price</span></button>` : "";
+  const when = oldest ? `<span class="pstamp" title="Rare prices come from trade searches; uniques and currency from poe.ninja, refreshed hourly">Rares priced ${T.ago(oldest)}${liveAt.length > 1 && Math.max(...liveAt) - oldest > 3600e3 ? ` – ${T.ago(Math.max(...liveAt))}` : ""}${unpriced.length && canRun && live.some(x => x.p.it._live.price) ? ` · <button class="lnk" id="repriceall">re-price all</button>` : ""}</span>` : "";
   const dB = B && total ? (B.total - total) / total * 100 : 0;
   document.querySelector("#band").innerHTML = `<div class="wrap">
     <div class="cell tot"><span class="lab">Gear value · ${tag(T.snap.league)}</span><span class="big">${T.price(total)}</span></div>
     ${B ? `<div class="cell alt"><span class="lab">At ${B.lab} prices</span><span class="v">${B.fmt(B.total)} <span class="${dB >= 0 ? "up" : "down"}">${dB >= 0 ? "+" : ""}${T.fmtN(dB)}%</span></span></div>`
       : `<div class="cell alt"><span class="lab">Same in</span><span class="num v">${T.fmtN(u.div)} div · ${T.fmtN(u.chaos)} c · ${T.fmtN(u.ex)} ex</span></div>`}
     <div class="cell rng"><span class="lab">Likely range, priced items</span><span class="v">${T.price(lo)} – ${T.price(hi)}</span></div>
-    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} items priced</span><span class="ticks" aria-hidden="true">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : RUN.state[i] === "searching" ? "run" : ""}"></i>`).join("")}</span></div>
+    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} items priced${when ? " · " + when : ""}</span><span class="ticks" aria-hidden="true">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : RUN.state[i] === "searching" ? "run" : ""}"></i>`).join("")}</span></div>
     ${go ? `<div class="cell go">${go}</div>` : ""}
   </div>`;
   bandStuck();
-  const priceAll = () => {
-    const jobs = priced.map((p, i) => ({ p, i })).filter(x => x.p.div == null && x.p.it._live && RUN.state[x.i] !== "none").map(x => ({ index: x.i, ...x.p.it._live }));
+  // run the helper over some items; force = search again even if priced (re-price)
+  const runJobs = (list, force) => {
+    const jobs = list.map(x => ({ index: x.i, ...x.p.it._live, force }));
     const names = Object.fromEntries(priced.map((p, i) => [i, p.it.name]));
+    if (!jobs.length) return;
     if (T.live.helper.version) { tipHide(); startPricing(T, T.snap.league, jobs, names); }
     else document.querySelector("#setup").showModal();
   };
+  const priceAll = () => runJobs(priced.map((p, i) => ({ p, i })).filter(x => x.p.div == null && x.p.it._live && RUN.state[x.i] !== "none"), false);
+  const repriceAll = () => runJobs(live, true);
+  const repriceOne = (i) => runJobs(live.filter(x => x.i === i), true);
   RUN.retry = priceAll;   // "Retry the rest" in the pricing card uses this render's item list
   const ap = document.querySelector("#autoprice");
   if (ap) ap.onclick = priceAll;
+  document.querySelectorAll("#repriceall").forEach(b => b.onclick = repriceAll);
   const canPrice = !!ap;
 
   // ---------- equipment doll ----------
@@ -640,11 +655,13 @@ Cost.boot("character.html", async T => {
         ${un?.trend != null ? `<div><span class="k">7-day change </span><span class="w num">${un.trend > 0 ? "+" : ""}${T.fmtN(un.trend)}%</span> ${T.spark(un.spark, { w: 54, h: 14, trend: un.trend })}</div>` : ""}
         ${B ? `<div><span class="k">At ${B.lab} prices </span><span class="w">${B.fmt(B.r[i].div)}</span></div>` : ""}
         ${it.paid ? `<div><span class="k">You paid </span><span class="w">${T.price(paidDiv(T, it.paid))}</span></div>` : ""}
-        <div class="acts"><a class="btn sm" href="${href(p)}">Item details</a></div>`
+        <div class="k">${p.src === "live" ? `Priced ${T.ago(it._live.price.at)}` : p.src === "ninja" ? `poe.ninja · updated ${T.ago(T.snap.fetched)}` : ""}</div>
+        <div class="acts">${p.src === "live" && canRun ? `<button class="btn sm" data-act="reprice" data-i="${i}">${T.mark()} Re-price</button>` : ""}<a class="btn sm" href="${href(p)}">Item details</a></div>`
       : `<div class="w need">Needs a price</div><div class="note">${it.rarity === "magic" ? "Magic" : "Rare"} items are priced from similar listings on the official trade site.</div>
         <div class="acts">${canPrice ? `<button class="btn primary sm" data-act="price">${T.mark()} Price automatically</button>` : ""}<a class="btn sm tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}">${it._live ? "Check trade ↗" : "Base type only ↗"}</a><a class="btn sm" href="${href(p)}">Item details</a></div>`}</div>` };
   };
   TIP.el.onclick = e => { if (e.target.closest("[data-act=price]")) priceAll();
+    const rp = e.target.closest("[data-act=reprice]"); if (rp) repriceOne(+rp.dataset.i);
     const t = e.target.closest(".tr[data-i]"); if (t) { e.preventDefault(); const p = priced[+t.dataset.i]; T.live.openTrade(p.it._live, T.snap.league, tradeUrl(p)); } };
   document.querySelectorAll(".slot[data-slot]").forEach(el => {
     el.addEventListener("mouseenter", () => { if (!TIP.pinned && !narrow.matches) tipShow(el); });
