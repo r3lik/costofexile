@@ -63,4 +63,7 @@ test("trial price rule: the cheapest when it sits within the market, the median 
   assert.equal(CoeCheapEnd([2, 2, 15], true), 2);
   assert.equal(CoeCheapEnd([0.0085, 0.0085, 0.0141, 0.0141, 0.0141, 0.0254], true), 0.0085);   // a deep market's floor stays
   assert.equal(CoeCheapEnd([0.007, 0.03], true), 0.007);
+  assert.equal(CoeCheapEnd([1, 1.2, 6, 9, 10], true), 1);        // two agreeing cheap listings are the market
+  assert.equal(CoeCheapEnd([1, 1.6, 6, 9, 10], true), 6);
+  assert.equal(CoeCheapEnd([0.03, 1, 1.1, 6, 9], true), 1.1);
 });

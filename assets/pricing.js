@@ -205,7 +205,7 @@
   // the market (half the median or more), otherwise the median. Same as cheap_end in the API's cache.py.
   let FAIR = false;
   function CoeCheapEnd(a, fair = FAIR) { let s = [...a].filter((x) => x > 0).sort((x, y) => x - y); if (!s.length) return null;
-    if (fair) { const m = s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; return s.length < 3 || s[0] >= 0.5 * m ? s[0] : m; }
+    if (fair) { const m = s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; return s.length < 3 || s[0] >= 0.5 * m || s[1] <= 1.5 * s[0] ? s[0] : m; }   // two that agree are a market
     if (s.length >= 3 && s[0] < 0.4 * s[1]) s = s.slice(1);
     return s[0]; }
   T.live._test = { CoeCheapEnd, wallOf, closeness, lifeRes, byTrial, sharedWins };   // for test/pricing.test.js
