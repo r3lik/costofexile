@@ -226,3 +226,7 @@ h2:hover>.sec-link,h3:hover>.sec-link,.sec-link:focus-visible,.sec-link.ok{opaci
 .nav .gy-nav .hc-tag{display:none;margin-left:5px;padding:1px 4px;font:700 .62rem/1.2 var(--f-body);letter-spacing:.04em;color:var(--hc);border:1px solid color-mix(in srgb,var(--hc) 55%,transparent);vertical-align:2px}
 .nav .gy-nav.sc-view .hc-tag{display:inline-block}
 @media (max-width:860px){.nav .gy-nav .the{display:none}}
+
+/* character page: "Linkable" next to Share */
+.linkable{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:.82rem;color:var(--ink-3);cursor:pointer;white-space:nowrap}
+.linkable input{accent-color:var(--accent,#9a9aa3);margin:0}

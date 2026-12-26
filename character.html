@@ -513,6 +513,25 @@ Cost.boot("character.html", async T => {
   const putShareInAddress = id => { if (id && !SHARED && key && location.hash !== "#s=" + id)
     history.replaceState(null, "", "character.html?c=" + encodeURIComponent(key) + "#s=" + id); };
   putShareInAddress(myShareId);
+  // "Make this character linkable" (on by default): keep a copy on our server, as Share does, so the address bar
+  // works as a link. Re-sent only when what a link would show changes (the server gives the same id for the same copy).
+  const autoLink = () => localStorage.getItem("cost.autolink") !== "0";
+  if (!RO && !SHARED && C.items.length && autoLink()) {
+    clearTimeout(window.__alT);
+    window.__alT = setTimeout(async () => {
+      try {
+        const packed = await CostPoB.encodeShare(buildPayload());
+        if (localStorage.getItem("cost.sharepk." + key) === CostPoB.hash(packed) && localStorage.getItem("cost.share." + key)) return;
+        const r = await fetch(`${T.live.api}/v1/share`, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ payload: packed }), signal: AbortSignal.timeout(6000) });
+        if (!r.ok) return;
+        const id = (await r.json()).id;
+        localStorage.setItem(viewedKey(id), "1");
+        localStorage.setItem("cost.share." + key, id); localStorage.setItem("cost.sharepk." + key, CostPoB.hash(packed));
+        putShareInAddress(id);
+      } catch {}
+    }, RUN.active ? 15000 : 2500);   // wait for pricing to settle; while a run is going, every 15 s at most
+  }
   if (myShareId && !loadMyViews.done) { loadMyViews.done = true; loadMyViews(myShareId); }
   const eye = n => `<span class="ap-views" title="people who opened the share link">👁 ${n} view${n === 1 ? "" : "s"}</span>`;
   if (!C) {   // nothing imported in this browser yet (or an old link)
@@ -583,7 +602,7 @@ Cost.boot("character.html", async T => {
       ${hcTwin && !C.diedInHC && C.source !== "paste" && !RO ? `<label class="ap-chk" title="Hardcore characters that die move to the softcore league. Tick this to record the death, compare SC and HC prices, and add the date and killer.">${T.skull()}<input type="checkbox" id="died" ${died ? "checked" : ""}> ${died ? "Died in HC" : "Mark as dead"}</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
         <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
-      <div class="pick">${C.items.length ? `<button class="btn sm sharebtn" id="share" title="Copy a link to this character (shows a preview card in Discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"/></svg> Share</button>${MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="your latest share link">${eye(MY_SHARE.views)}</a>` : ""}` : ""}<a class="btn sm" href="./#import">Import ${RO ? "yours" : "another"}</a>${(o => o.length ? `<label class="swc"><span>Switch to</span><select onchange="location.search='?c='+encodeURIComponent(this.value)"><option value="" selected disabled>${o.length === 1 ? "1 other character" : o.length + " other characters"}</option>${o.map(c => `<option value="${T.esc(c.id)}">${T.esc(c.name)}</option>`).join("")}</select></label>` : "")(SAVED.filter(c => c.id !== key))}</div>
+      <div class="pick">${C.items.length ? `<button class="btn sm sharebtn" id="share" title="Copy a link to this character (shows a preview card in Discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"/></svg> Share</button>${!RO && !SHARED ? `<label class="linkable" title="Keeps a copy of this character (name and gear) on our server so the address in your browser bar works as a link. Untick to keep it only in this browser."><input type="checkbox" id="autolink"${localStorage.getItem("cost.autolink") !== "0" ? " checked" : ""}> Linkable</label>` : ""}${MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="your latest share link">${eye(MY_SHARE.views)}</a>` : ""}` : ""}<a class="btn sm" href="./#import">Import ${RO ? "yours" : "another"}</a>${(o => o.length ? `<label class="swc"><span>Switch to</span><select onchange="location.search='?c='+encodeURIComponent(this.value)"><option value="" selected disabled>${o.length === 1 ? "1 other character" : o.length + " other characters"}</option>${o.map(c => `<option value="${T.esc(c.id)}">${T.esc(c.name)}</option>`).join("")}</select></label>` : "")(SAVED.filter(c => c.id !== key))}</div>
     </div>`;
   // only explain the price league for a dead character; a live one switched with the nav keeps the page identical
   // (the band's label says which prices are shown)
@@ -615,6 +634,11 @@ Cost.boot("character.html", async T => {
     try { await navigator.clipboard.writeText(url); sh.innerHTML = "✓ Link copied"; setTimeout(() => { sh.innerHTML = `${T.mark()} Share`; }, 2200); }
     catch { prompt("Copy this link:", url); }
   };
+  document.querySelector("#autolink")?.addEventListener("change", e => {
+    localStorage.setItem("cost.autolink", e.target.checked ? "1" : "0");
+    if (!e.target.checked && /#s=/.test(location.hash)) history.replaceState(null, "", "character.html?c=" + encodeURIComponent(key));
+    else Cost.emit?.();
+  });
   document.querySelector("#backlg")?.addEventListener("click", () => { const i = T.index.leagues.findIndex(l => l.id === now); document.querySelector(`#seg-league button[data-i="${i}"]`)?.click(); });
   if (!RO) document.querySelector("#rename").onclick = () => {
     const h = document.querySelector("#cname");
