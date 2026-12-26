@@ -213,3 +213,10 @@ footer.foot a{color:var(--ink-2)}
 .tt-mods{display:grid;gap:3px;font-size:.98rem;line-height:1.4;color:var(--magic);text-wrap:balance}
 .tt-mods .fr{color:var(--div)}.tt-mods .ds,.tt-mods .cor{color:var(--neg)}
 .tip:not(.sheet){width:340px;max-height:calc(100svh - 16px);overflow:auto}
+
+/* section links: "#" after a heading, visible on hover/focus; headings clear the sticky bar when jumped to */
+main h2[id],main h3[id],main [id]>span[id],main span[id]{scroll-margin-top:calc(var(--bar-h,62px) + 18px)}
+.sec-link{margin-left:10px;font:500 .8em/1 var(--f-body);color:var(--ink-3);text-decoration:none;opacity:0;transition:opacity .15s}
+h2:hover>.sec-link,h3:hover>.sec-link,.sec-link:focus-visible,.sec-link.ok{opacity:1}.sec-link:hover{color:var(--ink)}
+.sec-link.ok{font-size:.7em;color:var(--t-text)}
+@media (hover:none){.sec-link{opacity:.6}}

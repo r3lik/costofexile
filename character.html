@@ -24,8 +24,8 @@
 #cname .ap-ren{font:400 .95rem/1 var(--f-body);letter-spacing:0;vertical-align:.9em;margin-left:12px;color:var(--ink-3);text-transform:none}
 .ap-rf2{display:flex;gap:8px;align-items:center}.ap-rf2 input{font:1.3rem var(--f-body);max-width:16em}
 .build{display:flex;align-items:center;gap:14px;margin-top:10px;font-family:var(--f-poe);color:var(--ink)}
-.build .lvl{display:inline-flex;align-items:baseline;gap:7px;padding:4px 12px 5px;border:1px solid var(--t-dim);background:color-mix(in srgb,var(--t-dim) 14%,transparent)}
-.build .lvl small{font-size:.95rem;color:var(--ink-2)}.build .lvl b{font-weight:400;font-size:1.55rem;line-height:1;color:var(--t-text)}
+.build .lvl{display:inline-flex;align-items:baseline;gap:7px;padding:4px 12px 5px;border:1px solid #3b3e45;background:linear-gradient(#1a1b1e,#0e0f11);box-shadow:inset 0 1px 0 #ffffff12,inset 0 -2px 0 #0009}
+.build .lvl small{font-size:.95rem;color:var(--ink-2)}.build .lvl b{font-weight:400;font-size:1.55rem;line-height:1;color:#d9d6cf}
 .build .cl{font-size:1.55rem;line-height:1.1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.build .cl small{font-size:1.05rem;color:var(--ink-3)}
 @media (max-width:700px){.build{gap:10px}.build .lvl b,.build .cl{font-size:1.25rem}}
 .meta{color:var(--ink-2);display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-top:8px}
@@ -452,7 +452,10 @@ Cost.boot("character.html", async T => {
 
   const mode = cmp ? "both" : T.hc ? "hc" : "sc";
   const UPD = !SHARED && (JSON.parse(sessionStorage.getItem("cost.updated") || "null") || {}).id === key;
-  document.querySelector("#notes").innerHTML = `${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button></div>` : ""}${SHARED ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Prices below are today's.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
+  // viewing a character at the other league's prices (nav switch): say so, with a way back
+  const otherLg = !cmp && !SHARED && now && T.snap.league !== now && T.index.leagues.some(l => l.id === now);
+  const OTHER = otherLg ? `<div class="ap-shared">${T.skull()} <span>${T.esc(now.startsWith("HC ") ? "Hardcore" : "Softcore")} character, shown at <b>${T.hc ? "Hardcore" : "Softcore"} prices</b>.</span><button class="btn sm" id="backlg">Back to ${T.esc(now.startsWith("HC ") ? "HC" : "SC")} prices</button></div>` : "";
+  document.querySelector("#notes").innerHTML = OTHER + `${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button></div>` : ""}${SHARED ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Prices below are today's.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
       ${RO ? `<button class="btn sm" id="keep">Save to my characters</button>` : ""}</div>` : ""}`;
   // blackletter for real names only: digits in blackletter misread (fallback names carry "Lv 74")
   // an unnamed character's fallback name ("Witchhunter · Lv 88") would repeat the build line: show the ascendancy as the name
@@ -500,6 +503,7 @@ Cost.boot("character.html", async T => {
     try { await navigator.clipboard.writeText(url); sh.innerHTML = "✓ Link copied"; setTimeout(() => { sh.innerHTML = `${T.mark()} Share`; }, 2200); }
     catch { prompt("Copy this link:", url); }
   };
+  document.querySelector("#backlg")?.addEventListener("click", () => { const i = T.index.leagues.findIndex(l => l.id === now); document.querySelector(`#seg-league button[data-i="${i}"]`)?.click(); });
   if (!RO) document.querySelector("#rename").onclick = () => {
     const h = document.querySelector("#cname");
     h.className = "";

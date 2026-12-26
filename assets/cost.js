@@ -200,6 +200,24 @@
       this.chrome(active);
       await this.load(); this.paintLeague();
       this.onChange(render); render(this);
+      this.sectionLinks();
+    },
+    /* Every heading with an id gets a small link icon: click copies a direct link to that section (for sending to
+       friends), and a page opened with #section scrolls to it once the page has rendered. */
+    sectionLinks() {
+      document.querySelectorAll("main h2[id], main h3[id]").forEach((h) => {
+        if (h.querySelector(".sec-link")) return;
+        const a = document.createElement("a");
+        a.className = "sec-link"; a.href = "#" + h.id; a.title = "Copy a link to this section"; a.setAttribute("aria-label", "Copy a link to this section");
+        a.textContent = "#";
+        a.onclick = async (e) => {
+          e.preventDefault(); history.replaceState(null, "", "#" + h.id); h.scrollIntoView({ behavior: "smooth", block: "start" });
+          try { await navigator.clipboard.writeText(location.href); a.textContent = "link copied"; a.classList.add("ok"); setTimeout(() => { a.textContent = "#"; a.classList.remove("ok"); }, 1600); } catch {}
+        };
+        h.append(a);
+      });
+      const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (t && t.matches("h2, h3, span")) requestAnimationFrame(() => t.scrollIntoView({ block: "start" }));
     },
   });
 })();
