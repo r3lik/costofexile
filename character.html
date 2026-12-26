@@ -14,7 +14,9 @@
 /* character head */
 .chead .notes:empty{display:none}.chead .notes{padding-top:18px;display:grid;gap:8px}
 .ap-shared{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--rule-hi);background:var(--panel)}
-.ap-shared>span{flex:1;min-width:14em;color:var(--ink-2)}.ap-shared .skull{width:18px;height:18px;color:var(--acc)}
+.ap-shared>span{flex:1;min-width:14em;color:var(--ink-2)}
+.ap-x{all:unset;box-sizing:border-box;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;font-size:1.4rem;line-height:1;color:var(--ink-3);border:1px solid transparent}
+.ap-x:hover{color:var(--ink);border-color:var(--rule-hi)}.ap-x:focus-visible{outline:2px solid var(--ink-3)}.ap-shared .skull{width:18px;height:18px;color:var(--acc)}
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;padding:26px 0 20px}
 .nameblock{display:flex;gap:18px;align-items:center;min-width:0}
 .nameblock>div{min-width:0}
@@ -690,7 +692,7 @@ Cost.boot("character.html", async T => {
   // a small inline note in the badge row (no extra block, so the page doesn't shift when switching leagues)
   // slim strip in the header's top padding: says the character lives in the other league without moving the page
   const OTHER = otherLg ? `<div class="lgnote ${now.startsWith("HC ") ? "hc" : "sc"}" role="status"><b>${now.startsWith("HC ") ? T.skull() + " Lives in Hardcore" : "Lives in Softcore"}</b><span class="lg-l">· you're viewing it at ${T.hc ? "Hardcore" : "Softcore"} prices</span><span class="lg-s">· ${T.hc ? "HC" : "SC"} prices</span> · <button class="lnk" id="backlg">back to ${now.startsWith("HC ") ? "HC" : "SC"}</button></div>` : "";
-  document.querySelector("#notes").innerHTML = `${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button></div>` : ""}${SHARED ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Prices below are today's.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
+  document.querySelector("#notes").innerHTML = `${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button><button class="ap-x" id="updclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${SHARED ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Prices below are today's.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
       ${RO ? `<button class="btn sm" id="keep">Save to my characters</button>` : ""}</div>` : ""}`;
   // blackletter for real names only: digits in blackletter misread (fallback names carry "Lv 74")
   // an unnamed character's fallback name ("Witchhunter · Lv 88") would repeat the build line: show the ascendancy as the name
@@ -717,6 +719,9 @@ Cost.boot("character.html", async T => {
   const kp = document.querySelector("#keep");
   const kb = document.querySelector("#keepboth");
   if (kb) kb.onclick = () => { const id = CostPoB.keepBoth(); if (id) location.replace("character.html?c=" + id); };
+  // closing the notice accepts the update: "keep both" goes with it
+  const ux = document.querySelector("#updclose");
+  if (ux) ux.onclick = () => { sessionStorage.removeItem("cost.updated"); T.emit(); };
   if (UPD) addEventListener("pagehide", () => sessionStorage.removeItem("cost.updated"), { once: true });
   if (kp) kp.onclick = () => { CostPoB.keepShared(key); location.replace("character.html?c=" + key); };
   const buildPayload = () => ({ v: 1, char: { ...C, items: C.items.map(shareItem), savedAt: undefined }, league: T.snap.league, at: Date.now(),

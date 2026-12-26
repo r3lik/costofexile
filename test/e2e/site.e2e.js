@@ -107,6 +107,21 @@ test("when the browser won't copy, Share shows the link to copy by hand", async 
   await ctx.close();
 });
 
+test("the 'updated your saved character' notice can be closed", async () => {
+  const { ctx, page, errors } = await open();
+  await importPob(page);
+  // as after importing a newer code for a character already saved here
+  await page.evaluate(() => sessionStorage.setItem("cost.updated", JSON.stringify({ id: new URL(location.href).searchParams.get("c"), newId: "pob-other", prev: null })));
+  await page.reload(); await page.waitForSelector("#keepboth");
+  assert.match(await page.textContent("#notes"), /Updated your saved Test Exile/);
+  await page.click("#updclose");
+  await page.waitForSelector("#keepboth", { state: "detached" });
+  assert.doesNotMatch(await page.textContent("#notes"), /Updated your saved/);
+  assert.match(await page.textContent("#cname"), /Test Exile/);                  // the character itself is untouched
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("a bad code says so and stays on the page; pasted item text imports", async () => {
   const { ctx, page, errors } = await open();
   await page.goto(server.url + "/");
