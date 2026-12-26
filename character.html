@@ -960,7 +960,7 @@ Cost.boot("character.html", async T => {
     requestAnimationFrame(() => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth", block: "start" })); });
   document.querySelector("#h-up")?.classList.toggle("fresh", !localStorage.getItem("cost.upseen"));
   if (tab === "up") localStorage.setItem("cost.upseen", "1");
-  if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { T, key, league: T.snap.league, RO,
+  if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { T, key, league: T.snap.league, RO, level: lvlCap,
     items: priced.map(p => p.it) });
   else document.querySelectorAll("#dollbox .upmark").forEach(e => e.remove());
   // "check trade": with the helper the search opens by id with every filter; otherwise the long link

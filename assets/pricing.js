@@ -100,7 +100,9 @@
       const budget_ex = budgetDiv && ex ? budgetDiv / ex : null;
       const r = await fetch(`${API}/v1/upgrades/query`, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ league, goal, gain, budget_ex, keep_res: !!keepRes,
-          item: { base: item.base, rarity: item.rarity, mods: (item.mods || []).slice(0, 20), quality: item.quality || undefined, req: item._reqcap || undefined } }), signal: AbortSignal.timeout(8000) });
+          item: { base: item.base, rarity: item.rarity, mods: (item.mods || []).slice(0, 20), quality: item.quality || undefined,
+            // upgrades: gear this character can wear now or within 3 levels (it'll get there in a session)
+            req: item._reqcap ? Math.min(100, item._reqcap + 3) : undefined } }), signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error(r.status);
       return r.json();
     },

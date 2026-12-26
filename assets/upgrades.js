@@ -97,6 +97,7 @@
         <div class="uopt"><span class="ul">At least</span>${chips("gain", [0.05, 0.1, 0.2, 0.3], st.gain, (v) => `+${Math.round(v * 100)}%`)}</div>
         <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">per item</span></div>
         <label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>
+        ${ctx.level ? `<p class="unote">Only gear you can wear by level ${Math.min(100, ctx.level + 3)} (yours + 3).</p>` : ""}
         ${st.goal === "all" ? `<p class="unote">One point per life, % resistance and energy shield from mods, against what you wear now.</p>` : ""}
         ${st.goal === "dps" ? `<p class="unote">The weapon's own physical DPS. Your skills' damage needs Path of Building.</p>` : ""}
         ${ctx.RO ? `<p class="unote">Upgrades search with your own trade login: import the character to use them.</p>`
