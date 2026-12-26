@@ -236,6 +236,21 @@ test("re-pricing from a tab left open reloads first, so it runs today's searches
   await ctx.close();
 });
 
+test("a character imported under the wrong league can be moved: the league badge is a picker", async () => {
+  const { ctx, page, errors } = await open();
+  await importPob(page);                                                         // imported as Conquerors of Wraeclast (softcore)
+  const id = new URL(page.url()).searchParams.get("c");
+  assert.equal(await page.inputValue("#lgpick"), "Conquerors of Wraeclast");
+  await Promise.all([page.waitForEvent("load"), page.selectOption("#lgpick", "HC Conquerors of Wraeclast")]);
+  await page.waitForSelector("#lgpick");
+  assert.equal(await page.inputValue("#lgpick"), "HC Conquerors of Wraeclast");
+  assert.equal(await page.evaluate((id) => JSON.parse(localStorage.getItem("cost.char." + id)).league, id), "HC Conquerors of Wraeclast");
+  assert.match(await page.textContent("#band .tot .lab"), /HC/);                 // and its prices are that league's
+  assert.equal(new URL(page.url()).searchParams.get("c"), id);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("a bad code says so and stays on the page; pasted item text imports", async () => {
   const { ctx, page, errors } = await open();
   await page.goto(server.url + "/");

@@ -71,6 +71,13 @@ a.ap-views{margin-left:6px}a.ap-views:hover{color:var(--ink)}
 .band .tot .big{font:400 2.75rem/1 var(--f-poe);color:#ecd394;text-shadow:0 0 18px #c9a85a40,0 2px 0 #000;letter-spacing:.01em}
 .band .tot .big .cur{font:700 .75rem/1 var(--f-body);color:#ecd394;border-color:#c9a85a99;vertical-align:.5em}
 .band .v{white-space:nowrap}
+/* "Same in" and "Likely range": labels on the headline's label line, values at a readable size, centred on the headline number */
+.band .alt .lab,.band .rng .lab{font-size:1rem}
+.band .alt .v,.band .rng .v{font-size:1.2rem;min-height:2.75rem;display:flex;align-items:center;gap:0 2px}
+/* the league badge as a picker (a native select, dressed as the badge) */
+select.badge.lgpick{width:auto;max-width:100%;flex:0 0 auto;align-self:flex-start;appearance:none;-webkit-appearance:none;cursor:pointer;font:700 .8rem/1 var(--f-body);padding:5px 22px 5px 8px;background-repeat:no-repeat;background-position:right 7px center;background-size:8px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b3b0aa' stroke-width='1.6'/%3E%3C/svg%3E")}
+select.lgpick.hc{background-color:#2a0d10}select.lgpick.sc{background-color:#0b2318}select.lgpick:focus-visible{outline:2px solid var(--ink-3);outline-offset:1px}
 .band .prog{flex:1;min-width:150px}
 /* the count on its own line; when it was priced and the keep-fresh box on a second, quieter line that only breaks between its parts */
 .band .prog .psub{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;margin-top:3px;font-size:.86rem;font-weight:400;color:var(--ink-3)}.band .prog .psub .freshopt{color:var(--ink-2)}
@@ -725,7 +732,8 @@ Cost.boot("character.html", async T => {
     <div><h1 id="cname" class="${bl ? "bl" : ""}">${T.esc(shownName)}${RO ? "" : `<button class="lnk ap-ren" id="rename" title="Rename this character">rename</button>`}</h1>
     ${C.level || C.cls ? `<div class="build">${C.level ? `<span class="lvl"><small>Level</small><b>${T.esc(C.level)}</b></span>` : ""}<span class="cl">${unnamed ? "" : T.esc(C.asc && C.asc !== "—" ? C.asc : C.cls || "")}${C.asc && C.asc !== "—" && C.cls && C.cls !== C.asc ? `<small>${T.esc(C.cls)}</small>` : ""}</span></div>` : ""}
     <div class="meta">${T.esc(C.stage || "")}
-      <span class="badge ${now.startsWith("HC ") ? "hc" : "sc"}" title="the league this character is in now">${T.esc(now)}</span>
+      ${RO || (died && homeHC) ? `<span class="badge ${now.startsWith("HC ") ? "hc" : "sc"}" title="the league this character is in now">${T.esc(now)}</span>`
+        : `<select class="badge lgpick ${now.startsWith("HC ") ? "hc" : "sc"}" id="lgpick" aria-label="League this character is in" title="The league this character is in. Build codes don't say, so change it here if it was imported under the wrong one.">${T.index.leagues.map(l => `<option value="${T.esc(l.id)}"${l.id === now ? " selected" : ""}>${T.esc(l.id)}</option>`).join("")}</select>`}
       ${died ? `<span class="badge hc">${T.skull()}Died in HC</span>` : ""}<span class="badge">${C.source === "paste" ? "pasted from the game" : "from Path of Building"}</span>${!RO && C.items.length && MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="How many times your share link was opened. Click to open it.">${eye(MY_SHARE.views)}</a>` : ""}</div>
     <div class="ap-played" id="played"></div>
     ${died ? '<div class="ap-played ap-rip" id="rip"></div>' : ""}</div></div>
@@ -762,6 +770,11 @@ Cost.boot("character.html", async T => {
     }; };
   const nx = document.querySelector("#updnoteclose");
   if (nx) nx.onclick = () => { sessionStorage.removeItem("cost.updnote"); nx.closest(".ap-shared").remove(); };
+  // the league badge is a picker: move the character to another league and show that league's prices
+  const lp = document.querySelector("#lgpick");
+  if (lp) lp.onchange = () => { CostPoB.setLeague(key, lp.value);
+    const i = T.index.leagues.findIndex(l => l.id === lp.value); if (i >= 0) sessionStorage.setItem("cost.league", i);
+    location.reload(); };
   const ux = document.querySelector("#updclose");
   if (ux) ux.onclick = () => { sessionStorage.removeItem("cost.updated"); T.emit(); };
   if (UPD) addEventListener("pagehide", () => sessionStorage.removeItem("cost.updated"), { once: true });

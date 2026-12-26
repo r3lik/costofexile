@@ -286,6 +286,8 @@
       for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i);
         if (k && k.startsWith("cost.") && k.endsWith("." + id)) localStorage.removeItem(k); }
     },
+    /* the league was picked wrong at import (build codes don't say which league a character is in) */
+    setLeague(id, league) { const c = this.load(id); if (!c || !league) return; c.league = league; localStorage.setItem("cost.char." + id, JSON.stringify(c)); },
     rename(id, name) { const c = this.load(id); if (!c) return; c.name = name; c.named = true; localStorage.setItem("cost.char." + id, JSON.stringify(c)); },
   };
 })();
