@@ -128,7 +128,7 @@
       bar.className = "bar";
       bar.innerHTML = `<div class="wrap">
         <a class="brand" href="./" aria-label="CostofExile home">${SIGIL}<span class="wm">Cost<i>of</i>Exile</span></a>
-        <nav class="nav" aria-label="Main">${pages.map(([h, t]) => `<a href="${h === "index.html" ? "./#import" : h}" ${h === active ? 'aria-current="page"' : ""}${h === "graveyard.html" ? ' class="gy-nav"' : ""}>${t}</a>`).join("")}</nav>
+        <nav class="nav" aria-label="Main">${pages.map(([h, t]) => `<a href="${h === "index.html" ? "./#import" : /^(graveyard|market)\.html$/.test(h) ? h.slice(0, -5) : h}" ${h === active ? 'aria-current="page"' : ""}${h === "graveyard.html" ? ' class="gy-nav"' : ""}>${t}</a>`).join("")}</nav>
         <div class="lg"><span id="lgname" class="lgname" title="League"></span><div class="seg league" id="seg-league" role="group" aria-label="League"></div></div>
         <div class="unit"><span class="lab">Show in</span><div class="seg" id="seg-unit" role="group" aria-label="Currency">
           ${["auto", "ex", "chaos", "div"].map((u) => `<button data-u="${u}" aria-pressed="${u === this.unit}" title="${{ auto: "Pick the unit per price", ex: "Exalted Orbs", chaos: "Chaos Orbs", div: "Divine Orbs" }[u]}">${{ auto: "auto", ex: "ex", chaos: "c", div: "div" }[u]}</button>`).join("")}</div></div>
@@ -138,7 +138,7 @@
       foot.className = "foot";
       foot.innerHTML = `<div class="wrap">
         <span>Prices from <a href="https://poe.ninja/poe2/economy">poe.ninja</a> · <span id="stamp" class="stamp"></span></span>
-        <span><a href="pricing.html">How pricing works</a> · <a href="privacy.html">Privacy</a></span>
+        <span><a href="pricing">How pricing works</a> · <a href="privacy">Privacy</a></span>
         <span title="CostofExile is a fan-made tool. It isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.">Fan-made, not affiliated with GGG</span>
         <span class="built">${skull()} Built by <a href="https://r3lik.com" target="_blank" rel="noopener">r3lik</a> · SS GL</span></div>`;
       document.body.append(foot);
@@ -242,3 +242,7 @@
 
 /* Show the bare domain instead of /index.html in the address bar (old links and bookmarks still work). */
 if (/\/index\.html$/.test(location.pathname)) history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);
+// public pages have clean addresses (costofexile.com/graveyard): tidy an old ".html" link in the address bar
+// (not on this Mac's preview server, which needs the file name)
+if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && /\/(graveyard|market|pricing|privacy|confidence)\.html$/.test(location.pathname))
+  history.replaceState(null, "", location.pathname.replace(/\.html$/, "") + location.search + location.hash);

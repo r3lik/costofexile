@@ -7,7 +7,7 @@
 <meta property="og:title" content="A character on CostofExile"><meta property="og:description" content="What is your Exile worth? Paste a Path of Building code and see every item your character wears priced at today&#x27;s market, with prices updated hourly. A gear-pricing tool for the Path of Exile 2 community.">
 <meta property="og:url" content="https://costofexile.com/character.html">
 <meta property="og:image" content="https://costofexile.com/assets/og.png?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#e24a52">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="A character on CostofExile"><meta name="twitter:description" content="What is your Exile worth? Paste a Path of Building code and see every item your character wears priced at today&#x27;s market, with prices updated hourly. A gear-pricing tool for the Path of Exile 2 community."><meta name="twitter:image" content="https://costofexile.com/assets/og.png?v=3"><meta name="theme-color" content="#e24a52">
 <script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/cost.css">
 <style>
@@ -233,7 +233,7 @@
       <div class="panel vot-box"><div class="vot-lg"><span><i class="u"></i>Uniques</span><span><i class="r"></i>Rares</span><span><i class="h"></i>Rares not re-priced for 3+ days</span><span><i class="pt"></i>Opened that day</span><span><i class="pf"></i>Filled in from daily prices</span></div>
         <div id="vot-chart"></div><p class="vot-read" id="vot-read"></p></div></section>
     <div class="below">
-      <section><div class="rule"><b>How sure these prices are</b> <a class="rule-more" href="confidence.html">What this means ›</a></div><div class="panel cbox" id="confbox"></div></section>
+      <section><div class="rule"><b>How sure these prices are</b> <a class="rule-more" href="confidence">What this means ›</a></div><div class="panel cbox" id="confbox"></div></section>
       <section><div class="rule"><b>Paid vs market</b> what you logged <a class="rule-more" href="ledger.html">Edit what I paid ›</a></div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
         <p class="ap-note">Paid prices are converted at the Divine rate on the day you bought, so a 15 ex boot bought when 1 div = 290 ex stays 15 ex of that day's money.</p></section>
       <section><div class="rule"><b>Crafting spend</b> minimum</div><table><tbody id="craft"></tbody></table>
@@ -261,11 +261,11 @@
       <p>A small browser extension, <a href="https://github.com/r3lik/costofexile-helper" target="_blank" rel="noopener">open source on GitHub</a>. Click “Price” and it searches the trade site for each item and fills in the prices, about a minute for a whole character.</p>
       <ul><li>Can only reach the trade site's search, nothing else</li><li>Runs only when you click Price</li><li>Never sees or sends your account details</li></ul>
       <p class="store-btns"><a class="btn sm" href="https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf" target="_blank" rel="noopener">Add to Chrome ↗</a><a class="btn sm" href="https://addons.mozilla.org/firefox/addon/costofexile-helper/" target="_blank" rel="noopener">Firefox add-on ↗</a></p>
-      <p class="small muted">Chrome also covers Brave, Edge, Opera and Vivaldi. The Firefox listing goes live once Mozilla's review finishes; until then, <a href="pricing.html#helper-firefox">install it from the zip</a>.</p></section>
+      <p class="small muted">Chrome also covers Brave, Edge, Opera and Vivaldi. The Firefox listing goes live once Mozilla's review finishes; until then, <a href="pricing#helper-firefox">install it from the zip</a>.</p></section>
     <section class="opt"><h3>Check each item yourself</h3>
       <p>Each unpriced item has a “check trade ↗” link that opens the exact search on the trade site.</p></section>
   </div>
-  <p class="small muted"><a href="pricing.html">How pricing works</a>: what's searched, what's shared, and the limits we stay under.</p>
+  <p class="small muted"><a href="pricing">How pricing works</a>: what's searched, what's shared, and the limits we stay under.</p>
 </dialog>
 <div class="pricer" id="pricer" hidden role="status" aria-live="polite">
   <span class="pw" aria-hidden="true"><img src="assets/hooded.webp" alt=""></span>
@@ -704,7 +704,7 @@ Cost.boot("character.html", async T => {
   else if (!RO && died && grave && T.hc && (Math.abs((grave.total ?? -1) - total) > 0.005 || grave.n !== nPriced) && Date.now() - (grave.at || 0) > 20000)
     gyPublish().catch(() => {});
   if (rEl && died && !RO) {
-    rEl.insertAdjacentHTML("beforeend", `<span class="gy-st" id="gyst">${grave ? `· <a href="graveyard.html">In the Graveyard</a> <button class="lnk" id="gyrm">remove</button>`
+    rEl.insertAdjacentHTML("beforeend", `<span class="gy-st" id="gyst">${grave ? `· <a href="graveyard">In the Graveyard</a> <button class="lnk" id="gyrm">remove</button>`
       : T.hc ? `· <button class="lnk" id="gyadd">Add to the Graveyard</button>` : ""}</span>`);
     document.querySelector("#gyrm")?.addEventListener("click", async () => { if (!confirm(`Take ${C.name} off the public Graveyard?`)) return; await gyRemove(); T.emit(); });
     document.querySelector("#gyadd")?.addEventListener("click", async e => { e.target.textContent = "adding…";

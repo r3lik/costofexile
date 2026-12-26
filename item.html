@@ -7,7 +7,7 @@
 <meta property="og:title" content="An item on CostofExile"><meta property="og:description" content="What is your Exile worth? Paste a Path of Building code and see every item your character wears priced at today&#x27;s market, with prices updated hourly. A gear-pricing tool for the Path of Exile 2 community.">
 <meta property="og:url" content="https://costofexile.com/item.html">
 <meta property="og:image" content="https://costofexile.com/assets/og.png?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#e24a52">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="An item on CostofExile"><meta name="twitter:description" content="What is your Exile worth? Paste a Path of Building code and see every item your character wears priced at today&#x27;s market, with prices updated hourly. A gear-pricing tool for the Path of Exile 2 community."><meta name="twitter:image" content="https://costofexile.com/assets/og.png?v=3"><meta name="theme-color" content="#e24a52">
 <script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/cost.css">
 <style>
@@ -65,7 +65,7 @@ Cost.boot("character.html", async T => {
   if (!IT) {
     document.querySelector("#root").innerHTML = `<section class="it-empty"><h1>No item selected</h1>
       <p class="muted">Open an item from a character, or pick a unique on the Market page.</p>
-      <a class="btn primary" href="./#import">Import a character</a> <a class="btn" href="market.html">Market</a></section>`;
+      <a class="btn primary" href="./#import">Import a character</a> <a class="btn" href="market">Market</a></section>`;
     return;
   }
   const CAT = { "weapon.crossbow": "Crossbow", "weapon.bow": "Bow", "weapon.wand": "Wand", "weapon.sceptre": "Sceptre", "weapon.staff": "Staff",
@@ -114,7 +114,7 @@ Cost.boot("character.html", async T => {
       <div><div class="lab">7-day trend</div><span class="num trend" style="justify-content:flex-start">${u?.spark ? T.spark(u.spark, { w: 90, h: 22, trend: u.trend }) : ""}${u?.trend != null ? (u.trend > 0 ? "+" : "") + T.fmtN(u.trend) + "%" : "—"}</span></div>
       <div><div class="lab">Level req.</div><span class="num">${u?.levelRequired ?? "—"}</span></div>
     </div></div>
-    <div class="it-sec"><div class="rule"><b>Confidence</b> how much to trust this price <a class="rule-more" href="confidence.html">What the bars mean ›</a></div>${T.whyHtml(A.conf)}</div>
+    <div class="it-sec"><div class="rule"><b>Confidence</b> how much to trust this price <a class="rule-more" href="confidence">What the bars mean ›</a></div>${T.whyHtml(A.conf)}</div>
     ${IT._live ? `<div class="it-sec"><div class="rule"><b>Trade search</b> what the trade search filters on</div>
       <ul class="it-flt"><li>Item type: <b>${T.esc(CAT[IT._live.category] || IT.base)}</b>${IT._live.category ? " <small class=\"muted\">(any base)</small>" : ""} · rare or magic · instant buyout and in-person listings</li>
       ${(IT._live.filters || []).map(f => `<li>✓ ${T.esc(f.text)} <small class="muted">${f.level ? "this level or higher" : f.min != null ? `at least ${T.fmtN(f.min)}` : ""}${f.pseudo ? " · total from all mods" : ""}${f.pdps ? " · base, damage mods and quality together" : ""}${f.level ? " · required" : ""}</small></li>`).join("")}
@@ -135,7 +135,7 @@ Cost.boot("character.html", async T => {
   // Re-price: one fresh trade search through the helper, then reload with the new price
   document.querySelector("#reprice")?.addEventListener("click", (e) => {
     const msg = document.querySelector("#rpmsg");
-    if (!T.live.helper.version) { msg.innerHTML = ` Needs the CostofExile.com Helper: <a href="${T.stores.chrome}" target="_blank" rel="noopener">Add to Chrome ↗</a> · <a href="pricing.html#helper">other browsers</a>`; return; }
+    if (!T.live.helper.version) { msg.innerHTML = ` Needs the CostofExile.com Helper: <a href="${T.stores.chrome}" target="_blank" rel="noopener">Add to Chrome ↗</a> · <a href="pricing#helper">other browsers</a>`; return; }
     e.target.disabled = true; msg.textContent = " Searching…";
     T.live.run([{ ...IT._live, force: true }], T.snap.league, (ev) => {
       if (ev.type === "waiting") msg.textContent = ` Waiting ${ev.seconds} s for GGG's limits…`;
