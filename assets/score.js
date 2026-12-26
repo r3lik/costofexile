@@ -75,8 +75,9 @@
   };
 
   /* Live rare price: from the player's own helper search ("you") or other players' searches ("shared"). */
+  const FEW = 6; // fewer priced listings than this: the price is a plain median, confidence capped at low (1 bar)
   T.scoreLive = (p) => {
-    const why = [], n = p.listings || 0;
+    const why = [], n = p.listings || 0, priced = p.prices?.length ?? n;
     why.push([p.source === "you" ? "From your own trade search just now" : `Shared by ${p.contributors} player${p.contributors === 1 ? "" : "s"}' trade searches`, 1]);
     why.push([`${n} matching listing${n === 1 ? "" : "s"} on the trade site`, n >= 15 ? 1 : n < 5 ? -1 : 0]);
     if (p.spread != null) why.push([p.spread < 0.5 ? "The cheapest listings agree closely" : p.spread < 1.5 ? "The cheapest listings vary" : "The cheapest listings disagree a lot", p.spread < 0.5 ? 1 : p.spread < 1.5 ? 0 : -1]);
@@ -88,7 +89,12 @@
     const spreadF = p.spread == null ? 0.85 : 1 - 0.4 * clamp(p.spread / 2);
     const crowd = p.source === "shared" ? Math.min(1, 0.8 + 0.07 * (p.contributors || 1)) : 1;
     const ageF = ageH > 12 ? 0.85 : 1;
-    return { score: Math.round(80 * (0.3 + 0.7 * L) * spreadF * crowd * ageF), why, flag: n < 3 ? "weak" : null };
+    let score = Math.round(80 * (0.3 + 0.7 * L) * spreadF * crowd * ageF);
+    if (priced < FEW) {
+      why.unshift([`Only ${priced} listing${priced === 1 ? "" : "s"} to go on: the price is their median, a rough guess`, -1]);
+      score = Math.min(score, 24);
+    }
+    return { score, why, flag: priced < FEW ? "weak" : null };
   };
 
   T.scorePaid = () => ({ score: 100, why: [["You logged what you paid: the real price", 1]] });
