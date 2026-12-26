@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Graveyard: Hardcore characters that died — CostofExile</title>
+<title>The Graveyard: Hardcore characters that died — CostofExile</title>
 <meta name="description" content="Path of Exile 2 Hardcore characters that died this league, listed by their players: level, ascendancy, gear value at death, killer and epitaph.">
 <meta property="og:site_name" content="CostofExile"><meta property="og:type" content="website">
-<meta property="og:title" content="Graveyard · CostofExile"><meta property="og:description" content="Hardcore characters that died this league, with the gear they died in.">
+<meta property="og:title" content="The Graveyard · CostofExile"><meta property="og:description" content="Hardcore characters that died this league, with the gear they died in.">
 <meta property="og:url" content="https://costofexile.com/graveyard.html"><link rel="canonical" href="https://costofexile.com/graveyard.html">
 <meta property="og:image" content="https://costofexile.com/assets/og.png?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#e24a52">
@@ -187,7 +187,7 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
 <body>
 <main class="wrap fade gy">
   <div class="gy-hd">
-    <div><h1><span id="sk"></span>Graveyard</h1>
+    <div><h1><span id="sk"></span>The Graveyard</h1>
       <p>Hardcore characters that died this league, added by their players. Click a row for the epitaph and the most valuable items.</p></div>
   </div>
 
@@ -318,9 +318,9 @@ Cost.boot("graveyard.html", T => {
 });
 // the real list: GET /v1/graveyard for the selected HC league (the page follows the SC/HC switch)
 async function load(T) {
-  const lg = T.snap.league, note = document.querySelector("#note");
-  if (!lg.startsWith("HC ")) { DATA = []; render(); note.innerHTML = `The Graveyard is for Hardcore. <button class="lnk" id="tohc">Switch to HC</button>`;
-    document.querySelector("#tohc").onclick = () => document.querySelector("#seg-league button.hc")?.click(); return; }
+  // always the Hardcore league (the HC twin of whichever league the top bar shows); values in HC prices
+  const lg = T.snap.league.startsWith("HC ") ? T.snap.league : (T.index.leagues.find(l => l.hardcore && l.id === "HC " + T.snap.league) || T.index.leagues.find(l => l.hardcore) || {}).id || "HC " + T.snap.league;
+  const note = document.querySelector("#note");
   note.textContent = "Loading…";
   let g;
   try { const r = await fetch(`${T.live.api}/v1/graveyard?league=${encodeURIComponent(lg)}`); g = r.ok ? await r.json() : null; } catch { g = null; }
@@ -329,8 +329,8 @@ async function load(T) {
     v: e.value || 0, k: e.killer || "unknown", h: Math.max(0, (NOW - new Date(e.died + "T12:00:00")) / 3600e3), p: Math.round((e.played || 0) / 60), e: e.epitaph, it: e.items || [], np: e.priced, ni: e.nitems, td: e.today, lag: e.lag || 0 }));
   DATA.sort((a, b) => b.l - a.l || b.p - a.p).forEach((r, i) => r.rank = i + 1);
   FEAT = DATA.filter(r => r.h <= 168 && r.v > 0).sort((a, b) => b.v - a.v)[0] || null;
-  document.querySelector("#nf").textContent = fmtN(g.count);
-  document.querySelector("#lost").textContent = div(g.lost);
+  document.querySelector("#nf").textContent = String(g.count).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202F");
+  document.querySelector("#lost").textContent = g.lost ? div(g.lost) : "0\u00A0div";
   document.querySelector("#hi").textContent = g.maxLevel || "—";
   document.querySelector("#cwv").textContent = FEAT ? div(FEAT.v) : "—";
   document.querySelector("#cwn").textContent = FEAT ? `${FEAT.n} · ${FEAT.a} · ${FEAT.l}` : "nobody yet";
