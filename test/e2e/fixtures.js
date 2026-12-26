@@ -30,7 +30,11 @@ ${ITEMS.map(([slot], i) => `<Slot name="${slot}" itemId="${i + 1}"/>`).join("\n"
 </Items>
 <Tree activeSpec="1"><Spec><Sockets></Sockets></Spec></Tree>
 </PathOfBuilding2>`;
-const POB_CODE = zlib.deflateSync(Buffer.from(XML)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const pack = (xml) => zlib.deflateSync(Buffer.from(xml)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const POB_CODE = pack(XML);
+// the same character two levels later with one item swapped, and somebody else's character (another class)
+const POB_CODE_LATER = pack(XML.replace('level="88"', 'level="90"').replace("The Black Cat", "The Black Dog"));
+const POB_CODE_OTHER = pack(XML.replace('className="Mercenary"', 'className="Witch"'));
 
 const ITEM_TEXT = `Item Class: Rings
 Rarity: Rare
@@ -109,4 +113,4 @@ const HELPER = `(() => {
   });
 })();`;
 
-module.exports = { POB_CODE, ITEM_TEXT, api, HELPER, COMPS, UPGRADES, SHARES };
+module.exports = { POB_CODE, POB_CODE_LATER, POB_CODE_OTHER, ITEM_TEXT, api, HELPER, COMPS, UPGRADES, SHARES };

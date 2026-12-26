@@ -180,6 +180,40 @@ test("a share link shows the prices its owner saw, not our cache's; its notice c
   } finally { F.SHARES.cached = null; await ctx.close(); }
 });
 
+test("Update: a newer build code goes into the same character and its value history carries over", async () => {
+  const { ctx, page, errors } = await open();
+  await importPob(page);
+  const url = page.url(), id = new URL(url).searchParams.get("c");
+  // a point from last week, as if the character had been opened then
+  await page.evaluate((id) => { const k = "cost.hist." + id, h = JSON.parse(localStorage.getItem(k) || "{}"), lg = Object.keys(h)[0];
+    h[lg].unshift({ ...h[lg][0], d: new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), t: 1, u: 1, r: 0, g: "old" }); localStorage.setItem(k, JSON.stringify(h)); }, id);
+  await page.click("#updchar");
+  await page.waitForSelector("#upddlg[open]");
+  await page.fill("#upddlg textarea", F.POB_CODE_OTHER);                       // somebody else's character: refused, nothing changes
+  await page.click("#upddlg button[value=go]");
+  await page.waitForFunction(() => /That code is a Witch; this character is a Mercenary/.test(document.querySelector("#upddlg .fberr")?.textContent || ""));
+  await page.fill("#upddlg textarea", "not a code");
+  await page.click("#upddlg button[value=go]");
+  await page.waitForFunction(() => { const t = document.querySelector("#upddlg .fberr")?.textContent || ""; return t && !/Witch/.test(t); });
+  await page.fill("#upddlg textarea", F.POB_CODE_LATER);
+  await page.click("#upddlg button[value=go]");
+  await page.waitForSelector("#updnoteclose");
+  assert.equal(new URL(page.url()).searchParams.get("c"), id);                 // the same character, not a second one
+  assert.match(await page.textContent("#notes"), /Updated: level 88 → 90 · 1 item changed\. Value history, notes and share link carried over/);
+  assert.match(await page.textContent("#cname"), /Test Exile/);
+  assert.match(await page.textContent("#head"), /Level\s*90/);
+  const st = await page.evaluate((id) => ({ chars: Object.keys(localStorage).filter((k) => k.startsWith("cost.char.")).length,
+    hist: Object.values(JSON.parse(localStorage.getItem("cost.hist." + id)))[0].map((p) => p.d).length, level: JSON.parse(localStorage.getItem("cost.char." + id)).level }), id);
+  assert.deepEqual(st, { chars: 1, hist: 2, level: 90 });                       // last week's point is still there
+  await page.waitForSelector("#vot-log li");
+  assert.match(await page.textContent("#vot-log"), /level 88 → 90 · 1 item changed/);
+  assert.match(await page.textContent("#vot-chart"), /Lv 88 → 90 · 1 item/);    // the marker on the chart says what changed
+  await page.click("#updnoteclose");
+  assert.equal(await page.locator("#updnoteclose").count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("a bad code says so and stays on the page; pasted item text imports", async () => {
   const { ctx, page, errors } = await open();
   await page.goto(server.url + "/");

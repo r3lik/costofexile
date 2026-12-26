@@ -62,7 +62,17 @@
 
     /* SVG chart: uniques (gold) under rares (steel, hatched when their prices are over 3 days old), total line,
        gear-change markers, hover/tap readout. T = Cost (for units and formatting). */
-    chart(el, pts, T, { onPoint } = {}) {
+    /* One line for a recorded change (CostPoB.changes): "Lv 48 → 62 · Pathfinder · 5 items changed". */
+    changeText(c, short) {
+      const out = [];
+      if (c.lv && c.lv[0] !== c.lv[1] && c.lv[1]) out.push(c.lv[0] ? `${short ? "Lv" : "level"} ${c.lv[0]} → ${c.lv[1]}` : `${short ? "Lv" : "level"} ${c.lv[1]}`);
+      if (c.asc && c.asc[1]) out.push(short ? c.asc[1] : `ascended to ${c.asc[1]}`);
+      if (c.items) out.push(`${c.items} item${c.items === 1 ? "" : "s"}${short ? "" : " changed"}`);
+      return out.join(" · ") || "updated";
+    },
+
+    chart(el, pts, T, { onPoint, changes = [] } = {}) {
+      const byDay = {}; for (const c of changes) byDay[c.d] = c;      // the day's last update labels its marker
       const W = Math.max(320, Math.round(el.clientWidth || 800)), H = W < 560 ? 220 : 260, L = 54, R = 14, Tp = 16, B = 28;
       const unit = T.pickUnit(Math.max(...pts.map(p => p.t))), cv = v => T.toUnits(v)[unit];
       const lab = { ex: "ex", chaos: "c", div: "div" }[unit];
@@ -83,7 +93,7 @@
           s += `<path d="M${X(a.d)},${Y(a.u)} L${X(b.d)},${Y(b.u)} L${X(b.d)},${Y(b.t)} L${X(a.d)},${Y(a.t)}Z" fill="${stale ? "url(#hh)" : "#7f8ea8"}" opacity="${stale ? 1 : .85}"/>`; }
         s += `<path d="${pts.map((p, i) => `${i ? "L" : "M"}${X(p.d)},${Y(p.t)}`).join(" ")}" fill="none" stroke="currentColor" stroke-width="2"/>`;
         pts.forEach((p, i) => { if (i && p.g && pts[i - 1].g && p.g !== pts[i - 1].g)
-          s += `<line x1="${X(p.d)}" x2="${X(p.d)}" y1="${Tp}" y2="${H - B}" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="4 4"/><text x="${X(p.d) > W - 110 ? X(p.d) - 5 : X(p.d) + 5}" y="${Tp + 11}" text-anchor="${X(p.d) > W - 110 ? "end" : "start"}" font-size="11" fill="currentColor" fill-opacity=".7">gear changed</text>`; });
+          s += `<line x1="${X(p.d)}" x2="${X(p.d)}" y1="${Tp}" y2="${H - B}" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="4 4"/><text x="${X(p.d) > W - 110 ? X(p.d) - 5 : X(p.d) + 5}" y="${Tp + 11}" text-anchor="${X(p.d) > W - 110 ? "end" : "start"}" font-size="11" fill="currentColor" fill-opacity=".7">${byDay[p.d] ? this.changeText(byDay[p.d], true) : "gear changed"}</text>`; });
       }
       pts.forEach((p, i) => { s += `<circle data-i="${i}" cx="${X(p.d)}" cy="${Y(p.t)}" r="${p.seen ? 5 : 3.5}" fill="${p.seen ? "currentColor" : "var(--panel,#111)"}" stroke="currentColor" stroke-width="1.5" style="cursor:pointer"/>`; });
       el.innerHTML = s + "</svg>";

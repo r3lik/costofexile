@@ -167,8 +167,12 @@
 
   // same character? (see save)
   const apart = (x, y) => JSON.parse(localStorage.getItem("cost.apart") || "[]").some(p => p.includes(x) && p.includes(y));
+  // Ascending doesn't make a new character: one side may have no ascendancy yet, when it is the lower-level one.
+  const NOASC = (c) => !c.asc || c.asc === "—";
+  const ascFits = (a, b) => a.asc === b.asc || (NOASC(a) !== NOASC(b) && (() => { const [lo, hi] = NOASC(a) ? [a, b] : [b, a];
+    return !lo.level || !hi.level || lo.level <= hi.level; })());
   function sameChar(a, b) {
-    if ((a.id && b.id && apart(a.id, b.id)) || a.source === "paste" || b.source === "paste" || a.league !== b.league || a.cls !== b.cls || a.asc !== b.asc) return false;
+    if ((a.id && b.id && apart(a.id, b.id)) || a.source === "paste" || b.source === "paste" || a.league !== b.league || a.cls !== b.cls || !ascFits(a, b)) return false;
     if (a.named && b.named) return a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
     const names = c => new Set((c.items || []).filter(i => i.rarity === "rare" || i.rarity === "unique").map(i => i.name));
     const x = names(a), y = names(b); if (!x.size || !y.size) return false;
@@ -176,7 +180,41 @@
     return n / Math.min(x.size, y.size) >= 0.5;
   }
 
+  // What changed between two versions of a character: level, ascendancy, and how many gear slots hold a different
+  // item (or a changed one). Kept per character (cost.changes.<id>, newest last, at most 60) so the value chart
+  // can say why the value moved; `was` is the gear value on record just before, per league.
+  const itemSig = (it) => [it.name, it.base, (it.mods || []).join("|")].join("~");
+  function diffChars(old, now) {
+    const a = new Map((old.items || []).map(i => [i.slot, itemSig(i)])), b = new Map((now.items || []).map(i => [i.slot, itemSig(i)]));
+    let items = 0; for (const s of new Set([...a.keys(), ...b.keys()])) if (a.get(s) !== b.get(s)) items++;
+    return { lv: [old.level || null, now.level || null], asc: NOASC(old) === NOASC(now) && old.asc === now.asc ? null : [NOASC(old) ? null : old.asc, NOASC(now) ? null : now.asc], items };
+  }
+  function logChange(id, old, now) {
+    const c = diffChars(old, now);
+    if (!c.items && c.lv[0] === c.lv[1] && !c.asc) return null;           // the same code again: nothing to note
+    let was = {};
+    try { const h = JSON.parse(localStorage.getItem("cost.hist." + id) || "{}") || {}; for (const lg in h) if (h[lg].length) was[lg] = h[lg].at(-1).t; } catch {}
+    const e = { at: Date.now(), d: new Date().toISOString().slice(0, 10), ...c, was };
+    try { const k = "cost.changes." + id, list = JSON.parse(localStorage.getItem(k) || "[]"); list.push(e); localStorage.setItem(k, JSON.stringify(list.slice(-60))); } catch {}
+    return e;
+  }
+
   window.CostPoB = {
+    diffChars, changes(id) { try { return JSON.parse(localStorage.getItem("cost.changes." + id) || "[]"); } catch { return []; } },
+    /* "Update this character": put a newer build code into a character already saved here. Nothing is matched or
+       guessed: the id stays, so its value history, notes, share link and what was paid all carry over. The league
+       stays the character's own. Refuses another class (that is a different character: import it as one). */
+    update(id, char) {
+      const old = this.load(id);
+      if (!old) throw new Error("This character isn't saved in this browser.");
+      if (old.cls && char.cls && old.cls !== char.cls) throw new Error(`That code is a ${char.cls}; this character is a ${old.cls}. To add it as its own character, use Import another.`);
+      char.league = old.league; char.savedAt = Date.now();
+      if (old.named) { char.name = old.name; char.named = true; }
+      if (old.diedInHC) char.diedInHC = old.diedInHC;
+      const change = logChange(id, old, char);
+      localStorage.setItem("cost.char." + id, JSON.stringify(char));
+      return change;
+    },
     parse, hash, parseItemText, _parseItem: parseItem,
     /* Saving a build code for a character that's already saved updates it instead of adding a second copy.
        Build codes carry no name and change with every export, so "the same character" means: same league,
@@ -190,6 +228,7 @@
         let fallback = null;
         if (!char.named && twin.named) { fallback = char.name; char.name = twin.name; char.named = true; }
         if (twin.diedInHC) char.diedInHC = twin.diedInHC;
+        logChange(twin.id, twin, char);
         localStorage.setItem("cost.char." + twin.id, JSON.stringify(char));
         sessionStorage.setItem("cost.updated", JSON.stringify({ id: twin.id, newId: id, prev, fallback }));
         return twin.id;

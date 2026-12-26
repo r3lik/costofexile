@@ -276,6 +276,7 @@
 .setup .opt ul{margin:6px 0;padding-left:18px;color:var(--ink-2);font-size:.95rem}
 .setup .rtag{font-weight:700;font-size:.85rem;color:var(--ok)}
 .swc{display:inline-flex;align-items:center;gap:8px;color:var(--ink-3);font-size:.92rem;white-space:nowrap}.swc select{width:auto;max-width:13em;padding-top:6px;padding-bottom:6px}
+.vot-log{margin-top:10px;font-size:.92rem}.vot-log ul{list-style:none;margin:4px 0 0;padding:0}.vot-log li{padding:2px 0}
 .pstamp{color:var(--ink-3);font-weight:400}.pstamp .lnk{font:inherit}
 .sharebtn svg{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em;margin-right:2px}
 .head{position:relative}
@@ -324,7 +325,7 @@
     <section class="items" aria-labelledby="h-priced"><div class="sect"><h2 id="h-priced">Priced</h2><span class="grp-h" id="g-priced"></span></div><div id="priced"></div></section>
     <section class="vot" id="vot" aria-labelledby="h-vot" hidden><div class="sect"><h2 id="h-vot">Value over time</h2><span class="grp-h" id="vot-sum"></span></div>
       <div class="panel vot-box"><div class="vot-lg"><span><i class="u"></i>Uniques</span><span><i class="r"></i>Rares</span><span><i class="h"></i>Rares not re-priced for 3+ days</span><span><i class="pt"></i>Opened that day</span><span><i class="pf"></i>Filled in from daily prices</span></div>
-        <div id="vot-chart"></div><p class="vot-read" id="vot-read"></p></div></section>
+        <div id="vot-chart"></div><p class="vot-read" id="vot-read"></p><div class="vot-log" id="vot-log" hidden></div></div></section>
     <div class="below">
       <section><div class="rule"><b>Paid vs market</b> what you logged <a class="rule-more" href="ledger.html">Edit what I paid ›</a></div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
         <p class="ap-note">Paid prices are converted at the Divine rate on the day you bought, so a 15 ex boot bought when 1 div = 290 ex stays 15 ex of that day's money.</p></section>
@@ -333,6 +334,13 @@
     </div>
   </div>
 </main>
+<dialog id="upddlg" class="fbdlg" aria-labelledby="upddlg-h"><form method="dialog" novalidate>
+  <h2 id="upddlg-h">Update this character</h2>
+  <p class="muted">Leveled up or changed gear? In Path of Building, re-import the character, then Import/Export Build → Generate → Copy, and paste the code here. The value history, notes and share link stay with the character.</p>
+  <label>New build code<textarea name="code" rows="5" required placeholder="Paste the Path of Building code"></textarea></label>
+  <p class="fberr" role="alert" hidden></p>
+  <div class="fbact"><button class="btn primary" value="go">Update</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div>
+</form></dialog>
 <dialog id="ripdlg" class="ripdlg" aria-labelledby="ripdlg-h">
   <form method="dialog" id="ripform">
     <h2 id="ripdlg-h"><span class="sk"></span><span id="ripdlg-t">Fallen</span></h2>
@@ -401,7 +409,12 @@ async function drawHistory(T, id, league) {
     : `<span class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : "−"}${T.price(Math.abs(d))} (${d >= 0 ? "+" : "−"}${T.fmtN(Math.abs(pct))}%)</span> since ${new Date(a.d).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })}`;
   const read = document.querySelector("#vot-read");
   const say = (p, age) => { read.innerHTML = `<b>${new Date(p.d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}: ${T.price(p.t)}</b> · uniques ${T.price(p.u)} · rares ${T.price(p.r)}${p.seen ? "" : " · filled in from daily prices"}${p.r && age > 1 ? ` · rare prices ${Math.round(age)} days old` : ""}`; };
-  const draw = () => CostHistory.chart(document.querySelector("#vot-chart"), pts, T, { onPoint: say });
+  const changes = CostPoB.changes(id);
+  const draw = () => CostHistory.chart(document.querySelector("#vot-chart"), pts, T, { onPoint: say, changes });
+  // the updates behind the chart's jumps, newest first: what changed, and what the gear was worth just before
+  const log = document.querySelector("#vot-log");
+  if (log) { log.hidden = !changes.length;
+    log.innerHTML = changes.length ? `<b>Updates</b><ul>${changes.slice(-6).reverse().map(ch => `<li><span class="muted">${new Date(ch.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span> ${T.esc(CostHistory.changeText(ch))}${ch.was?.[league] != null ? ` <span class="muted">· worth ${T.price(ch.was[league])} before</span>` : ""}</li>`).join("")}</ul>` : ""; }
   draw();
   if (!drawHistory.ro) { let w0 = 0;   // redraw on width changes only (a redraw changes the height)
     drawHistory.ro = new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== w0) { w0 = w; drawHistory.redraw && drawHistory.redraw(); } });
@@ -697,7 +710,8 @@ Cost.boot("character.html", async T => {
   // a small inline note in the badge row (no extra block, so the page doesn't shift when switching leagues)
   // slim strip in the header's top padding: says the character lives in the other league without moving the page
   const OTHER = otherLg ? `<div class="lgnote ${now.startsWith("HC ") ? "hc" : "sc"}" role="status"><b>${now.startsWith("HC ") ? T.skull() + " Lives in Hardcore" : "Lives in Softcore"}</b><span class="lg-l">· you're viewing it at ${T.hc ? "Hardcore" : "Softcore"} prices</span><span class="lg-s">· ${T.hc ? "HC" : "SC"} prices</span> · <button class="lnk" id="backlg">back to ${now.startsWith("HC ") ? "HC" : "SC"}</button></div>` : "";
-  document.querySelector("#notes").innerHTML = `${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button><button class="ap-x" id="updclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${SHARED && sessionStorage.getItem("cost.sharenote.off") !== key ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Rares are shown as priced then; uniques and currency at today's prices.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
+  const NOTE = (() => { try { const n = JSON.parse(sessionStorage.getItem("cost.updnote") || "null"); return n && n.id === key ? n : null; } catch { return null; } })();
+  document.querySelector("#notes").innerHTML = `${NOTE ? `<div class="ap-shared">${T.skull()} <span>${NOTE.change ? `Updated: ${T.esc(CostHistory.changeText(NOTE.change))}. Value history, notes and share link carried over.` : "That code is the same as what's saved here: nothing changed."}</span><button class="ap-x" id="updnoteclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button><button class="ap-x" id="updclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${SHARED && sessionStorage.getItem("cost.sharenote.off") !== key ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Rares are shown as priced then; uniques and currency at today's prices.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
       ${RO ? `<button class="btn sm" id="keep">Save to my characters</button>` : ""}<button class="ap-x" id="shareclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}`;
   // blackletter for real names only: digits in blackletter misread (fallback names carry "Lv 74")
   // an unnamed character's fallback name ("Witchhunter · Lv 88") would repeat the build line: show the ascendancy as the name
@@ -716,7 +730,7 @@ Cost.boot("character.html", async T => {
       ${hcTwin && !C.diedInHC && C.source !== "paste" && !RO ? `<label class="ap-chk" title="Hardcore characters that die move to the softcore league. Tick this to record the death, compare SC and HC prices, and add the date and killer.">${T.skull()}<input type="checkbox" id="died" ${died ? "checked" : ""}> ${died ? "Died in HC" : "Mark as dead"}</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
         <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
-      <div class="pick">${C.items.length ? `<button class="btn sm sharebtn" id="share" title="Copy a link to this character (shows a preview card in Discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"/></svg> Share</button>${MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="your latest share link">${eye(MY_SHARE.views)}</a>` : ""}` : ""}<a class="btn sm" href="./#import">Import ${RO ? "yours" : "another"}</a></div>
+      <div class="pick">${C.items.length ? `<button class="btn sm sharebtn" id="share" title="Copy a link to this character (shows a preview card in Discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"/></svg> Share</button>${MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="your latest share link">${eye(MY_SHARE.views)}</a>` : ""}` : ""}${!RO && C.source !== "paste" ? `<button class="btn sm" id="updchar" title="Leveled up or changed gear? Paste a new Path of Building code into this character: its value history, notes and share link carry over.">Update</button>` : ""}<a class="btn sm" href="./#import">Import ${RO ? "yours" : "another"}</a></div>
     </div>`;
   // only explain the price league for a dead character; a live one switched with the nav keeps the page identical
   // (the band's label says which prices are shown)
@@ -728,6 +742,23 @@ Cost.boot("character.html", async T => {
   // closing the shared-link notice hides it for this visit (it returns when the link is opened afresh)
   const sx = document.querySelector("#shareclose");
   if (sx) sx.onclick = () => { sessionStorage.setItem("cost.sharenote.off", key); sx.closest(".ap-shared").remove(); };
+  // "Update": a newer build code into this same character
+  const ub = document.querySelector("#updchar");
+  if (ub) ub.onclick = () => { const d = document.querySelector("#upddlg"), f = d.querySelector("form"), err = d.querySelector(".fberr");
+    f.code.value = ""; err.hidden = true; d.showModal(); f.code.focus();
+    f.onsubmit = async (e) => {
+      if (e.submitter?.value !== "go") return;
+      e.preventDefault(); err.hidden = true;
+      try {
+        const char = await CostPoB.parse(f.code.value);
+        const change = CostPoB.update(key, char);
+        sessionStorage.setItem("cost.updnote", JSON.stringify({ id: key, change }));
+        sessionStorage.setItem("cost.fresh", JSON.stringify({ id: key, at: Date.now() }));     // price the new gear right away
+        location.reload();
+      } catch (x) { err.textContent = x.message; err.hidden = false; }
+    }; };
+  const nx = document.querySelector("#updnoteclose");
+  if (nx) nx.onclick = () => { sessionStorage.removeItem("cost.updnote"); nx.closest(".ap-shared").remove(); };
   const ux = document.querySelector("#updclose");
   if (ux) ux.onclick = () => { sessionStorage.removeItem("cost.updated"); T.emit(); };
   if (UPD) addEventListener("pagehide", () => sessionStorage.removeItem("cost.updated"), { once: true });
