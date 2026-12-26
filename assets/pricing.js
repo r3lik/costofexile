@@ -130,7 +130,8 @@
           fetch(`${API}/v1/prices`, { method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ key: trial && job.key_trial ? job.key_trial : m.key, league, prices: m.prices, total: m.total ?? undefined,
               ceil: m.ceil ? (m.ceil.prices || []) : undefined, ctotal: m.ceil ? m.ceil.total || 0 : undefined,
-              mode: ["strict", "tight", "loose", "widest"].includes(m.mode) ? m.mode : undefined, first: m.tried?.strict ?? undefined, trial: trial || undefined }) }).catch(() => {});
+              mode: ["strict", "tight", "loose", "widest"].includes(m.mode) ? m.mode : undefined, first: m.tried?.strict ?? undefined, trial: trial || undefined,
+              cat: /^[a-z]+(\.[a-z0-9]+)?$/.test(job.category || "") ? job.category : undefined }) }).catch(() => {});
         }
         if (m.type === "result") T.live.observe(league, jobs[m.index]?.base, m.searchId, m.listings, m.key, m.mode);
         onEvent(m);
