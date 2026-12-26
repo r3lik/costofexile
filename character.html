@@ -180,6 +180,7 @@
 .lgnote .lg-s{display:none}.lgnote b{font-weight:600;color:var(--hc);display:inline-flex;align-items:center;gap:5px}.lgnote.sc b{color:var(--sc)}.lgnote b svg{width:13px;height:13px}.lgnote .lnk{font:inherit;color:var(--ink)}
 @media (max-width:700px){.head:has(.lgnote){padding-top:28px}.lgnote{font-size:.8rem}.lgnote .lg-l{display:none}.lgnote .lg-s{display:inline}}
 .band .alt .v .price+.price,.tip .k .price+.price{margin-left:10px}
+.vl .empty.allp{color:var(--ink-2);line-height:1.5}.vl .empty.allp .ok{color:var(--ok);font-weight:700;margin-right:4px}.vl .empty.allp .lnk{font:inherit}
 </style></head>
 <body>
 <main>
@@ -658,7 +659,9 @@ Cost.boot("character.html", async T => {
   const order = priced.map((p, i) => i).filter(i => priced[i].div != null).sort((a, b) => priced[b].div - priced[a].div), max = order.length ? priced[order[0]].div || 1 : 1;
   const todo = priced.map((p, i) => i).filter(i => priced[i].div == null);
   document.querySelector("#h-priced").textContent = `Priced · ${order.length}`;
-  document.querySelector("#h-todo").textContent = `Needs a price · ${todo.length}`;
+  // when nothing is left to price, the column says so instead of "Needs a price · 0"
+  document.querySelector("#h-todo").textContent = todo.length ? `Needs a price · ${todo.length}` : "All priced";
+  document.querySelector("#h-todo").closest(".side").querySelector(".grp-h").textContent = todo.length ? "rares and magic items, from trade listings" : "";
   document.querySelector("#g-priced").textContent = `most valuable first · ${tag(T.snap.league)} prices`;
   document.querySelector("#priced").innerHTML = order.map(i => { const p = priced[i];
     return `<li class="r-${p.it.rarity}" data-slot="${T.esc(p.it.slot)}">${CostIcons.cell(p.it, T)}
@@ -667,7 +670,8 @@ Cost.boot("character.html", async T => {
   document.querySelector("#todo").innerHTML = todo.map(i => { const p = priced[i], st = RUN.state[i];
     return `<li class="r-${p.it.rarity}" data-slot="${T.esc(p.it.slot)}">${CostIcons.cell(p.it, T)}
       <span class="who"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}</a><span class="sub">${LABEL[p.it.slot]} · ${T.esc(p.it.base)}${st ? ` · <span class="st">${st === "searching" ? '<span class="spin">⧗</span> searching…' : st === "queued" ? "queued" : st === "none" ? "no listings found" : ""}</span>` : ""}${B && B.r[i].div != null ? ` · ${B.lab} ${B.fmt(B.r[i].div)}` : ""}</span></span>
-      <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("") || `<li class="empty">Every item has a price.</li>`;
+      <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("") || `<li class="empty allp"><span class="ok">✓</span> Every item on this character has a price.${live.length ? ` Rares priced ${T.ago(oldest)}.` : ""}${live.length && apiOK && !RUN.active ? ` <button class="lnk" id="repriceall2">Re-price all</button>` : ""}</li>`;
+  document.querySelector("#repriceall2")?.addEventListener("click", repriceAll);
   // "check trade": with the helper the search opens by id with every filter; otherwise the long link
   document.querySelector(".trip").onclick = e => { const t = e.target.closest(".tr[data-i]"); if (!t) return; e.preventDefault();
     const p = priced[+t.dataset.i]; T.live.openTrade(p.it._live, T.snap.league, tradeUrl(p)); };
