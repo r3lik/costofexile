@@ -23,6 +23,11 @@
 .head h1.bl{font:400 clamp(2.6rem,5.4vw,3.8rem)/1.05 var(--f-poe);letter-spacing:.01em}
 #cname .ap-ren{font:400 .95rem/1 var(--f-body);letter-spacing:0;vertical-align:.9em;margin-left:12px;color:var(--ink-3);text-transform:none}
 .ap-rf2{display:flex;gap:8px;align-items:center}.ap-rf2 input{font:1.3rem var(--f-body);max-width:16em}
+.build{display:flex;align-items:center;gap:14px;margin-top:10px;font-family:var(--f-poe);color:var(--ink)}
+.build .lvl{display:inline-flex;align-items:baseline;gap:7px;padding:4px 12px 5px;border:1px solid var(--t-dim);background:color-mix(in srgb,var(--t-dim) 14%,transparent)}
+.build .lvl small{font-size:.95rem;color:var(--ink-2)}.build .lvl b{font-weight:400;font-size:1.55rem;line-height:1;color:var(--t-text)}
+.build .cl{font-size:1.55rem;line-height:1.1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.build .cl small{font-size:1.05rem;color:var(--ink-3)}
+@media (max-width:700px){.build{gap:10px}.build .lvl b,.build .cl{font-size:1.25rem}}
 .meta{color:var(--ink-2);display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .acts{margin-left:auto;display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
 .acts .pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -450,10 +455,14 @@ Cost.boot("character.html", async T => {
   document.querySelector("#notes").innerHTML = `${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button></div>` : ""}${SHARED ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Prices below are today's.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
       ${RO ? `<button class="btn sm" id="keep">Save to my characters</button>` : ""}</div>` : ""}`;
   // blackletter for real names only: digits in blackletter misread (fallback names carry "Lv 74")
-  const bl = !/\d/.test(C.name);
+  // an unnamed character's fallback name ("Witchhunter · Lv 88") would repeat the build line: show the ascendancy as the name
+  const unnamed = / · Lv \d+$/.test(C.name || "");
+  const shownName = unnamed ? (C.asc && C.asc !== "—" ? C.asc : C.cls || C.name) : C.name;
+  const bl = !/\d/.test(shownName);
   document.querySelector("#head").innerHTML = `<div class="nameblock">${T.seal(T.hc)}
-    <div><h1 id="cname" class="${bl ? "bl" : ""}">${T.esc(C.name)}${RO ? "" : `<button class="lnk ap-ren" id="rename" title="Rename this character">rename</button>`}</h1>
-    <div class="meta">${[C.level ? "Lv " + C.level : "", T.esc(C.cls || ""), C.asc && C.asc !== "—" ? T.esc(C.asc) : "", T.esc(C.stage || "")].filter(Boolean).join(" · ")}
+    <div><h1 id="cname" class="${bl ? "bl" : ""}">${T.esc(shownName)}${RO ? "" : `<button class="lnk ap-ren" id="rename" title="Rename this character">rename</button>`}</h1>
+    ${C.level || C.cls ? `<div class="build">${C.level ? `<span class="lvl"><small>Level</small><b>${T.esc(C.level)}</b></span>` : ""}<span class="cl">${unnamed ? "" : T.esc(C.asc && C.asc !== "—" ? C.asc : C.cls || "")}${C.asc && C.asc !== "—" && C.cls && C.cls !== C.asc ? `<small>${T.esc(C.cls)}</small>` : ""}</span></div>` : ""}
+    <div class="meta">${T.esc(C.stage || "")}
       <span class="badge ${now.startsWith("HC ") ? "hc" : "sc"}" title="the league this character is in now">${T.esc(now)}</span>
       ${died ? `<span class="badge hc">${T.skull()}Died in HC</span>` : ""}<span class="badge">${C.source === "paste" ? "pasted from the game" : "from Path of Building"}</span></div>
     <div class="ap-played" id="played"></div>
