@@ -40,5 +40,55 @@
       return pt;
     },
     forget(id) { try { localStorage.removeItem(PREFIX + id); } catch {} },
+
+    /* Fill days without a visit: uniques from the API's daily prices (/v1/history), rares carried forward from
+       the last visit. Uses the unique keys of the gear worn at that time (the latest point with keys). */
+    fill(points, hist) {
+      if (!points.length) return [];
+      const first = points[0].d, byDay = new Map(points.map(p => [p.d, p])), out = [];
+      const days = [...new Set([...points.map(p => p.d), ...((hist && hist.days) || []).filter(d => d >= first)])].sort();
+      let last = null, keys = points[0].k || [];
+      for (const d of days) {
+        const p = byDay.get(d);
+        if (p) { if (p.k) keys = p.k; last = p; out.push({ ...p, seen: true }); continue; }
+        if (!last || !hist) continue;
+        const vals = keys.map(k => hist.series?.[k]?.[d]);
+        if (!keys.length || vals.some(v => v == null)) continue;           // a missing price would understate the day
+        const u = vals.reduce((a, v) => a + v, 0);
+        out.push({ d, u: r3(u), r: last.r, t: r3(u + last.r), ra: last.ra, g: last.g, seen: false });
+      }
+      return out;
+    },
+
+    /* SVG chart: uniques (gold) under rares (steel, hatched when their prices are over 3 days old), total line,
+       gear-change markers, hover/tap readout. T = Cost (for units and formatting). */
+    chart(el, pts, T, { onPoint } = {}) {
+      const W = Math.max(320, Math.round(el.clientWidth || 800)), H = W < 560 ? 220 : 260, L = 54, R = 14, Tp = 16, B = 28;
+      const unit = T.pickUnit(Math.max(...pts.map(p => p.t))), cv = v => T.toUnits(v)[unit];
+      const lab = { ex: "ex", chaos: "c", div: "div" }[unit];
+      const t0 = Date.parse(pts[0].d), t1 = Math.max(Date.parse(pts.at(-1).d), t0 + 6 * 864e5);
+      const max = Math.max(...pts.map(p => cv(p.t))) * 1.12 || 1;
+      const step = [1, 2, 2.5, 5, 10].map(s => s * 10 ** Math.floor(Math.log10(max / 4))).find(s => max / s <= 5) || max / 4;
+      const X = d => L + (W - L - R) * (Date.parse(d) - t0) / (t1 - t0), Y = v => Tp + (H - Tp - B) * (1 - cv(v) / max);
+      const ageD = p => p.ra ? (Date.parse(p.d) + 864e5 - p.ra) / 864e5 : 0;
+      let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gear value over time"><defs><pattern id="hh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#7f8ea833"/><rect width="2.2" height="6" fill="#7f8ea8"/></pattern></defs>`;
+      for (let v = 0; v <= max; v += step) { const y = Tp + (H - Tp - B) * (1 - v / max);
+        s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".1"/><text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".5">${v ? T.fmtN(v) + " " + lab : "0"}</text>`; }
+      const ticks = Math.min(W < 560 ? 3 : 6, Math.max(2, Math.round((t1 - t0) / 864e5)));
+      for (let i = 0; i <= ticks; i++) { const t = t0 + (t1 - t0) * i / ticks, d = new Date(t);
+        s += `<text x="${L + (W - L - R) * i / ticks}" y="${H - 8}" text-anchor="${i ? i === ticks ? "end" : "middle" : "start"}" font-size="11" fill="currentColor" fill-opacity=".5">${d.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })}</text>`; }
+      if (pts.length > 1) {
+        s += `<path d="M${X(pts[0].d)},${Y(0)} ${pts.map(p => `L${X(p.d)},${Y(p.u)}`).join(" ")} L${X(pts.at(-1).d)},${Y(0)}Z" fill="#c9a85a" opacity=".8"/>`;
+        for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], stale = ageD(b) > 3;
+          s += `<path d="M${X(a.d)},${Y(a.u)} L${X(b.d)},${Y(b.u)} L${X(b.d)},${Y(b.t)} L${X(a.d)},${Y(a.t)}Z" fill="${stale ? "url(#hh)" : "#7f8ea8"}" opacity="${stale ? 1 : .85}"/>`; }
+        s += `<path d="${pts.map((p, i) => `${i ? "L" : "M"}${X(p.d)},${Y(p.t)}`).join(" ")}" fill="none" stroke="currentColor" stroke-width="2"/>`;
+        pts.forEach((p, i) => { if (i && p.g && pts[i - 1].g && p.g !== pts[i - 1].g)
+          s += `<line x1="${X(p.d)}" x2="${X(p.d)}" y1="${Tp}" y2="${H - B}" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="4 4"/><text x="${X(p.d) > W - 110 ? X(p.d) - 5 : X(p.d) + 5}" y="${Tp + 11}" text-anchor="${X(p.d) > W - 110 ? "end" : "start"}" font-size="11" fill="currentColor" fill-opacity=".7">gear changed</text>`; });
+      }
+      pts.forEach((p, i) => { s += `<circle data-i="${i}" cx="${X(p.d)}" cy="${Y(p.t)}" r="${p.seen ? 5 : 3.5}" fill="${p.seen ? "currentColor" : "var(--panel,#111)"}" stroke="currentColor" stroke-width="1.5" style="cursor:pointer"/>`; });
+      el.innerHTML = s + "</svg>";
+      el.querySelectorAll("circle").forEach(c => { const f = () => onPoint && onPoint(pts[+c.dataset.i], ageD(pts[+c.dataset.i]));
+        c.addEventListener("mouseenter", f); c.addEventListener("click", f); });
+    },
   };
 })();

@@ -196,6 +196,13 @@
 .band .alt .v .price+.price,.tip .k .price+.price{margin-left:10px}
 .vl .empty.allp{color:var(--ink-2);line-height:1.5}.vl .empty.allp .ok{color:var(--ok);font-weight:700;margin-right:4px}.vl .empty.allp .lnk{font:inherit}
 .rule-more{margin-left:auto;font-size:.88rem;color:var(--ink-3);text-decoration:none;font-weight:400}.rule-more:hover{color:var(--ink)}
+.vot{margin:34px 0 8px}.vot-box{padding:16px 18px 12px;color:var(--ink-2)}
+.vot-lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.84rem;color:var(--ink-3);margin-bottom:8px}
+.vot-lg i{display:inline-block;width:12px;height:10px;margin-right:6px;vertical-align:-1px}
+.vot-lg .u{background:#c9a85a}.vot-lg .r{background:#7f8ea8}.vot-lg .h{background:repeating-linear-gradient(45deg,#7f8ea8 0 2px,transparent 2px 5px)}
+.vot-lg .pt,.vot-lg .pf{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink-2)}.vot-lg .pt{background:var(--ink-2)}
+.vot-read{min-height:1.5em;margin:6px 0 0;font-size:.92rem;color:var(--ink-3)}.vot-read b{color:var(--ink)}
+.vot-sum .up,#vot-sum .up{color:var(--ok)}#vot-sum .down{color:var(--neg)}
 </style></head>
 <body>
 <main>
@@ -208,6 +215,9 @@
       <section class="side" aria-labelledby="h-todo"><div class="sect"><h2 id="h-todo">Needs a price</h2></div><div class="grp-h">rares and magic items, from trade listings</div><ul class="vl" id="todo"></ul></section>
     </div>
     <section class="items" aria-labelledby="h-priced"><div class="sect"><h2 id="h-priced">Priced</h2><span class="grp-h" id="g-priced"></span></div><div id="priced"></div></section>
+    <section class="vot" id="vot" aria-labelledby="h-vot" hidden><div class="sect"><h2 id="h-vot">Value over time</h2><span class="grp-h" id="vot-sum"></span></div>
+      <div class="panel vot-box"><div class="vot-lg"><span><i class="u"></i>Uniques</span><span><i class="r"></i>Rares</span><span><i class="h"></i>Rares not re-priced for 3+ days</span><span><i class="pt"></i>Opened that day</span><span><i class="pf"></i>Filled in from daily prices</span></div>
+        <div id="vot-chart"></div><p class="vot-read" id="vot-read"></p></div></section>
     <div class="below">
       <section><div class="rule"><b>How sure these prices are</b> <a class="rule-more" href="confidence.html">What this means ›</a></div><div class="panel cbox" id="confbox"></div></section>
       <section><div class="rule"><b>Paid vs market</b> from your purchases</div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
@@ -251,6 +261,37 @@
 <script>
 CostPoB.dedupe();
 const SAVED = CostPoB.list();
+// ---------- value over time: saved daily points + uniques filled in from our API's daily prices ----------
+const HIST_CACHE = {};
+async function drawHistory(T, id, league) {
+  const box = document.querySelector("#vot"), mine = CostHistory.get(id, league);
+  if (!box || !mine.length) { if (box) box.hidden = true; return; }
+  const keys = [...new Set(mine.flatMap(p => p.k || []))].slice(0, 60);
+  const days = Math.min(400, Math.ceil((Date.now() - Date.parse(mine[0].d)) / 864e5) + 2);
+  const ck = league + "|" + keys.join(",") + "|" + days;
+  let hist = HIST_CACHE[ck];
+  if (hist === undefined && keys.length) {
+    try { const r = await fetch(`${T.live.api}/v1/history?league=${encodeURIComponent(league)}&days=${days}&keys=${encodeURIComponent(keys.join(","))}`);
+      hist = HIST_CACHE[ck] = r.ok ? await r.json() : null; } catch { hist = HIST_CACHE[ck] = null; }
+  }
+  const pts = CostHistory.fill(mine, hist);
+  box.hidden = false;
+  const a = pts[0], z = pts.at(-1), d = z.t - a.t, pct = a.t ? d / a.t * 100 : 0;
+  document.querySelector("#vot-sum").innerHTML = pts.length < 2
+    ? `tracking started ${new Date(a.d).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })}`
+    : `<span class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : "−"}${T.price(Math.abs(d))} (${d >= 0 ? "+" : "−"}${T.fmtN(Math.abs(pct))}%)</span> since ${new Date(a.d).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })}`;
+  const read = document.querySelector("#vot-read");
+  const say = (p, age) => { read.innerHTML = `<b>${new Date(p.d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}: ${T.price(p.t)}</b> · uniques ${T.price(p.u)} · rares ${T.price(p.r)}${p.seen ? "" : " · filled in from daily prices"}${p.r && age > 1 ? ` · rare prices ${Math.round(age)} days old` : ""}`; };
+  const draw = () => CostHistory.chart(document.querySelector("#vot-chart"), pts, T, { onPoint: say });
+  draw();
+  if (!drawHistory.ro) { let w0 = 0;   // redraw on width changes only (a redraw changes the height)
+    drawHistory.ro = new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== w0) { w0 = w; drawHistory.redraw && drawHistory.redraw(); } });
+    drawHistory.ro.observe(document.querySelector("#vot-chart")); }
+  drawHistory.redraw = draw;
+  read.innerHTML = pts.length < 2
+    ? "One point so far. A point is saved each day you open this character, and uniques fill in daily on their own. Re-price now and then to keep the rares current."
+    : "Hover or tap a point for that day.";
+}
 let key = new URLSearchParams(location.search).get("c") || SAVED[0]?.id || null;
 let C = key ? CostPoB.load(key) : null;
 // Opened from a share link (#share=...): the character comes from the link, read-only, kept in this tab only.
@@ -481,6 +522,7 @@ Cost.boot("character.html", async T => {
     o[T.snap.league] = { div: Math.round(total * 1000) / 1000, priced: nPriced, n: priced.length, at: Date.now() }; localStorage.setItem(k, JSON.stringify(o)); } catch {}
   // value over time: today's point for this character and league (one per day, the latest view wins)
   if (!SHARED) CostHistory.record(key, T.snap.league, priced);
+  if (!SHARED) drawHistory(T, key, T.snap.league);
 
   const mode = cmp ? "both" : T.hc ? "hc" : "sc";
   const UPD = !SHARED && (JSON.parse(sessionStorage.getItem("cost.updated") || "null") || {}).id === key;
