@@ -337,7 +337,10 @@ async function loadMyViews(id) {
 }
 // Two link forms: #s=<id> (short; the packed character is kept by our API) and #share=<packed character> (the
 // fallback when the API is down: longer, but nothing stored anywhere).
-const shortId = (location.hash.match(/^#s=([A-Za-z0-9_-]{8})$/) || [])[1] || null;
+// "?c=<your id>#s=<share>": in the browser that has the character it's yours (the share part is ignored); anyone
+// else gets the shared copy. So the address bar itself works as a link once the character has been shared.
+const ownHere = !!(new URLSearchParams(location.search).get("c") && CostPoB.load(new URLSearchParams(location.search).get("c")));
+const shortId = ownHere ? null : (location.hash.match(/^#s=([A-Za-z0-9_-]{8})$/) || [])[1] || null;
 const shareParam = location.hash.startsWith("#share=") ? location.hash.slice(7) : null;
 const fetchShared = async () => {
   if (shareParam) return shareParam;
@@ -506,12 +509,16 @@ Cost.boot("character.html", async T => {
   const RO = !!SHARED && !SHARED.mine;   // someone else's character: no editing
   if (RO && shortId && !countView.done) { countView.done = true; countView(shortId); }
   const myShareId = !SHARED && key ? localStorage.getItem("cost.share." + key) : null;
+  // keep the address bar shareable: "?c=<id>#s=<share id>" opens the shared copy for anyone else
+  const putShareInAddress = id => { if (id && !SHARED && key && location.hash !== "#s=" + id)
+    history.replaceState(null, "", "character.html?c=" + encodeURIComponent(key) + "#s=" + id); };
+  putShareInAddress(myShareId);
   if (myShareId && !loadMyViews.done) { loadMyViews.done = true; loadMyViews(myShareId); }
   const eye = n => `<span class="ap-views" title="people who opened the share link">👁 ${n} view${n === 1 ? "" : "s"}</span>`;
   if (!C) {   // nothing imported in this browser yet (or an old link)
     document.querySelector("main").innerHTML = `<div class="wrap"><section class="ap-empty">
-      <h1>${SHARE_ERR ? "This share link is broken" : "No character yet"}</h1>
-      <p class="muted">${SHARE_ERR ? "Part of the link may be missing. Ask for it again, or import your own character." : key ? "That character isn't saved in this browser." : "Import a character and its gear shows up here, priced at today's market."}</p>
+      <h1>${SHARE_ERR ? "This share link is broken" : key ? "This character isn't saved here" : "No character yet"}</h1>
+      <p class="muted">${SHARE_ERR ? "Part of the link may be missing. Ask for it again, or import your own character." : key ? "This address only works in the browser that imported the character: the gear is kept there, not on our server. Ask for the link from its Share button instead." : "Import a character and its gear shows up here, priced at today's market."}</p>
       <a class="btn primary" href="./#import">Import a character</a></section></div>`;
     return;
   }
@@ -601,7 +608,7 @@ Cost.boot("character.html", async T => {
       // live site: the short preview link (s.costofexile.com/<id>, shows a card in Discord etc.); local dev: the page link
       if (r.ok) { const id = (await r.json()).id; url = /api\.costofexile\.com/.test(T.live.api) ? "https://s.costofexile.com/" + id : page + "#s=" + id;
         localStorage.setItem(viewedKey(id), "1");                  // your own opens don't count
-        if (!SHARED) { localStorage.setItem("cost.share." + key, id); loadMyViews(id); } }
+        if (!SHARED) { localStorage.setItem("cost.share." + key, id); loadMyViews(id); putShareInAddress(id); } }
     } catch {}
     const text = `${C.name}: ${T.price(total)} of gear in ${T.snap.league}`;
     if (navigator.share && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ title: "CostofExile", text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
