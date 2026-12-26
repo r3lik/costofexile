@@ -69,6 +69,9 @@
 .band .tot .big .cur{font:700 .75rem/1 var(--f-body);color:#ecd394;border-color:#c9a85a99;vertical-align:.5em}
 .band .v{white-space:nowrap}
 .band .prog{flex:1;min-width:150px}
+/* the count on its own line; when it was priced and the keep-fresh box on a second, quieter line that only breaks between its parts */
+.band .prog .psub{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;margin-top:3px;font-size:.86rem;font-weight:400;color:var(--ink-3)}.band .prog .psub .freshopt{color:var(--ink-2)}
+@media (min-width:861px){.band .prog .psub .pstamp{white-space:nowrap}}
 .band .ticks{display:flex;gap:3px;margin-top:6px}.ticks i{flex:1;height:10px;max-width:40px;border-radius:1px;background:var(--rule-hi)}.ticks i.ok{background:var(--ok)}.ticks i.run{background:var(--t-mid)}
 .band .go{border-left:0!important;padding-right:0;align-items:flex-end}
 .band .go .s{display:none}
@@ -926,7 +929,7 @@ Cost.boot("character.html", async T => {
     ${B ? `<div class="cell alt"><span class="lab">At ${B.lab} prices</span><span class="v">${B.fmt(B.total)} <span class="${dB >= 0 ? "up" : "down"}">${dB >= 0 ? "+" : ""}${T.fmtN(dB)}%</span></span></div>`
       : `<div class="cell alt"><span class="lab">Same in</span><span class="num v">${["div", "chaos", "ex"].filter(k => k !== T.pickUnit(total)).map(k => T.price(total, k)).join(" ")}</span></div>`}
     <div class="cell rng"><span class="lab">Likely range, priced items</span><span class="v">${T.price(lo)} – ${T.price(hi)}</span></div>
-    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} items priced${when ? " · " + when : ""}${freshBox ? " · " + freshBox : ""}</span><span class="ticks" aria-hidden="true">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : RUN.state[i] === "searching" ? "run" : ""}"></i>`).join("")}</span></div>
+    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} items priced</span>${when || freshBox ? `<span class="psub">${[when, freshBox].filter(Boolean).join("")}</span>` : ""}<span class="ticks" aria-hidden="true">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : RUN.state[i] === "searching" ? "run" : ""}"></i>`).join("")}</span></div>
     ${go ? `<div class="cell go">${go}</div>` : ""}
   </div>`;
   bandStuck();
