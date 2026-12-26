@@ -70,52 +70,58 @@
       const card = (x, it) => {
         const l = x.l, rar = FRAME[l.frame] || "rare";
         const mods = [...(l.mods.i || []), ...(l.mods.e || []), ...(l.mods.f || []), ...(l.mods.d || []), ...(l.mods.r || [])];
-        const chipsH = Object.entries(x.diff).filter(([k]) => k !== st.goal && k !== "all" && DIFF[k] && !(st.goal === "all" && (["life", "res"].includes(k) && x.diff[k] > 0 || k === "es"))
-            && !(["fire", "cold", "lightning", "chaos"].includes(k) && !(x.diff[k] < 0)))
-          .slice(0, 5).map(([k, v]) => `<span class="dchip ${v > 0 ? "up" : "dn"}">${v > 0 ? "+" : "−"}${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}</span>`).join("");
+        // what drops: shown in red so a trade-off is obvious; gains beyond the headline are left out (less to read)
+        const losses = Object.entries(x.diff).filter(([k, v]) => v < 0 && k !== "all" && k !== "esm" && DIFF[k] && !(st.goal === "all" && k === "es"))
+          .slice(0, 3).map(([k, v]) => `<span class="dn">−${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}</span>`).join("");
         return `<li class="ucard">
           <div class="uh"><span class="unm r-${rar}">${T.esc(l.name || l.base)}</span><span class="upx">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</span></div>
-          <div class="ub">${T.esc(l.base)}${l.ilvl ? ` · ilvl ${l.ilvl}` : ""}${l.corrupted ? ' · <span class="neg">corrupted</span>' : ""} · <span class="${l.online ? "on" : "off"}">${l.online ? "● online" : "○ offline"}</span></div>
-          <div class="ug"><span class="gchip">${gainTxt(x)}</span>${chipsH}</div>
-          <details class="umods"><summary>Mods</summary><ul>${mods.map((m) => `<li>${T.esc(plain(m))}</li>`).join("")}</ul></details>
-          <a class="utr" href="https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}/${encodeURIComponent(R(it.slot).searchId)}" target="_blank" rel="noopener" data-one="${T.esc(it.slot)}" data-iid="${T.esc(l.iid || "")}">View this item on trade ↗</a>
+          <div class="ugain">${gainTxt(x)}</div>
+          ${losses ? `<div class="uloss">${losses}</div>` : ""}
+          <div class="ufoot"><details class="umods"><summary>${T.esc(l.base)} · mods</summary><ul>${mods.map((m) => `<li>${T.esc(plain(m))}</li>`).join("")}</ul></details>
+            <span class="${l.online ? "on" : "off"}" title="${l.online ? "Seller online" : "Seller offline"}">${l.online ? "●" : "○"}</span>
+            <a class="btn sm utr" href="https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}/${encodeURIComponent(R(it.slot).searchId)}" target="_blank" rel="noopener" data-one="${T.esc(it.slot)}" data-iid="${T.esc(l.iid || "")}">Trade ↗</a></div>
         </li>`;
       };
       const row = (x) => {
         const r = x.r, b = best(x), open = UP.open === x.it.slot && x.list.length;
         const stale = r && r.goal !== st.goal;
-        const nowLine = r?.now ? nowTxt(r.now) : "";
         const st2 = UP.busy && UP.state?.[x.it.slot];
-        return `<li class="urow${open ? " open" : ""}" data-slot="${T.esc(x.it.slot)}">
-          <button class="uhead" data-open="${T.esc(x.it.slot)}"${x.list.length ? "" : " disabled"}>
-            <span class="us r-${x.it.rarity}">${LBL[x.it.slot]}</span>
-            <span class="ut">${st2 === "searching" ? '<span class="spin">⧗</span> searching…' : st2 === "queued" ? "queued"
-              : b ? `<b>${gainTxt(b)}</b> for ${T.price(b.l.div)}`
-              : r && !stale ? `<span class="muted">${r.total ? `${r.total} found, none better within ${st.budget} div` : "nothing better listed"}</span>`
-              : stale ? `<span class="muted">searched for ${T.esc(goalName(r.goal))}</span>` : `<span class="muted">not searched</span>`}
-              ${nowLine ? `<small>${nowLine}${x.list.length ? ` · ${x.list.length} found` : ""}</small>` : ""}</span>
+        const why = r && !stale && !x.list.length ? (r.err ? "couldn't read the results" : !r.total ? "nothing better listed"
+          : (r.scores || []).some((s) => s.gain > 0) ? `nothing under ${st.budget} div` : "nothing better found") : "";
+        return `<li class="urow${open ? " open" : ""}${b ? " has" : ""}" data-slot="${T.esc(x.it.slot)}">
+          <button class="uhead" data-open="${T.esc(x.it.slot)}"${x.list.length ? "" : " disabled"} aria-expanded="${!!open}">
+            <span class="us">${LBL[x.it.slot]}</span>
+            <span class="ut">${st2 === "searching" ? '<span class="spin">⧗</span> searching…' : st2 === "queued" ? '<span class="muted">queued</span>'
+              : b ? `<span class="ubest">${gainTxt(b)}</span>`
+              : why ? `<span class="muted">${why}</span>`
+              : stale ? `<span class="muted">found for ${T.esc(goalName(r.goal))}</span>` : `<span class="muted">not searched yet</span>`}</span>
+            ${b ? `<span class="upx">${T.price(b.l.div)}</span>` : ""}
             ${x.list.length ? `<span class="chev" aria-hidden="true">›</span>` : ""}</button>
-          ${!UP.busy && ok && !ctx.RO ? `<button class="lnk ugo" data-go="${T.esc(x.it.slot)}">${r && !stale ? "Search again" : "Find upgrades"}</button>` : ""}
-          ${open ? `<div class="usort"><span class="seg useg">${[["value", "Best value"], ["gain", "Biggest gain"], ["cheap", "Cheapest"]].map(([k, t]) => `<button aria-pressed="${UP.sort === k}" data-sort="${k}">${t}</button>`).join("")}</span></div>
+          ${!UP.busy && ok && !ctx.RO ? `<button class="ugo" data-go="${T.esc(x.it.slot)}" title="${r && !stale ? "Search again" : "Find upgrades for this slot"}" aria-label="${r && !stale ? "Search again" : "Find upgrades"}">${r && !stale ? "↻" : "Search"}</button>` : ""}
+          ${open ? `<div class="unow">${r?.now ? T.esc(nowTxt(r.now)) : ""} · ${x.list.length} better found</div>
+            <div class="usort"><span class="seg useg">${[["value", "Best value"], ["gain", "Biggest gain"], ["cheap", "Cheapest"]].map(([k, t]) => `<button aria-pressed="${UP.sort === k}" data-sort="${k}">${t}</button>`).join("")}</span></div>
             <ul class="ucards">${x.list.slice(0, 8).map((c) => card(c, x.it)).join("")}</ul>` : ""}
         </li>`;
       };
       const todo = rows.filter((x) => !(x.r && x.r.goal === st.goal));
+      const n = todo.length || rows.length;
+      const gl = GOALS.find((g) => g[0] === st.goal)[1];
+      const summary = `${gl} · at least +${Math.round(st.gain * 100)}% · up to ${st.budget} div each${st.keep && st.goal !== "all" && st.goal !== "res" ? " · keeps your res" : ""}`;
       box.innerHTML = `
         <div class="ugoal seg" role="group" aria-label="Goal">${seg}</div>
-        <div class="uopt"><span class="ul">At least</span>${chips("gain", [0.05, 0.1, 0.2, 0.3], st.gain, (v) => `+${Math.round(v * 100)}%`)}</div>
-        <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">per item</span></div>
-        <label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>
-        ${ctx.level ? `<p class="unote">Only gear you can wear by level ${Math.min(100, ctx.level + 3)} (yours + 3).</p>` : ""}
-        ${st.goal === "all" ? `<p class="unote">Items that add more life, resistance and energy shield together than what you wear now, even if one of them drops a little. "Best value" ranks by how much you get for the price.</p>` : ""}
-        ${st.goal === "dps" ? `<p class="unote">The weapon's own physical DPS. Your skills' damage needs Path of Building.</p>` : ""}
+        <details class="uset"${UP.setOpen ? " open" : ""}><summary><span>${T.esc(summary)}</span><span class="uedit">Change</span></summary>
+          <div class="uopt"><span class="ul">At least</span>${chips("gain", [0.05, 0.1, 0.2, 0.3], st.gain, (v) => `+${Math.round(v * 100)}%`)}</div>
+          <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">each</span></div>
+          ${st.goal !== "all" && st.goal !== "res" ? `<label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>` : ""}
+          <p class="unote">${ctx.level ? `Only gear you can wear by level ${Math.min(100, ctx.level + 3)}. ` : ""}${st.goal === "all" ? "Counts life, resistance and energy shield together, so one may drop a little. " : ""}${st.goal === "dps" ? "The weapon's own physical DPS, not your skills' damage. " : ""}Best value = most gained for the price. <b>Beta:</b> still being tuned, so double-check an item on the trade site before buying.</p>
+        </details>
         ${ctx.RO ? `<p class="unote">Upgrades search with your own trade login: import the character to use them.</p>`
           : !hv ? `<p class="unote">Needs the CostofExile.com Helper: <a href="${T.stores.chrome}" target="_blank" rel="noopener">Add to Chrome ↗</a> · <a href="pricing#helper">other browsers</a></p>`
           : !ok ? `<p class="unote">Upgrades need helper 1.0 (you have ${T.esc(hv)}). Your browser updates it on its own within a day, or reinstall it from the store.</p>`
-          : UP.busy ? `<p class="unote"><span class="spin">⧗</span> ${T.esc(UP.msg || "Searching…")} <button class="lnk" id="ustop">Stop</button></p>`
-          : `<button class="btn sm primary" id="uscan">Scan ${todo.length || rows.length} slot${(todo.length || rows.length) === 1 ? "" : "s"}</button>
-             <span class="muted usub">${todo.length || rows.length} trade searches, about ${Math.max(1, Math.round((todo.length || rows.length) * 8 / 60))} min</span>`}
+          : UP.busy ? `<p class="ubusy"><span class="spin">⧗</span> ${T.esc(UP.msg || "Searching…")} <button class="lnk" id="ustop">Stop</button></p>`
+          : `<div class="uscanrow"><button class="btn primary" id="uscan">Scan ${n} slot${n === 1 ? "" : "s"}</button><span class="muted">about ${Math.max(1, Math.round(n * 8 / 60))} min</span></div>`}
         <ul class="urows">${rows.map(row).join("") || `<li class="empty">No equipped item fits this goal.</li>`}</ul>`;
+      box.querySelector(".uset")?.addEventListener("toggle", (e) => { UP.setOpen = e.target.open; });
 
       const rer = () => CostUpgrades.render(box, ctx);
       box.querySelectorAll("[data-goal]").forEach((b) => b.onclick = async () => {
@@ -161,10 +167,13 @@
           if (ev.type === "waiting") { UP.msg = `Waiting ${ev.seconds} s for the trade site's limit…`; rer(); }
           if (ev.type === "result" && j) {
             const it = items.find((x) => x.slot === j.key);
-            let scores = [];
-            try { scores = await T.live.upScore(it, st.goal, ev.listings || []); } catch {}
+            // a currency the helper couldn't convert: use the site's rates
+            const rate = Object.fromEntries(T.snap.currency.map((c) => [c.id, c.div])); rate.divine = 1;
+            (ev.listings || []).forEach((l) => { if (l.div == null && l.amount > 0 && rate[l.currency] > 0) l.div = Math.round(l.amount * rate[l.currency] * 1000) / 1000; });
+            let scores = [], err = null;
+            try { scores = await T.live.upScore(it, st.goal, ev.listings || []); } catch (e) { err = String(e.message || e); }
             st.res[j.key + "|" + league] = { goal: st.goal, at: Date.now(), total: ev.total, searchId: ev.searchId, listings: ev.listings || [],
-              scores, now: j.meta.now, target: j.meta.target };
+              scores, err, now: j.meta.now, target: j.meta.target, query: j.meta.query };
             UP.state[j.key] = "done"; save(); rer();
           }
           if (ev.type === "stopped" || ev.type === "done") {
