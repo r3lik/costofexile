@@ -610,7 +610,7 @@ Cost.boot("character.html", async T => {
   // "Make this character linkable" (on by default): keep a copy on our server, as Share does, so the address bar
   // works as a link. Re-sent only when what a link would show changes (the server gives the same id for the same copy).
   const autoLink = () => localStorage.getItem("cost.autolink") !== "0";
-  if (!RO && !SHARED && C.items.length && autoLink()) {
+  if (!RO && !SHARED && C && C.items.length && autoLink()) {
     clearTimeout(window.__alT);
     window.__alT = setTimeout(async () => {
       try {

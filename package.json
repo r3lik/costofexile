@@ -1,0 +1,13 @@
+{
+  "name": "costofexile-site",
+  "private": true,
+  "description": "Tests for costofexile.com (the site itself has no build step)",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "e2e": "node --test --test-concurrency=1 test/e2e/*.e2e.js",
+    "check": "npm test && npm run e2e"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

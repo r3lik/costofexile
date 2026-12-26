@@ -1,0 +1,18 @@
+#!/bin/bash
+# Runs the tests before anything is pushed; a failing test blocks the push. (unit tests always, browser tests when Playwright is installed)
+# Turn on once per clone:  git config core.hooksPath .githooks      Skip in an emergency:  git push --no-verify
+set -euo pipefail
+# this machine's own hooks (set with `git config --global core.hooksPath`), if any, still run
+G="$(git config --global core.hooksPath 2>/dev/null || true)"; G="${G/#\~/$HOME}"
+INPUT="$(cat)"
+if [ -n "$G" ] && [ -x "$G/pre-push" ]; then "$G/pre-push" "$@" <<< "$INPUT"; fi
+cd "$(git rev-parse --show-toplevel)"
+export PATH="/opt/homebrew/bin:$PATH"
+echo "pre-push: unit tests" >&2
+npm test --silent >/dev/null 2>&1 || { npm test --silent 2>&1 | tail -40 >&2; echo "pre-push: unit tests failed; push blocked" >&2; exit 1; }
+if [ -d node_modules/playwright ]; then
+  echo "pre-push: browser tests" >&2
+  npm run e2e --silent >/dev/null 2>&1 || { npm run e2e --silent 2>&1 | tail -60 >&2; echo "pre-push: browser tests failed; push blocked" >&2; exit 1; }
+else
+  echo "pre-push: browser tests skipped (run: npm install && npx playwright install chromium)" >&2
+fi

@@ -181,5 +181,6 @@
   const CoeCheapEnd = (a) => { let s = [...a].filter((x) => x > 0).sort((x, y) => x - y); if (!s.length) return null;
     if (s.length >= 3 && s[0] < 0.4 * s[1]) s = s.slice(1);
     return s[0]; };
+  T.live._test = { CoeCheapEnd, wallOf, closeness, lifeRes };   // for test/pricing.test.js
 
 })();

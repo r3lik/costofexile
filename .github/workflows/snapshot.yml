@@ -16,7 +16,14 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
+  # A push to main is only deployed if the tests pass. The hourly price refresh deploys code that already passed
+  # them, so it skips this job (and the two jobs below accept "skipped").
+  test:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/test.yml
   build:
+    needs: test
+    if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +49,7 @@ jobs:
           path: .
   deploy:
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

@@ -1,0 +1,30 @@
+# Tests for the site: unit tests (parsers, the price rule, confidence), checks that need no browser (every
+# script parses, every link exists) and browser tests that import a character, price it and scan for upgrades
+# against canned answers. Runs on every push to dev, on pull requests, and before every deploy of main
+# (snapshot.yml calls it and only deploys if it passes).
+name: test
+on:
+  push:
+    branches: [dev]
+  pull_request: {}
+  workflow_dispatch: {}
+  workflow_call: {}
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Unit tests and static checks
+        run: npm test
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: npm run e2e

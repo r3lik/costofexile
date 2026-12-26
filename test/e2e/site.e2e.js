@@ -1,0 +1,150 @@
+// Browser tests of the real pages: import a character, price it through a stand-in helper, scan for upgrades,
+// and open every page at desktop and phone width. Our API and the helper are replaced by canned answers
+// (fixtures.js); nothing leaves the machine. Run: npm run e2e  (first time: npx playwright install chromium)
+const { test, before, after } = require("node:test");
+const assert = require("node:assert");
+const { chromium } = require("playwright");
+const { start } = require("./server");
+const F = require("./fixtures");
+
+let server, browser;
+before(async () => {
+  server = await start();
+  browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+// a fresh browser profile with our API mocked; helper = pretend the extension is installed
+async function open({ helper = false, width = 1300, height = 900 } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height } });
+  const errors = [], calls = [];
+  if (helper) await ctx.addInitScript(F.HELPER);
+  await ctx.route("**/*", (route) => {
+    const u = new URL(route.request().url());
+    if (u.origin === server.url) return route.continue();
+    if (u.host === "127.0.0.1:8080") return F.api(route, calls);
+    return route.abort();                      // item art, anything else off-site
+  });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(String(e.message)));
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
+  return { ctx, page, errors, calls };
+}
+const importPob = async (page) => {
+  await page.goto(server.url + "/");
+  await page.fill("textarea[name=code]", F.POB_CODE);
+  await page.fill("input[name=cname]", "Test Exile");
+  await page.selectOption("#pobform [name=league]", "Conquerors of Wraeclast");
+  await page.click("#pobform button[type=submit], #pobform .btn.primary");
+  await page.waitForURL(/character\.html\?c=pob-/);
+  await page.waitForSelector("#cname");
+};
+
+test("importing a Path of Building code opens the character, at its own league's prices", async () => {
+  const { ctx, page, errors, calls } = await open();
+  await importPob(page);
+  assert.match(await page.textContent("#cname"), /Test Exile/);
+  assert.equal(await page.evaluate(() => Cost.snap.league), "Conquerors of Wraeclast");
+  const c = await page.evaluate(() => CostPoB.load(new URL(location.href).searchParams.get("c")));
+  assert.equal(c.items.length, 6);
+  assert.equal(c.level, 88);
+  assert.deepEqual(c.stats.res.fire, [75, 5]);                                  // Path of Building's totals are kept
+  const helm = c.items.find((i) => i.slot === "helmet");
+  assert.deepEqual(helm.rmods, ["+18% to Cold Resistance"]);                    // rune lines apart from the mods
+  assert.deepEqual(c.items.find((i) => i.slot === "ring1").imp, ["+24% to Cold Resistance"]);
+  const batch = calls.find((x) => x.path === "/v1/query/batch");
+  assert.equal(batch.body.items.length, 5);                                     // every non-unique asks our API for its search
+  assert.match(await page.textContent("#band"), /1 of 6 items priced/);          // the unique charm, from the snapshot
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("a bad code says so and stays on the page; pasted item text imports", async () => {
+  const { ctx, page, errors } = await open();
+  await page.goto(server.url + "/");
+  await page.fill("textarea[name=code]", "not-a-code!!");
+  await page.click("#pobform button[type=submit], #pobform .btn.primary");
+  await page.waitForSelector("#poberr:not([hidden])");
+  assert.doesNotMatch(await page.textContent("#poberr"), /is not a function|undefined|TypeError/);
+  await page.click(".tabs button:nth-child(2)");
+  await page.fill("#itemform textarea", F.ITEM_TEXT);
+  await page.click("#itemform button[type=submit], #itemform .btn.primary");
+  await page.waitForURL(/character\.html\?c=/);
+  await page.waitForSelector("#cname");
+  assert.match(await page.textContent("#cname"), /Wrath Loop/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("with the helper, a fresh import prices its rares; prices carry their evidence", async () => {
+  const { ctx, page, errors, calls } = await open({ helper: true });
+  await importPob(page);
+  await page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
+  const jobs = await page.evaluate(() => window.__helperJobs);
+  assert.equal(jobs.length, 5);
+  assert.ok(jobs.every((j) => j.strict && j.ceil && j.ceilFrom === 0.5), "each job carries the as-good-as-yours search");
+  const sent = calls.filter((x) => x.path === "/v1/prices");
+  assert.equal(sent.length, 5);
+  assert.equal(sent[0].body.total, 240);
+  assert.deepEqual(sent[0].body.ceil, [1.4, 2.2]);
+  const seen = calls.find((x) => x.path === "/v1/market");
+  assert.ok(seen.body.key && seen.body.mode === "strict" && !("online" in seen.body.listings[0]), "listings go to market data with the price key, without seller status");
+  const px = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("cost.px.")).map((k) => JSON.parse(localStorage.getItem(k))));
+  assert.equal(px[0].div, 0.6);                                                  // the cheapest real listing
+  assert.equal(px[0].ceil.div, 1.4);
+  assert.match(await page.textContent("#confbox"), /Overall:.*weighted by value/s);
+  // the item page explains the price
+  await page.goto(server.url + "/item.html?c=" + new URL(page.url()).searchParams.get("c") + "&s=helmet");
+  await page.waitForSelector(".it-rng");
+  assert.match(await page.textContent(".it-rng"), /Price range/);
+  assert.match(await page.textContent(".why"), /listings at about this price/);
+  assert.match(await page.textContent(".why"), /240 matching listings/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("Upgrades: a scan lists better items, with the gain against the character and resistance warnings", async () => {
+  const { ctx, page, errors, calls } = await open({ helper: true });
+  await page.addInitScript(() => localStorage.setItem("cost.sidetab", "up"));
+  await importPob(page);
+  await page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
+  await page.waitForSelector("#uscan");
+  await page.click("#uscan");
+  await page.waitForFunction(() => document.querySelectorAll("#upg .urow.has").length >= 4, null, { timeout: 15000 });
+  const q = calls.find((x) => x.path === "/v1/upgrades/query");
+  assert.equal(q.body.goal, "all");
+  assert.ok(Array.isArray(q.body.item.imp) && Array.isArray(q.body.item.rmods), "implicit and rune lines are sent");
+  const sorts = await page.evaluate(() => window.__helperJobs.filter((j) => j.query).map((j) => Object.keys(j.query.sort)[0]));
+  assert.ok(sorts.length && sorts.every((s) => s === "statgroup.0"), "searches ask for the strongest first");
+  await page.click("#upg .urow.has .uhead");
+  await page.waitForSelector("#upg .ucard");
+  const cards = await page.textContent("#upg .ucards");
+  assert.match(cards, /Your life 2.381 → /);
+  assert.match(cards, /still capped/);                                           // −10 lightning with 24 to spare
+  assert.match(await page.textContent("#upg .unow"), /2 more would uncap a resistance/);   // −37 lightning, −18 fire with 5 to spare: hidden by default
+  assert.match(cards, /Trade/);
+  assert.doesNotMatch(cards, /NaN|undefined|\[object/);
+  assert.doesNotMatch(await page.textContent("#upg"), /per div|pts\b/);           // no made-up units
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+const PAGES = ["/", "/market", "/graveyard", "/pricing", "/confidence", "/privacy", "/ledger.html", "/character.html", "/item.html", "/no-such-page"];
+for (const [w, h] of [[1300, 900], [390, 800]]) {
+  test(`every page loads without script errors or sideways scrolling at ${w}px`, async () => {
+    const { ctx, page, errors } = await open({ width: w, height: h });
+    for (const p of PAGES) {
+      await page.goto(server.url + p);
+      await page.waitForSelector("h1", { state: "attached", timeout: 10000 }).catch(() => assert.fail(`${p} never showed a heading`));
+      await page.waitForTimeout(150);
+      const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, h1: document.querySelector("h1").innerText,
+        desc: !!document.querySelector("meta[name=description]"), text: document.body.innerText }));
+      assert.ok(m.sw <= m.iw + 1, `${p} scrolls sideways at ${w}px (${m.sw} > ${m.iw})`);
+      assert.ok(m.h1.trim().length > 2, `${p} has a heading`);
+      assert.ok(m.desc, `${p} has a description`);
+      assert.doesNotMatch(m.text, /\bNaN\b|\bundefined\b|\[object Object\]/, `${p} shows a broken value`);
+    }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
