@@ -244,3 +244,12 @@ h2:hover>.sec-link,h3:hover>.sec-link,.sec-link:focus-visible,.sec-link.ok{opaci
 @media (max-width:1100px) and (min-width:861px){.bar .wrap{gap:14px}.nav a{padding:8px 9px}}
 @media (max-width:860px){.betanav{min-height:30px;align-self:center}}
 @media (max-width:920px) and (min-width:861px){.bar .wrap{gap:8px}.nav .gy-nav .the{display:none}.wm{font-size:1.5rem}.brand svg{width:28px;height:28px}}
+/* Feedback form (opened from the footer) */
+.fbdlg{width:min(520px,calc(100vw - 32px));padding:0;border:1px solid var(--rule-hi);background:var(--panel);color:var(--ink)}
+.fbdlg::backdrop{background:rgba(0,0,0,.7)}
+.fbdlg form{display:grid;gap:14px;padding:22px 24px 20px}.fbdlg h2{font-size:1.6rem}.fbdlg p{margin:0}
+.fbdlg label{display:grid;gap:6px;font:600 .92rem var(--f-body);color:var(--ink-2)}.fbdlg label .muted{font-weight:400}
+.fbdlg textarea,.fbdlg input{width:100%;box-sizing:border-box;font:1rem/1.5 var(--f-body);padding:9px 11px;background:var(--cell);border:1px solid var(--rule-hi);color:var(--ink)}
+.fbdlg textarea:focus,.fbdlg input:focus{outline:2px solid var(--ink-3);outline-offset:0}
+.fbdlg .fbhp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.fbdlg .fberr{color:var(--neg)}.fbdlg .fbact{display:flex;gap:10px;flex-wrap:wrap}

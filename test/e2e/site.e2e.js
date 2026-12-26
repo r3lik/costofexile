@@ -124,6 +124,36 @@ test("the 'updated your saved character' notice can be closed", async () => {
   await ctx.close();
 });
 
+test("the Feedback form sends the message, the page and the setup; errors are shown; Cancel sends nothing", async () => {
+  const { ctx, page, errors, calls } = await open();
+  await page.goto(server.url + "/market");
+  await page.click("footer [data-feedback]");
+  await page.waitForSelector("#fbdlg[open]");
+  await page.click("#fbdlg button[value=cancel]");
+  await page.waitForSelector("#fbdlg[open]", { state: "detached", timeout: 3000 }).catch(() => assert.fail("Cancel didn't close the form"));
+  await page.click("footer [data-feedback]");
+  await page.click("#fbdlg button[value=send]");                                  // nothing typed
+  assert.match(await page.textContent("#fbdlg .fberr"), /few words/);
+  await page.fill("#fbdlg textarea", "FAIL please");
+  await page.click("#fbdlg button[value=send]");
+  await page.waitForFunction(() => /email address/.test(document.querySelector("#fbdlg .fberr")?.textContent || ""));   // our API's own words
+  await page.fill("#fbdlg textarea", "The boots price looks far too high.");
+  await page.fill("#fbdlg input[name=contact]", "player@example.com");
+  await page.click("#fbdlg button[value=send]");
+  await page.waitForFunction(() => /Thank you/.test(document.querySelector("#fbdlg")?.textContent || ""));
+  const sent = calls.filter((x) => x.path === "/v1/feedback").map((x) => x.body);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1].message, "The boots price looks far too high.");
+  assert.equal(sent[1].contact, "player@example.com");
+  assert.equal(sent[1].page, "/market");
+  assert.equal(sent[1].website, "");
+  assert.match(sent[1].context, /HC Conquerors of Wraeclast · helper none · beta off · \d+x\d+/);
+  await page.click("#fbdlg button[value=cancel]");
+  await page.waitForSelector("#fbdlg", { state: "detached", timeout: 3000 }).catch(() => assert.fail("Close didn't remove the form"));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("a bad code says so and stays on the page; pasted item text imports", async () => {
   const { ctx, page, errors } = await open();
   await page.goto(server.url + "/");

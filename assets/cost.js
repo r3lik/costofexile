@@ -22,6 +22,44 @@
   const betaAsk = new URLSearchParams(location.search).get("beta");
   if (betaAsk === "1" || betaAsk === "0") { try { localStorage.setItem("cost.beta", betaAsk); } catch {} }
   const T = (window.Cost = {
+    /* The Feedback form: a message, and an address only if the visitor wants a reply. Sent to our API, which
+       stores it for the owner; the page and setup go along so a bug report can be reproduced. */
+    feedback() {
+      let d = document.querySelector("#fbdlg");
+      if (!d) {
+        d = document.createElement("dialog"); d.id = "fbdlg"; d.className = "fbdlg";
+        d.innerHTML = `<form method="dialog" novalidate>
+          <h2>Feedback</h2>
+          <p class="muted">A wrong price, a bug, something missing: tell us. It goes straight to the person who builds the site.</p>
+          <label>Your message<textarea name="message" rows="6" maxlength="3000" required placeholder="What happened, and what did you expect?"></textarea></label>
+          <label>Email, if you'd like a reply <span class="muted">(optional)</span><input name="contact" type="email" maxlength="120" autocomplete="email" placeholder="you@example.com"></label>
+          <label class="fbhp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+          <p class="fberr" role="alert" hidden></p>
+          <div class="fbact"><button class="btn primary" value="send">Send</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div>
+          <p class="small muted">We keep the message, the page you're on and your setup (league, helper version). Nothing else: no IP address, no account. <a href="privacy#feedback">Privacy</a></p>
+        </form>`;
+        document.body.append(d);
+        const f = d.querySelector("form"), err = d.querySelector(".fberr");
+        f.addEventListener("submit", async (e) => {
+          if (e.submitter?.value !== "send") return;                 // Cancel closes the dialog
+          e.preventDefault(); err.hidden = true;
+          const message = f.message.value.trim();
+          if (message.length < 5) { err.textContent = "Write a few words first."; err.hidden = false; return; }
+          const api = window.COST_API || (["127.0.0.1", "localhost"].includes(location.hostname) ? "http://127.0.0.1:8080" : "https://api.costofexile.com");
+          const context = [this.snap?.league, "helper " + (document.documentElement.dataset.coeHelper || "none"), this.beta ? "beta on" : "beta off", `${innerWidth}x${innerHeight}`].filter(Boolean).join(" · ");
+          e.submitter.disabled = true;
+          try {
+            const r = await fetch(api + "/v1/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ message, contact: f.contact.value.trim(), website: f.website.value, page: location.pathname + location.search.replace(/([?&]c=)[^&]*/, "$1…"), context }), signal: AbortSignal.timeout(10000) });
+            if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || (r.status === 429 ? "That's a lot of feedback in one hour. Try again later." : "Couldn't send it. Try again in a minute."));
+            f.innerHTML = `<h2>Thank you</h2><p>Your message is on its way.${f.contact.value.trim() ? " We'll reply to the address you left." : ""}</p><div class="fbact"><button class="btn primary" value="cancel">Close</button></div>`;
+            d.addEventListener("close", () => d.remove(), { once: true });
+          } catch (x) { err.textContent = typeof x.message === "string" && !/fetch|abort|network/i.test(x.message) ? x.message : "Couldn't send it. Check your connection and try again."; err.hidden = false; e.submitter.disabled = false; }
+        });
+        d.addEventListener("click", (e) => { if (e.target === d) d.close(); });      // a click outside closes it
+      }
+      d.showModal(); d.querySelector("textarea")?.focus();
+    },
     beta: BETA_HOST || (() => { try { return localStorage.getItem("cost.beta") === "1"; } catch { return false; } })(),
     snap: null, index: null, skull, SKULL_D, markInner,
     /* 7-day sparkline. `pts` = poe.ninja's daily % change (oldest first, nulls = no data).
@@ -145,10 +183,11 @@
       foot.className = "foot";
       foot.innerHTML = `<div class="wrap">
         <span>Prices from <a href="https://poe.ninja/poe2/economy">poe.ninja</a> · <span id="stamp" class="stamp"></span></span>
-        <span><a href="pricing">How pricing works</a> · <a href="privacy">Privacy</a> · ${BETA_HOST ? (DEV_HOST ? "Dev site" : "Beta site") : `<button class="lnk" id="betasw" data-betasw title="Features still being tested, such as Upgrades. Prices and results there may be off.">Beta features: ${this.beta ? "on" : "off"}</button>`}</span>
+        <span><a href="pricing">How pricing works</a> · <a href="privacy">Privacy</a> · <button class="lnk" data-feedback>Feedback</button> · ${BETA_HOST ? (DEV_HOST ? "Dev site" : "Beta site") : `<button class="lnk" id="betasw" data-betasw title="Features still being tested, such as Upgrades. Prices and results there may be off.">Beta features: ${this.beta ? "on" : "off"}</button>`}</span>
         <span title="CostofExile is a fan-made tool. It isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.">Fan-made, not affiliated with GGG</span>
         <span class="built">${skull()} Built by <a href="https://r3lik.com" target="_blank" rel="noopener">r3lik</a> · SS GL</span></div>`;
       document.body.append(foot);
+      document.querySelectorAll("[data-feedback]").forEach((b) => b.addEventListener("click", () => this.feedback()));
       document.querySelectorAll("[data-betasw]").forEach((b) => b.addEventListener("click", () => { localStorage.setItem("cost.beta", this.beta ? "0" : "1"); location.reload(); }));
       if (BETA_HOST) {   // the testing site says what it is on every page
         const note = document.createElement("div"); note.className = "betabar";
