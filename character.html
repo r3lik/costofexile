@@ -203,6 +203,7 @@
 .vot-lg .pt,.vot-lg .pf{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink-2)}.vot-lg .pt{background:var(--ink-2)}
 .vot-read{min-height:1.5em;margin:6px 0 0;font-size:.92rem;color:var(--ink-3)}.vot-read b{color:var(--ink)}
 .vot-sum .up,#vot-sum .up{color:var(--ok)}#vot-sum .down{color:var(--neg)}
+.store-btns{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 6px}
 </style></head>
 <body>
 <main>
@@ -220,7 +221,7 @@
         <div id="vot-chart"></div><p class="vot-read" id="vot-read"></p></div></section>
     <div class="below">
       <section><div class="rule"><b>How sure these prices are</b> <a class="rule-more" href="confidence.html">What this means ›</a></div><div class="panel cbox" id="confbox"></div></section>
-      <section><div class="rule"><b>Paid vs market</b> from your purchases</div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
+      <section><div class="rule"><b>Paid vs market</b> what you logged <a class="rule-more" href="ledger.html">Edit what I paid ›</a></div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
         <p class="ap-note">Paid prices are converted at the Divine rate on the day you bought, so a 15 ex boot bought when 1 div = 290 ex stays 15 ex of that day's money.</p></section>
       <section><div class="rule"><b>Crafting spend</b> minimum</div><table><tbody id="craft"></tbody></table>
         <p class="ap-note">The game doesn't record what was spent crafting an item. Some mods do leave a mark, though (fractured, desecrated, corrupted, rune sockets), and each mark tells us the least that must have been used. Treat this as a floor, not a cost.</p></section>
@@ -235,7 +236,8 @@
     <section class="opt rec"><span class="rtag">Recommended</span><h3>Add the CostofExile Helper</h3>
       <p>A small, open-source browser extension. Click “Price” and it searches the trade site for each item and fills in the prices, about a minute for a whole character.</p>
       <ul><li>Can only reach the trade site's search, nothing else</li><li>Runs only when you click Price</li><li>Never sees or sends your account details</li></ul>
-      <p class="small muted">Not in the Chrome or Firefox stores yet. <a href="pricing.html#install">Install it in developer mode</a>.</p></section>
+      <p class="store-btns"><a class="btn sm" href="https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf" target="_blank" rel="noopener">Add to Chrome ↗</a><a class="btn sm" href="https://addons.mozilla.org/firefox/addon/costofexile-helper/" target="_blank" rel="noopener">Firefox add-on ↗</a></p>
+      <p class="small muted">Chrome also covers Brave, Edge, Opera and Vivaldi. The Firefox listing goes live once Mozilla's review finishes; until then, <a href="pricing.html#helper-firefox">install it from the zip</a>.</p></section>
     <section class="opt"><h3>Check each item yourself</h3>
       <p>Each unpriced item has a “check trade ↗” link that opens the exact search on the trade site.</p></section>
   </div>
@@ -489,7 +491,7 @@ Cost.boot("character.html", async T => {
       <a class="btn primary" href="./#import">Import a character</a></section></div>`;
     return;
   }
-  // purchases logged on the Purchases page or an item page, matched to this character's items by name (+ base)
+  // purchases logged with "Log what I paid" on an item page, matched to this character's items by name (+ base)
   const LEDGER = RO ? [] : JSON.parse(localStorage.getItem("cost.ledger") || "[]").filter(e => !e.sample);
   C.items.forEach(it => { it.paid = LEDGER.filter(e => e.name === it.name && (!e.base || !it.base || e.base === it.base)).pop() || null; });
   // Where the character lives vs which league's prices we use. A Hardcore death moves a character
@@ -801,7 +803,9 @@ Cost.boot("character.html", async T => {
   document.querySelector("#paid").innerHTML = paid.length ? paid.map(p => { const pd = paidDiv(T, p.it.paid), d = (p.div || 0) - pd;
     return `<tr><td>${T.esc(p.it.name)} </td><td class="r">${T.price(pd)}</td><td class="r">${T.price(p.div)}</td>
       <td class="r ap-delta ${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : "−"}${T.price(Math.abs(d))}</td></tr>`; }).join("")
-    : `<tr><td colspan="4" class="muted">No purchases logged for these items yet. Log what you paid from an item's page or on <a href="ledger.html">Purchases</a>.</td></tr>`;
+    : "";
+  // Paid vs market appears only once something is logged ("Log what I paid" on an item's page)
+  document.querySelector("#paid").closest("section").hidden = !paid.length;
 
   const cur = Object.fromEntries(T.snap.currency.map(c => [c.id, c]));
   const marks = priced.flatMap(p => (p.it.markers || []).map(m => ({ p, m: COST_MARKERS[m] }))).filter(x => x.m);

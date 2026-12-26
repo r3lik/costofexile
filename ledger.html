@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Purchases — CostofExile</title>
+<title>What I paid — CostofExile</title>
 <meta name="description" content="Log what you paid for Path of Exile 2 gear and see how its market value has changed since.">
 <meta property="og:site_name" content="CostofExile"><meta property="og:type" content="website">
-<meta property="og:title" content="Purchases · CostofExile"><meta property="og:description" content="Log what you paid for Path of Exile 2 gear and see how its market value has changed since.">
+<meta property="og:title" content="What I paid · CostofExile"><meta property="og:description" content="Log what you paid for Path of Exile 2 gear and see how its market value has changed since.">
 <meta property="og:url" content="https://costofexile.com/ledger.html">
 <meta property="og:image" content="https://costofexile.com/assets/og.png?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#e24a52">
@@ -28,7 +28,7 @@
 </style></head>
 <body>
 <main class="wrap fade">
-  <header class="lg-head"><div><h1>Purchases</h1>
+  <header class="lg-head"><div><h1>What I paid</h1>
     <p>What you paid for each item, next to what it's worth now. Each entry saves the Divine Orb rate from the day you bought it, so a price paid in Exalted Orbs is compared at that day's value.</p></div>
     <div class="lg-sum" id="sum"></div></header>
   <form class="lg-add" id="add">
@@ -41,18 +41,13 @@
   </form>
   <div style="overflow-x:auto"><table><thead><tr><th>Item</th><th>League</th><th>Date</th><th class="r">Paid</th><th class="r">Market now</th><th class="r">Δ</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 
-  <div class="lg-src">
-    <div><span class="st" style="color:var(--verd)">Works today</span><h3>Manual entry</h3><p>Type in what you paid. It's the only fully reliable source.</p></div>
-    <div><span class="st" style="color:var(--div)">To verify</span><h3>Trade history paste</h3><p>The trade site keeps a history for your account, but behind your login. If it lists purchases as well as sales, you'd paste it here, with no login shared.</p></div>
-    <div><span class="st" style="color:var(--ink-3)">Not possible</span><h3>Automatic tracking</h3><p>GGG's public API has no trade or crafting history, and the poe.ninja profile API is closed to outside apps. Nothing can track what you spent automatically.</p></div>
-  </div>
 </main>
 <script src="assets/cost.js"></script>
 <script>
 const KEY = "cost.ledger";
 const load = () => (JSON.parse(localStorage.getItem(KEY) || "[]") || []).filter(e => !e.sample);  // drops entries from the old demo
 const paidDiv = e => e.cur === "divine" ? e.amount : e.cur === "exalted" ? e.amount / e.rateEx : e.amount / e.rateC;
-Cost.boot("ledger.html", async T => {
+Cost.boot("", async T => {
   const snaps = Object.fromEntries(await Promise.all(T.index.leagues.map(async l => [l.id, await (await fetch(l.file)).json()])));
   const now = e => { const s = snaps[e.league]; if (!s) return null; const u = s.uniques.filter(x => x.name === e.name && (!e.base || x.baseType === e.base)).sort((a, b) => b.listingCount - a.listingCount)[0]; return u?.primaryValue ?? e.marketDiv ?? null; };
   document.querySelector("#names").innerHTML = T.snap.uniques.slice(0, 400).map(u => `<option value="${T.esc(u.name)}">`).join("");

@@ -118,10 +118,12 @@
       if (it.rarity === "unique") q.query.name = it.name;
       return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league || this.snap.league)}?q=${encodeURIComponent(JSON.stringify(q))}`;
     },
+    // helper extension store pages (Firefox: listed once Mozilla's review finishes)
+    stores: { chrome: "https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf", firefox: "https://addons.mozilla.org/firefox/addon/costofexile-helper/" },
     esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); },
 
     chrome(active) {
-      const pages = [["index.html", "Import"], ["character.html", "Character"], ["market.html", "Market"], ["ledger.html", "Purchases"]];
+      const pages = [["index.html", "Import"], ["character.html", "Character"], ["market.html", "Market"]];
       const bar = document.createElement("header");
       bar.className = "bar";
       bar.innerHTML = `<div class="wrap">

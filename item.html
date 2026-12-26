@@ -122,7 +122,7 @@ Cost.boot("character.html", async T => {
       <p class="it-note">Resistances, life, mana and attributes are searched as totals, so items with the same total in a different split count too. With 4 or more filters, listings may miss one.</p></div>` : ""}
     ${variants.length > 1 ? `<div class="it-sec"><div class="rule"><b>Variants</b> priced separately</div><table><thead><tr><th>Base</th><th class="r">Listings</th><th class="r">Value</th></tr></thead><tbody>
       ${variants.map(v => `<tr><td>${T.esc(v.baseType)}</td><td class="r num">${v.listingCount}</td><td class="r">${T.price(v.primaryValue)}</td></tr>`).join("")}</tbody></table></div>` : ""}
-    <div class="it-sec"><div class="rule"><b>What you paid</b> the best source of truth</div>
+    <div class="it-sec"><div class="rule"><b>Log what I paid</b> shown next to the market value on your character</div>
       <form class="it-form" onsubmit="event.preventDefault();Cost.logPaid(this)">
         <label>Amount<input name="amount" type="number" step="any" min="0" placeholder="e.g. 12" required></label>
         <label>Currency<select name="cur"><option value="exalted">Exalted</option><option value="chaos">Chaos</option><option value="divine">Divine</option></select></label>
@@ -152,7 +152,7 @@ Cost.boot("character.html", async T => {
     const e = JSON.parse(localStorage.getItem("cost.ledger") || "[]"), r = T.snap.rates;
     e.push({ name: IT.name, base: IT.base, league: T.snap.league, amount: +f.amount.value, cur: f.cur.value, date: f.date.value, rateEx: r.exalted, rateC: r.chaos, marketDiv: div });
     localStorage.setItem("cost.ledger", JSON.stringify(e));
-    document.querySelector("#paidmsg").innerHTML = `Logged. <a href="ledger.html">See purchases →</a>`;
+    document.querySelector("#paidmsg").innerHTML = `Logged. Your character page shows it under <b>Paid vs market</b>.`;
   };
 });
 </script>
