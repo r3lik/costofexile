@@ -24,7 +24,7 @@
   const vNum = (v) => (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10);
 
   const eligible = (goal, it, now) => {
-    if (goal === "dps") return it.slot === "weapon";
+    if (goal === "dps") return it.slot === "weapon" && (!now || now.dps > 0);   // a wand or staff has no physical DPS to beat
     if (goal === "ms") return it.slot === "boots";
     if (goal === "spirit") return ["body", "amulet", "weapon", "offhand", "helmet"].includes(it.slot) || (now?.spirit || 0) > 0;
     if (["es", "ar", "ev"].includes(goal)) return ARM.includes(it.slot) && (now?.[goal] || 0) > 0;
@@ -38,7 +38,9 @@
     render(box, ctx) {
       const { T, key, league } = ctx;
       const SK = "cost.up." + key;
-      const st = Object.assign({ goal: "all", gain: 0.05, budget: 5, keep: true, res: {} }, JSON.parse(localStorage.getItem(SK) || "{}"));
+      // a first budget in line with what the character wears: 5 div per slot is no use to a 2 div character
+      const worthAll = ctx.total || 0, firstBudget = worthAll <= 0 ? 5 : worthAll < 1.5 ? 0.2 : worthAll < 12 ? 1 : worthAll < 80 ? 5 : 20;
+      const st = Object.assign({ goal: "all", gain: 0.05, budget: firstBudget, keep: true, res: {} }, JSON.parse(localStorage.getItem(SK) || "{}"));
       const save = () => localStorage.setItem(SK, JSON.stringify(st));
       const items = ctx.items.filter((it) => GEAR.includes(it.slot));
       const hv = T.live.helper.version, ok = hv && parseFloat(hv) >= 1;
@@ -82,7 +84,7 @@
       document.querySelectorAll("#dollbox .upmark").forEach((e) => e.remove());
       rows.forEach((x) => { const b = best(x); if (!b) return;
         const el = document.querySelector(`#dollbox .slot[data-slot="${CSS.escape(x.it.slot)}"] .cw`);
-        if (el) el.insertAdjacentHTML("beforeend", `<span class="upmark" title="Upgrade found: ${T.esc(gainTxt(b))}">▲${b.pct != null && st.goal !== "all" ? " +" + b.pct + "%" : ""}</span>`); });
+        if (el) el.insertAdjacentHTML("beforeend", `<span class="upmark" title="Upgrade found: ${T.esc(gainTxt(b))}">▲${st.goal === "all" ? "" : mine ? " +" + T.fmtN(Math.round(b.gain / mine * 1000) / 10) + "%" : b.pct != null ? " +" + b.pct + "%" : ""}</span>`); });
 
       const seg = GOALS.map(([g, full, short]) => `<button aria-pressed="${st.goal === g}" data-goal="${g}" title="${full}"><span class="lg">${full}</span><span class="sh">${short}</span></button>`).join("");
       const chips = (name, list, cur, fmt) => `<span class="seg useg">${list.map((v) => `<button aria-pressed="${cur === v}" data-${name}="${v}">${fmt(v)}</button>`).join("")}</span>`;
@@ -95,7 +97,7 @@
           .slice(0, 4).map(([k, v]) => { const ra = resAfter(k, v);
             return ra === false ? `<span class="okd">−${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}, still capped</span>`
               : ra ? `<span class="dn">${DIFF[k]} ${ra[0]}% → ${ra[1]}%</span>` : `<span class="dn">−${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}</span>`; }).join("");
-        const you = CS?.life && x.diff.life ? `Your life ${T.fmtN(CS.life)} → ${T.fmtN(Math.round(CS.life + x.diff.life))} (${x.diff.life > 0 ? "+" : "−"}${T.fmtN(Math.abs(Math.round(x.diff.life / CS.life * 1000) / 10))}%)` : "";
+        const you = CS?.life && x.diff.life && st.goal !== "life" ? `Your life ${T.fmtN(CS.life)} → ${T.fmtN(Math.round(CS.life + x.diff.life))} (${x.diff.life > 0 ? "+" : "−"}${T.fmtN(Math.abs(Math.round(x.diff.life / CS.life * 1000) / 10))}%)` : "";
         return `<li class="ucard">
           <div class="uh"><span class="unm r-${rar}">${T.esc(l.name || l.base)}</span><span class="upx">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</span></div>
           <div class="ugain">${gainTxt(x)}</div>
@@ -128,9 +130,19 @@
           ${!UP.busy && ok && !ctx.RO ? `<button data-go="${T.esc(x.it.slot)}" class="ugo${old ? " due" : ""}" title="${old ? "Settings changed since this search: search again" : r && !stale ? "Search again" : "Find upgrades for this slot"}" aria-label="${r && !stale ? "Search again" : "Find upgrades"}">${r && !stale ? "↻" : "Search"}</button>` : ""}
           ${open ? `<div class="unow">${r?.now ? T.esc(nowTxt(r.now)) : ""} · ${x.list.length} better found${r.mode === "cheap" ? " (cheapest first)" : ""}${hid ? ` · ${hid} more would uncap a resistance` : ""}</div>
             <div class="usort"><span class="seg useg">${[["value", "Best value", "Most gained for the price"], ["gain", "Biggest gain", ""], ["cheap", "Cheapest", ""]].map(([k, t, tip]) => `<button aria-pressed="${UP.sort === k}" data-sort="${k}"${tip ? ` title="${tip}"` : ""}>${t}</button>`).join("")}</span></div>
-            <ul class="ucards">${x.list.slice(0, 8).map((c) => card(c, x.it)).join("")}</ul>` : ""}
+            <ul class="ucards">${x.list.slice(0, UP.all === x.it.slot ? 12 : 4).map((c) => card(c, x.it)).join("")}</ul>
+            ${x.list.length > 4 && UP.all !== x.it.slot ? `<button class="lnk umore" data-all="${T.esc(x.it.slot)}">Show ${Math.min(12, x.list.length) - 4} more</button>` : ""}` : ""}
         </li>`;
       };
+      // across slots: the three best buys for this goal, and what taking every slot's best would add
+      const buys = rows.map((x) => ({ x, b: best(x) })).filter((y) => y.b).sort((p, q) => worth(q.b) - worth(p.b));
+      const sumGain = buys.reduce((a, y) => a + y.b.gain, 0), sumDiv = buys.reduce((a, y) => a + (y.b.l.div || 0), 0);
+      const buysHtml = buys.length >= 2 ? `<div class="ubuys"><div class="ubh">Best buys</div>
+        ${buys.slice(0, 3).map((y) => `<button class="ubuy" data-buy="${T.esc(y.x.it.slot)}"><span class="us">${LBL[y.x.it.slot]}</span><span class="ubest">${gainTxt(y.b)}</span><span class="upx">${T.price(y.b.l.div)}</span></button>`).join("")}
+        ${st.goal !== "all" && buys.length > 1 ? `<div class="ubsum">All ${buys.length} slots: +${T.fmtN(vNum(sumGain))} ${UNIT[st.goal]}${mine ? ` (+${T.fmtN(Math.round(sumGain / mine * 1000) / 10)}% of yours)` : ""} for ${T.price(sumDiv)}</div>` : ""}</div>` : "";
+      // a resistance under its cap matters more than anything this panel can add: say so
+      const low = CS?.res ? ELE.filter((k) => CS.res[k] && CS.res[k][0] < 75 && !CS.res[k][1]).map((k) => `${k} ${CS.res[k][0]}%`) : [];
+      const lowHtml = low.length && st.goal !== "res" ? `<p class="unote ulow">Your ${low.join(", ")} resistance is under the 75% cap. <button class="lnk" data-goal="res">Search for resistances</button></p>` : "";
       const todo = rows.filter((x) => !x.skip && due(x.r));
       const n = todo.length || rows.filter((x) => !x.skip).length;
       const olds = rows.some((x) => x.r && x.r.goal === st.goal && due(x.r));
@@ -144,7 +156,7 @@
         <label class="ugoalsel"><span class="ul">Goal</span><select id="ugoalsel">${GOALS.map(([g, full]) => `<option value="${g}"${st.goal === g ? " selected" : ""}>${full}</option>`).join("")}</select></label>
         <details class="uset"${UP.setOpen ? " open" : ""}><summary><span>${T.esc(summary)}</span><span class="uedit">Change</span></summary>
           <div class="uopt"><span class="ul">At least</span>${chips("gain", [0.05, 0.1, 0.2, 0.3], st.gain, (v) => `+${Math.round(v * 100)}%`)}</div>
-          <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">each</span></div>
+          <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [0.2, 1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">each</span></div>
           ${st.goal !== "all" && st.goal !== "res" ? `<label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>` : ""}
           <label class="ukeep"><input type="checkbox" id="unouniq"${st.nouniq ? " checked" : ""}> Exclude uniques</label>
           ${CS?.res ? `<label class="ukeep" title="Uses the resistances Path of Building worked out for this character"><input type="checkbox" id="usafe"${safeOnly ? " checked" : ""}> Hide items that would uncap a resistance</label>` : ""}
@@ -163,6 +175,7 @@
           : !ok ? `<p class="unote">Upgrades need helper 1.0 (you have ${T.esc(hv)}). Your browser updates it on its own within a day, or reinstall it from the store.</p>`
           : UP.busy ? `<p class="ubusy"><span class="spin">⧗</span> ${T.esc(UP.msg || "Searching…")} <button class="lnk" id="ustop">Stop</button></p>`
           : `<div class="uscanrow"><button class="btn${todo.length ? " primary" : ""}" id="uscan">${todo.length ? `Scan ${n} slot${n === 1 ? "" : "s"}` : "Scan again"}</button><span class="muted">${olds && todo.length ? "settings changed · " : ""}about ${Math.max(1, Math.round(n * 8 / 60))} min</span></div>`}
+        ${lowHtml}${buysHtml}
         <ul class="urows">${rows.map(row).join("") || `<li class="empty">No equipped item fits this goal.</li>`}</ul>`;
       box.querySelector(".uset")?.addEventListener("toggle", (e) => { UP.setOpen = e.target.open; });
 
@@ -184,6 +197,9 @@
       box.querySelector("#usafe")?.addEventListener("change", (e) => { st.safe = e.target.checked; save(); rer(); });
       box.querySelector("#unouniq")?.addEventListener("change", (e) => { st.nouniq = e.target.checked; save(); rer(); });
       box.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { UP.open = UP.open === b.dataset.open ? null : b.dataset.open; rer(); });
+      box.querySelectorAll("[data-all]").forEach((b) => b.onclick = () => { UP.all = b.dataset.all; rer(); });
+      box.querySelectorAll("[data-buy]").forEach((b) => b.onclick = () => { UP.open = b.dataset.buy; UP.all = null; rer();
+        box.querySelector(`.urow[data-slot="${CSS.escape(b.dataset.buy)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); });
       box.querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { UP.sort = b.dataset.sort; rer(); });
       // "Trade": the trade site has no link to one listing, so search for exactly it: its base type, rarity, item level,
       // name (uniques) and exact asking price, plus the scan's own filters when we have them. That leaves that listing.

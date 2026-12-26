@@ -121,7 +121,9 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   const cards = await page.textContent("#upg .ucards");
   assert.match(cards, /Your life 2.381 → /);
   assert.match(cards, /still capped/);                                           // −10 lightning with 24 to spare
-  assert.match(await page.textContent("#upg .unow"), /2 more would uncap a resistance/);   // −37 lightning, −18 fire with 5 to spare: hidden by default
+  assert.match(await page.textContent("#upg .unow"), /1 more would uncap a resistance/);   // −18 fire with 5 to spare: hidden by default
+  assert.match(await page.textContent("#upg .uset summary"), /up to 1 div each/);    // first budget follows what the gear is worth (about 3 div)
+  assert.match(await page.textContent("#upg .ubuys"), /Best buys/);
   assert.match(cards, /Trade/);
   assert.doesNotMatch(cards, /NaN|undefined|\[object/);
   assert.doesNotMatch(await page.textContent("#upg"), /per div|pts\b/);           // no made-up units

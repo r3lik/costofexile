@@ -180,6 +180,12 @@
 #upg .upx{font-size:1.05rem}
 #upg .ugain{margin-top:6px;font-size:1.02rem;color:var(--ok);font-weight:600}
 #upg .uloss{margin-top:3px;font-size:.92rem;display:flex;gap:12px;flex-wrap:wrap}#upg .uloss .dn{color:var(--neg)}#upg .uloss .okd{color:var(--ink-3)}
+#upg .ubuys{margin:12px 0 4px;border:1px solid var(--rule-hi);background:rgba(255,255,255,.025);padding:10px 12px}
+#upg .ubh{font-family:var(--f-poe);font-size:.95rem;color:var(--ink-2);margin-bottom:4px}
+#upg .ubuy{all:unset;box-sizing:border-box;display:grid;grid-template-columns:76px 1fr auto;gap:10px;align-items:center;width:100%;padding:6px 0;cursor:pointer;font-size:.96rem}
+#upg .ubuy:hover .ubest{text-decoration:underline}#upg .ubuy .us{font-size:.9rem}
+#upg .ubsum{margin-top:6px;padding-top:8px;border-top:1px solid var(--rule);font-size:.9rem;color:var(--ink-2)}
+#upg .umore{display:block;margin:-4px 0 14px;font-size:.92rem}#upg .ulow{color:var(--ink);border-left:2px solid var(--neg);padding-left:10px}
 #upg .uyou{margin-top:4px;font-size:.9rem;color:var(--ink-2)}
 #upg .ufoot{display:flex;align-items:center;gap:10px;margin-top:10px}
 #upg .umods{flex:1;min-width:0;font-size:.88rem;color:var(--ink-3)}#upg .umods summary{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1002,7 +1008,7 @@ Cost.boot("character.html", async T => {
     requestAnimationFrame(() => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth", block: "start" })); });
   document.querySelector("#h-up")?.classList.toggle("fresh", !localStorage.getItem("cost.upseen"));
   if (tab === "up") localStorage.setItem("cost.upseen", "1");
-  if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { T, key, league: T.snap.league, RO, level: lvlCap, stats: C.stats || null, paste: C.source === "paste",
+  if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { T, key, league: T.snap.league, RO, level: lvlCap, stats: C.stats || null, paste: C.source === "paste", total,
     items: priced.map(p => p.it) });
   else document.querySelectorAll("#dollbox .upmark").forEach(e => e.remove());
   // "check trade": with the helper the search opens by id with every filter; otherwise the long link
