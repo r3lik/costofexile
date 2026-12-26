@@ -634,6 +634,7 @@ Cost.boot("character.html", async T => {
     return { rarity: it.rarity, html: `<button class="x" aria-label="Close">×</button>
       <div class="tt-h"><div class="nm">${T.esc(it.name)}</div>${it.base && it.base !== it.name ? `<div class="bs">${T.esc(it.base)}</div>` : ""}</div>
       <div class="tt-b"><div><span class="k">${rar} · </span><span class="w">${LABEL[it.slot]}</span></div><hr>
+      ${(it.mods || []).length ? `<div class="tt-mods">${it.mods.map(m => `<div class="${/^Fractured/.test(m) ? "fr" : /^Desecrated/.test(m) ? "ds" : ""}">${T.esc(m.replace(/^(Fractured|Desecrated): /, ""))}</div>`).join("")}${(it.markers || []).includes("corrupted") ? `<div class="cor">Corrupted</div>` : ""}</div><hr>` : ""}
       ${uu ? `<div class="big">${T.price(p.div)}</div><div class="k num">${T.fmtN(uu.div)} div · ${T.fmtN(uu.chaos)} c · ${T.fmtN(uu.ex)} ex</div>
         <div><span class="k">${srcLabel(p)} · </span><span class="w">${p.n != null ? `<span class="num">${p.n}</span> listings` : ""}</span> ${T.confHtml(p.conf)}</div>
         ${un?.trend != null ? `<div><span class="k">7-day change </span><span class="w num">${un.trend > 0 ? "+" : ""}${T.fmtN(un.trend)}%</span> ${T.spark(un.spark, { w: 54, h: 14, trend: un.trend })}</div>` : ""}

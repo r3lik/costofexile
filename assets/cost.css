@@ -208,3 +208,8 @@ footer.foot a{color:var(--ink-2)}
 
 /* Path of Exile's own typeface (Fontin SmallCaps) for character and item names, as the game shows them */
 .tt-h .nm,.tt-h .bs,.tip .nm,.tip .bs{font-family:var(--f-poe)}
+
+/* item mods in the tooltip, coloured as in game: explicit blue, fractured gold, desecrated red, corrupted red */
+.tt-mods{display:grid;gap:3px;font-size:.98rem;line-height:1.4;color:var(--magic);text-wrap:balance}
+.tt-mods .fr{color:var(--div)}.tt-mods .ds,.tt-mods .cor{color:var(--neg)}
+.tip:not(.sheet){width:340px;max-height:calc(100svh - 120px);overflow:hidden}
