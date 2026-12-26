@@ -52,7 +52,9 @@
 
   // Did a trial rule decide this result? The tighter search; or the wider search when the main one had matched 3
   // or more (the live site widens only under 3). `tried` comes from helper 1.0.5+.
-  const byTrial = (m) => m.mode === "tight" || (m.mode === "loose" && (m.tried?.strict ?? 0) >= 3);
+  // With the "widen" trial on (the job carries widen_below), the wider search itself differs from the live site's,
+  // so any result that isn't the main search's is the trial's.
+  const byTrial = (m, job) => m.mode === "tight" || (job?.widen_below ? m.mode !== "strict" : m.mode === "loose" && (m.tried?.strict ?? 0) >= 3);
 
   // A share link carries the rare prices its owner saw, each found by a search for that exact item. They are what
   // the link shows: our shared cache is only "an item like this", may be older, and on the testing sites comes
@@ -128,7 +130,7 @@
           // A price the plain main search decided is the same on every site: it is shared under the item's key.
           // One a trial rule decided (the tighter search, or the wider one where the live site wouldn't widen)
           // goes under key_trial, which only the testing sites read.
-          const trial = byTrial(m);
+          const trial = byTrial(m, job);
           fetch(`${API}/v1/prices`, { method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ key: trial && job.key_trial ? job.key_trial : m.key, league, prices: m.prices, total: m.total ?? undefined,
               ceil: m.ceil ? (m.ceil.prices || []) : undefined, ctotal: m.ceil ? m.ceil.total || 0 : undefined,

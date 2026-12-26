@@ -45,6 +45,11 @@ test("a result counts as a trial's only when a trial rule decided it", () => {
   assert.equal(byTrial({ mode: "loose", tried: { strict: 1, loose: 40 } }), false);     // under 3: every site widens
   assert.equal(byTrial({ mode: "loose" }), false);                                      // an older helper: no counts, so the live rule
   assert.equal(byTrial({ mode: "widest", tried: { strict: 0, loose: 1, widest: 9 } }), false);
+  // the widen trial is on for this item: its wider search is not the live site's, so nothing but the main search is shared
+  const w = { widen_below: 8 };
+  assert.equal(byTrial({ mode: "strict", tried: { strict: 40 } }, w), false);
+  assert.equal(byTrial({ mode: "loose", tried: { strict: 1, loose: 40 } }, w), true);
+  assert.equal(byTrial({ mode: "widest", tried: { strict: 0, loose: 1, widest: 9 } }, w), true);
 });
 
 test("a share link shows the prices its owner saw; only the visitor's own search replaces one", () => {
