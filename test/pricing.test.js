@@ -4,7 +4,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const { site } = require("./helpers");
 const { T } = site(["pricing.js"]);
-const { CoeCheapEnd, wallOf, closeness, lifeRes } = T.live._test;
+const { CoeCheapEnd, wallOf, closeness, lifeRes, byTrial, sharedWins } = T.live._test;
 
 test("price = the cheapest real listing; one bait listing far under the next is skipped", () => {
   assert.equal(CoeCheapEnd([1, 1.2, 2, 5]), 1);
@@ -36,4 +36,23 @@ test("closeness: how much of the item's life and resistance the three cheapest c
   assert.equal(closeness(mine, [l(1, 50, 25, ["+75 to maximum [Life]"])]), 0.5);      // a life rune doesn't make it closer
   assert.equal(closeness(["19% increased Attack Speed"], [l(1, 50, 25)]), null);       // nothing to compare on
   assert.equal(closeness(mine, []), null);
+});
+
+test("a result counts as a trial's only when a trial rule decided it", () => {
+  assert.equal(byTrial({ mode: "strict", tried: { strict: 240 } }), false);
+  assert.equal(byTrial({ mode: "tight", tried: { strict: 900, tight: 40 } }), true);
+  assert.equal(byTrial({ mode: "loose", tried: { strict: 5, loose: 40 } }), true);      // widened where the live site wouldn't
+  assert.equal(byTrial({ mode: "loose", tried: { strict: 1, loose: 40 } }), false);     // under 3: every site widens
+  assert.equal(byTrial({ mode: "loose" }), false);                                      // an older helper: no counts, so the live rule
+  assert.equal(byTrial({ mode: "widest", tried: { strict: 0, loose: 1, widest: 9 } }), false);
+});
+
+test("a share link's price replaces nothing newer and never the visitor's own search", () => {
+  const px = { div: 1, at: 2000 };
+  assert.equal(sharedWins(null, px), true);                                    // nothing here: use the sharer's
+  assert.equal(sharedWins({ source: "shared", at: 1000, div: 6 }, px), true);  // our cache is older than what the sharer saw
+  assert.equal(sharedWins({ source: "shared", at: 3000, div: 2 }, px), false); // a newer search: today's price
+  assert.equal(sharedWins({ source: "you", at: 1000, div: 3 }, px), false);
+  assert.equal(sharedWins({ source: "shared", at: 1000 }, null), false);
+  assert.equal(sharedWins({ source: "shared", at: 1000 }, { div: 1 }), false);  // an old link without times: fills gaps only
 });

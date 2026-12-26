@@ -50,7 +50,17 @@
   const upItem = (item) => ({ base: item.base, rarity: item.rarity, mods: (item.mods || []).slice(0, 20), quality: item.quality || undefined,
     imp: Array.isArray(item.imp) ? item.imp.slice(0, 6) : undefined, rmods: Array.isArray(item.rmods) ? item.rmods.slice(0, 8) : undefined });
 
+  // Did a trial rule decide this result? The tighter search; or the wider search when the main one had matched 3
+  // or more (the live site widens only under 3). `tried` comes from helper 1.0.5+.
+  const byTrial = (m) => m.mode === "tight" || (m.mode === "loose" && (m.tried?.strict ?? 0) >= 3);
+
+  // A share link carries the prices its owner saw. One of them replaces what the page has when the page has
+  // nothing, or only a price from our shared cache that is older: the link never shows an earlier price than the
+  // sharer saw. The visitor's own search (source "you") always stands.
+  const sharedWins = (cur, px) => !!px && (!cur || (cur.source === "shared" && !!px.at && (cur.at || 0) < px.at));
+
   T.live = {
+    sharedWins,
     api: API, helper,
     /* -> array aligned with `items`: {key, url, strict, loose, price|null} or null when the API is unreachable */
     async load(charId, items, league) {
@@ -111,11 +121,16 @@
           // helper 1.0.3+: the "as good as yours" search ran (ceil.prices may be empty: nothing that good is listed)
           const ceil = m.ceil ? { div: CoeCheapEnd(m.ceil.prices || []), total: m.ceil.total || 0, searchId: m.ceil.searchId || null } : null;
           localStorage.setItem(lsKey(league, m.key), JSON.stringify({ div, listings: m.total, spread, at: Date.now(),
-            prices: m.prices.slice(0, 10), searchId: m.searchId || null, mode: m.mode || null,
+            prices: m.prices.slice(0, 10), searchId: m.searchId || null, mode: m.mode || null, tried: m.tried || null,
             close: closeness(job.mods, m.listings), ceil }));
+          // A price the plain main search decided is the same on every site: it is shared under the item's key.
+          // One a trial rule decided (the tighter search, or the wider one where the live site wouldn't widen)
+          // goes under key_trial, which only the testing sites read.
+          const trial = byTrial(m);
           fetch(`${API}/v1/prices`, { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ key: m.key, league, prices: m.prices, total: m.total ?? undefined,
-              ceil: m.ceil ? (m.ceil.prices || []) : undefined, ctotal: m.ceil ? m.ceil.total || 0 : undefined }) }).catch(() => {});
+            body: JSON.stringify({ key: trial && job.key_trial ? job.key_trial : m.key, league, prices: m.prices, total: m.total ?? undefined,
+              ceil: m.ceil ? (m.ceil.prices || []) : undefined, ctotal: m.ceil ? m.ceil.total || 0 : undefined,
+              mode: ["strict", "tight", "loose", "widest"].includes(m.mode) ? m.mode : undefined, first: m.tried?.strict ?? undefined, trial: trial || undefined }) }).catch(() => {});
         }
         if (m.type === "result") T.live.observe(league, jobs[m.index]?.base, m.searchId, m.listings, m.key, m.mode);
         onEvent(m);
@@ -126,7 +141,9 @@
       window.postMessage({ source: "coe-page", type: "price", jobs: jobs.map((j) => ({ key: j.key, league, strict: j.strict, loose: j.loose, widest: j.widest || undefined, force: !!j.force,
         ceil: j.ceil || undefined, ceilFrom: j.ceil ? CEIL_FROM : undefined,
         // a trial on the testing sites: a tighter search for deep markets, and the listing count from which to use it (helper 1.0.4+)
-        tight: j.tight || undefined, tightFrom: j.tight ? j.tight_from || undefined : undefined })), divValue }, location.origin);
+        tight: j.tight || undefined, tightFrom: j.tight ? j.tight_from || undefined : undefined,
+        // helper 1.0.5+: when to also try the wider search (our API sends these on the testing sites; without them the helper's own defaults apply)
+        widenBelow: j.widen_below || undefined, widenMax: j.widen_max || undefined })), divValue }, location.origin);
     },
     /* Market data: the listings a search saw (item + price; the helper already left out everything about the
        seller) go to our API, which learns from them which mods move prices. */
@@ -183,6 +200,6 @@
   const CoeCheapEnd = (a) => { let s = [...a].filter((x) => x > 0).sort((x, y) => x - y); if (!s.length) return null;
     if (s.length >= 3 && s[0] < 0.4 * s[1]) s = s.slice(1);
     return s[0]; };
-  T.live._test = { CoeCheapEnd, wallOf, closeness, lifeRes };   // for test/pricing.test.js
+  T.live._test = { CoeCheapEnd, wallOf, closeness, lifeRes, byTrial, sharedWins };   // for test/pricing.test.js
 
 })();

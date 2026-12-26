@@ -672,7 +672,9 @@ Cost.boot("character.html", async T => {
   const withLive = async league => { const L = await T.live.load(key, needIdx.map(i => C.items[i]), league), its = C.items.map(it => ({ ...it }));
     if (L) needIdx.forEach((i, j) => its[i]._live = L[j]);
     // prices that came with a share link fill the gaps (same league only)
-    if (SHARED && league === SHARED.league) (SHARED.px || []).forEach((px, i) => { if (px && its[i] && !its[i]._live?.price) its[i]._live = { ...(its[i]._live || {}), price: { ...px, source: "shared" } }; });
+    if (SHARED && league === SHARED.league) (SHARED.px || []).forEach((px, i) => {
+      // ...and replace an older price from our shared cache (T.live.sharedWins)
+      if (its[i] && T.live.sharedWins(its[i]._live?.price, px)) its[i]._live = { ...(its[i]._live || {}), price: { ...px, source: "shared" } }; });
     return { its, ok: !!L }; };
   const { its: ITEMS, ok: apiOK } = await withLive(T.snap.league);
   const ITEMS_B = other ? (await withLive(other.league)).its : null;

@@ -181,7 +181,12 @@ test("with the helper, a fresh import prices its rares; prices carry their evide
   assert.ok(jobs.every((j) => j.tight && j.tightFrom === 300), "and the tighter search with the count to use it from, when our API offers one");
   const sent = calls.filter((x) => x.path === "/v1/prices");
   assert.equal(sent.length, 5);
+  assert.ok(jobs.every((j) => j.widenBelow === 8 && j.widenMax === 300), "and when to try the wider search (helper 1.0.5+)");
   assert.equal(sent[0].body.total, 240);
+  // a price the main search decided is shared under the item's key; one a trial rule decided goes under key_trial
+  assert.deepEqual([sent[0].body.key, sent[0].body.mode, sent[0].body.first, sent[0].body.trial], [jobs[0].key, "strict", 240, undefined]);
+  assert.deepEqual([sent[1].body.key[0], sent[1].body.mode, sent[1].body.first, sent[1].body.trial], ["t", "tight", 900, true]);
+  assert.notEqual(sent[1].body.key, jobs[1].key);
   assert.deepEqual(sent[0].body.ceil, [1.4, 2.2]);
   const seen = calls.find((x) => x.path === "/v1/market");
   assert.ok(seen.body.key && seen.body.mode === "strict" && !("online" in seen.body.listings[0]), "listings go to market data with the price key, without seller status");

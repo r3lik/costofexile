@@ -61,7 +61,8 @@ function api(route, calls) {
   if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET,POST" } });
   const q = (tag) => ({ query: { status: { option: "available" }, filters: {}, stats: [], tag }, sort: { price: "asc" } });
   if (url.pathname === "/v1/query/batch") return json({ items: body.items.map((it, i) => ({ key: ("k" + it.base.replace(/\W/g, "") + it.mods.length).padEnd(24, "0").slice(0, 24), matched: it.mods.length, unmatched: [],
-    category: "armour.helmet", filters: [{ text: "+120 total maximum Life", min: 96, pseudo: true, level: false }], strict: q("strict"), loose: q("loose"), widest: null, ceil: q("ceil"), tight: q("tight"), tight_from: 300, url: "https://www.pathofexile.com/trade2/search/poe2/x", cached: null, left: null })) });
+    category: "armour.helmet", filters: [{ text: "+120 total maximum Life", min: 96, pseudo: true, level: false }], strict: q("strict"), loose: q("loose"), widest: null, ceil: q("ceil"), tight: q("tight"), tight_from: 300, widen_below: 8, widen_max: 300,
+    key_trial: ("t" + it.base.replace(/\W/g, "") + it.mods.length).padEnd(24, "0").slice(0, 24), url: "https://www.pathofexile.com/trade2/search/poe2/x", cached: null, left: null })) });
   if (url.pathname === "/v1/upgrades/query") { const alt = (mode) => ({ mode, query: { query: { status: { option: "available" }, filters: {}, stats: [] }, sort: mode === "cheap" ? { price: "asc" } : { "statgroup.0": "desc" } } });
     return json({ goal: body.goal, label: "x", unit: "life", current: 120, target: 126, now: { life: 120, res: 75, esm: 0, all: 195, ev: 678, spirit: 0, fire: 38, cold: 0, lightning: 37, chaos: 0 }, kept: ["ev"], whole: true, query: alt("bare").query, alts: [alt("bare"), alt("best"), alt("cheap")], url: "" }); }
   if (url.pathname === "/v1/upgrades/score") return json({ scores: body.listings.map((l) => { const life = +/\+(\d+) to maximum/.exec(l.mods.e[0])[1], res = +/\+(\d+)%/.exec(l.mods.e[1])[1];
@@ -84,12 +85,14 @@ const HELPER = `(() => {
   addEventListener("message", async (e) => {
     const m = e.data; if (e.source !== window || !m || m.source !== "coe-page") return;
     const send = (x) => window.postMessage({ source: "coe-helper", ...x }, location.origin);
-    if (m.type === "hello") return send({ type: "hello", version: "1.0.3" });
+    if (m.type === "hello") return send({ type: "hello", version: "1.0.5" });
     if (m.type === "price") {
       for (let i = 0; i < m.jobs.length; i++) { const j = m.jobs[i]; window.__helperJobs.push(j);
         send({ type: "progress", key: j.key, index: i, count: m.jobs.length, state: "searching" });
         await new Promise((r) => setTimeout(r, 30));
-        const r = { type: "result", key: j.key, index: i, prices: COMPS.map((l) => l.div), total: 240, mode: "strict", searchId: "S" + i, listings: COMPS };
+        // the second item has hundreds of look-alikes: the tighter search decides its price (helper 1.0.4+); the counts in tried are 1.0.5+
+        const r = { type: "result", key: j.key, index: i, prices: COMPS.map((l) => l.div), total: 240, mode: i === 1 ? "tight" : "strict", searchId: "S" + i, listings: COMPS,
+          tried: i === 1 ? { strict: 900, tight: 240 } : { strict: 240 } };
         if (j.ceil && r.prices[0] >= j.ceilFrom) r.ceil = { prices: [1.4, 2.2], total: 2, searchId: "C" + i };
         send(r); }
       return send({ type: "done" });
