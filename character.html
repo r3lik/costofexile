@@ -642,7 +642,7 @@ Cost.boot("character.html", async T => {
   const eye = n => `<span class="ap-views" title="people who opened the share link">👁 ${n} view${n === 1 ? "" : "s"}</span>`;
   if (!C) {   // nothing imported in this browser yet (or an old link)
     document.querySelector("main").innerHTML = `<div class="wrap"><section class="ap-empty">
-      <h1>${SHARE_ERR ? "This share link is broken" : key ? "This character isn't saved here" : "No character yet"}</h1>
+      <h1>${SHARE_ERR ? "This share link is broken" : key ? "This character isn't saved here" : "No Characters Yet"}</h1>
       <p class="muted">${SHARE_ERR ? "Part of the link may be missing. Ask for it again, or import your own character." : key ? "This address only works in the browser that imported the character: the gear is kept there, not on our server. Ask for the link from its Share button instead." : "Import a character and its gear shows up here, priced at today's market."}</p>
       <a class="btn primary" href="./#import">Import a character</a></section></div>`;
     return;
