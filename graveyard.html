@@ -283,7 +283,7 @@ let FEAT = null;
 function details(r) { const t = dt(r.h); return `<tr class="det" id="det-${r.rank}"><td colspan="10"><div class="g">
   <div><h4>Epitaph</h4>${r.e ? `<div class="ep">"${esc(r.e)}"</div>` : `<div class="ep none">No epitaph</div>`}
     <div class="facts">Killed by <span class="kb">${esc(r.k)}</span> <br>${full(r.h)} · ${r.p} h played<br>
-      ${esc(r.a)} (${r.c}) · level ${r.l}</div></div>
+      ${esc(r.a)} (${r.c}) · level ${r.l}${r.ni ? `<br>${r.np} of ${r.ni} items priced` : ""}</div></div>
   <div><h4>Most valuable items</h4><ol>${r.it.map(([n, rar, v]) => `<li><span class="in ${rar}">${esc(n)}</span><span class="gv">${div(v)}</span></li>`).join("")}</ol></div>
   <div class="acts"><a class="btn sm" href="character.html#s=${r.id}">Open character ›</a>
 </div>
@@ -323,7 +323,7 @@ async function load(T) {
   try { const r = await fetch(`${T.live.api}/v1/graveyard?league=${encodeURIComponent(lg)}`); g = r.ok ? await r.json() : null; } catch { g = null; }
   if (!g) { note.textContent = "Couldn't reach the Graveyard right now. Try again in a minute."; return; }
   DATA = g.entries.map(e => ({ id: e.share, n: e.name || e.asc || e.cls, l: e.level || 0, a: e.asc || e.cls || "", c: e.asc ? e.cls : "",
-    v: e.value || 0, k: e.killer || "unknown", h: Math.max(0, (NOW - new Date(e.died + "T12:00:00")) / 3600e3), p: Math.round((e.played || 0) / 60), e: e.epitaph, it: e.items || [] }));
+    v: e.value || 0, k: e.killer || "unknown", h: Math.max(0, (NOW - new Date(e.died + "T12:00:00")) / 3600e3), p: Math.round((e.played || 0) / 60), e: e.epitaph, it: e.items || [], np: e.priced, ni: e.nitems }));
   DATA.sort((a, b) => b.l - a.l || b.p - a.p).forEach((r, i) => r.rank = i + 1);
   FEAT = DATA.filter(r => r.h <= 168 && r.v > 0).sort((a, b) => b.v - a.v)[0] || null;
   document.querySelector("#nf").textContent = fmtN(g.count);

@@ -674,10 +674,20 @@ Cost.boot("character.html", async T => {
   const gyKey = "cost.grave." + key, gyPend = "cost.gy.pending." + key;
   const grave = RO ? null : JSON.parse(localStorage.getItem(gyKey) || "null");
   const gyPublish = async () => {
-    const r = await fetch(`${T.live.api}/v1/graveyard`, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ payload: await CostPoB.encodeShare(buildPayload()), token: grave?.token }), signal: AbortSignal.timeout(8000) });
-    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "The Graveyard didn't answer");
-    const j = await r.json(); localStorage.setItem(gyKey, JSON.stringify({ id: j.id, share: j.share, token: j.token })); return j;
+    const packed = await CostPoB.encodeShare(buildPayload());
+    const send = token => fetch(`${T.live.api}/v1/graveyard`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payload: packed, token }), signal: AbortSignal.timeout(8000) });
+    let r = await send(grave?.token), from = null;
+    // 409 = this character is already listed: a re-import is saved under a new id, so try the keys this browser
+    // kept for its other characters; the matching one takes the entry over (one entry per character)
+    if (r.status === 409) for (let i = 0; i < localStorage.length && r.status === 409; i++) { const k = localStorage.key(i);
+      if (!k.startsWith("cost.grave.") || k === gyKey) continue;
+      const o = JSON.parse(localStorage.getItem(k) || "null"); if (!o?.token) continue;
+      r = await send(o.token); if (r.ok) from = k; }
+    if (!r.ok) throw new Error(r.status === 409 ? "it's already in the Graveyard, listed from another browser" : (await r.json().catch(() => ({}))).detail || "The Graveyard didn't answer");
+    if (from) localStorage.removeItem(from);
+    const j = await r.json();
+    localStorage.setItem(gyKey, JSON.stringify({ id: j.id, share: j.share, token: j.token, name: C.name, total: Math.round(total * 1000) / 1000, n: nPriced, at: Date.now() })); return j;
   };
   const gyRemove = async () => {
     if (!grave) return;
@@ -690,6 +700,9 @@ Cost.boot("character.html", async T => {
     sessionStorage.removeItem(gyPend);
     gyPublish().then(() => T.emit()).catch(e => { const g = document.querySelector("#gyst"); if (g) g.innerHTML = `<span class="ap-warn">Couldn't add it to the Graveyard: ${T.esc(e.message)}</span>`; });
   }
+  // listed, and the HC prices changed since (rares priced or re-priced, gear re-imported): update the entry
+  else if (!RO && died && grave && T.hc && (Math.abs((grave.total ?? -1) - total) > 0.005 || grave.n !== nPriced) && Date.now() - (grave.at || 0) > 20000)
+    gyPublish().catch(() => {});
   if (rEl && died && !RO) {
     rEl.insertAdjacentHTML("beforeend", `<span class="gy-st" id="gyst">${grave ? `· <a href="graveyard.html">In the Graveyard</a> <button class="lnk" id="gyrm">remove</button>`
       : T.hc ? `· <button class="lnk" id="gyadd">Add to the Graveyard</button>` : ""}</span>`);
@@ -710,8 +723,10 @@ Cost.boot("character.html", async T => {
     f.d.value = rip?.date || new Date().toISOString().slice(0, 10); f.d.max = new Date().toISOString().slice(0, 10);
     f.c.value = rip?.cause || ""; f.e.value = rip?.epitaph || "";
     f.pub.checked = T.hc; f.pub.disabled = !T.hc;
+    const unp = priced.filter(p => p.div == null).length;
     dlg.querySelector("#rd-pubtxt").textContent = T.hc
       ? `Shows ${C.name}'s name, level, gear and its value on the public Graveyard page. You can remove it any time from this page.`
+        + (unp ? ` ${unp} item${unp > 1 ? "s" : ""} still need${unp > 1 ? "" : "s"} an HC price; the Graveyard value updates when you price ${unp > 1 ? "them" : "it"} here.` : "")
       : "Switch to HC prices in the top bar to add it; the Graveyard lists characters at Hardcore prices.";
     dlg.onclose = () => {
       if (dlg.returnValue !== "ok") return;

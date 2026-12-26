@@ -67,6 +67,9 @@ body.home-pg:not(.wm-gone) .brand .wm{max-width:0;opacity:0}
 /* your characters: full-width row, cards fill left to right, ending in an "import another" card */
 section.chars{margin:40px 0 0}
 section.chars h2{margin-bottom:14px}
+.saved{position:relative}.saved .rm{position:absolute;top:6px;right:6px;width:26px;height:26px;display:grid;place-items:center;padding:0;border:1px solid transparent;background:none;color:var(--ink-3);font-size:.85rem;cursor:pointer;opacity:0;transition:opacity .15s;z-index:1}
+.saved:hover .rm,.saved .rm:focus-visible{opacity:1}.saved .rm:hover{color:var(--neg);border-color:var(--rule-hi)}
+@media (hover:none){.saved .rm{opacity:.7}}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
 .saved{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:14px 16px;text-decoration:none;align-items:center}
 .saved:hover{border-color:var(--rule-hi);background:var(--panel-2)}
@@ -170,6 +173,7 @@ section.chars h2{margin-bottom:14px}
 </main>
 <script src="assets/cost.js"></script>
 <script src="assets/score.js"></script>
+<script src="assets/pricing.js"></script>
 <script src="assets/pob.js"></script>
 <script src="assets/icons.js"></script>
 <script>
@@ -229,9 +233,14 @@ Cost.boot("index.html", async T => {
     let last = null; try { last = (JSON.parse(localStorage.getItem("cost.last." + c.id) || "null") || {})[T.snap.league] || null; } catch {}
     if (last) meta.push(`${last.priced} of ${last.n} priced`); else meta.push(`${c.items.length} items`);
     const art = c.items.filter(i => ART.includes(i.slot)).sort((a, b) => ART.indexOf(a.slot) - ART.indexOf(b.slot)).slice(0, 8);
-    return `<a class="panel saved" href="character.html?c=${encodeURIComponent(c.id)}"><span class="nm">${T.esc(c.name)}</span><span class="v">${last && last.priced ? T.price(last.div) : ""}</span>
+    return `<a class="panel saved" href="character.html?c=${encodeURIComponent(c.id)}"><button class="rm" data-rm="${T.esc(c.id)}" title="Remove ${T.esc(c.name)} from this browser" aria-label="Remove ${T.esc(c.name)} from this browser">✕</button><span class="nm">${T.esc(c.name)}</span><span class="v">${last && last.priced ? T.price(last.div) : ""}</span>
       <small>${T.esc(meta.join(" · "))}</small><span class="art">${art.map(i => CostIcons.cell(i, T)).join("")}</span></a>`;
   }).join("") + `<a class="addc" href="#import" id="addc"><span class="plus" aria-hidden="true">+</span><span>${mine.length ? "Import another character" : "Import a character"}</span></a>`;
+  document.querySelector("#mine").onclick = async e => { const b = e.target.closest("[data-rm]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+    const id = b.dataset.rm, c = mine.find(x => x.id === id), grave = JSON.parse(localStorage.getItem("cost.grave." + id) || "null");
+    if (!confirm(`Remove ${c ? c.name : "this character"} from this browser?${grave ? " It also comes off the Graveyard." : ""} Share links you sent keep working.`)) return;
+    if (grave && T.live) try { await fetch(`${T.live.api}/v1/graveyard/${grave.id}/remove`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: grave.token }) }); } catch {}
+    CostPoB.forget(id); T.emit(); };
   document.querySelector("#addc").onclick = () => setTimeout(() => document.querySelector("#pobform textarea").focus({ preventScroll: true }), 0);
 });
 // keep the import League pickers in step with the SC/HC toggle

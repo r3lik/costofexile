@@ -194,7 +194,7 @@
       const all = this.list(), gone = new Set();
       for (const a of all) for (const b of all) {
         if (a === b || gone.has(a.id) || gone.has(b.id) || (a.savedAt || 0) < (b.savedAt || 0) || !sameChar(a, b)) continue;
-        for (const k of ["died", "share", "played", "rip"]) { const v = localStorage.getItem(`cost.${k}.${b.id}`); if (v != null && localStorage.getItem(`cost.${k}.${a.id}`) == null) localStorage.setItem(`cost.${k}.${a.id}`, v); localStorage.removeItem(`cost.${k}.${b.id}`); }
+        for (const k of ["died", "share", "played", "rip", "grave"]) { const v = localStorage.getItem(`cost.${k}.${b.id}`); if (v != null && localStorage.getItem(`cost.${k}.${a.id}`) == null) localStorage.setItem(`cost.${k}.${a.id}`, v); localStorage.removeItem(`cost.${k}.${b.id}`); }
         if (!a.named && b.named) { a.name = b.name; a.named = true; const { id, ...c } = a; localStorage.setItem("cost.char." + a.id, JSON.stringify(c)); }
         localStorage.removeItem("cost.char." + b.id); gone.add(b.id);
       }
@@ -225,6 +225,11 @@
       return out.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
     },
     remove(id) { localStorage.removeItem("cost.char." + id); },
+    // remove a saved character and everything this browser kept about it (last value, history, played, death…)
+    forget(id) {
+      for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i);
+        if (k && k.startsWith("cost.") && k.endsWith("." + id)) localStorage.removeItem(k); }
+    },
     rename(id, name) { const c = this.load(id); if (!c) return; c.name = name; c.named = true; localStorage.setItem("cost.char." + id, JSON.stringify(c)); },
   };
 })();
