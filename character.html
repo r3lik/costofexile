@@ -438,10 +438,10 @@ async function drawHistory(T, id, league) {
   const say = (p, age) => { read.innerHTML = `<b>${new Date(p.d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}: ${T.price(p.t)}</b> · uniques ${T.price(p.u)} · rares ${T.price(p.r)}${p.seen ? "" : " · filled in from daily prices"}${p.r && age > 1 ? ` · rare prices ${Math.round(age)} days old` : ""}`; };
   const changes = CostPoB.changes(id);
   const draw = () => CostHistory.chart(document.querySelector("#vot-chart"), pts, T, { onPoint: say, changes });
-  // the updates behind the chart's jumps, newest first: what changed, and what the gear was worth just before
+  // the updates behind the chart's jumps, newest first: what changed, and the gear value before → after
   const log = document.querySelector("#vot-log");
   if (log) { log.hidden = !changes.length;
-    log.innerHTML = changes.length ? `<b>Updates</b><ul>${changes.slice(-6).reverse().map(ch => `<li><span class="muted">${new Date(ch.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span> ${T.esc(CostHistory.changeText(ch))}${ch.was?.[league] != null ? ` <span class="muted">· worth ${T.price(ch.was[league])} before</span>` : ""}</li>`).join("")}</ul>` : ""; }
+    log.innerHTML = changes.length ? `<b>Updates</b><ul>${changes.slice(-6).reverse().map(ch => { const nx = changes[changes.indexOf(ch) + 1], after = nx ? nx.was?.[league] : pts.at(-1)?.t; return `<li><span class="muted">${new Date(ch.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span> ${T.esc(CostHistory.changeText(ch))}${ch.was?.[league] != null ? ` <span class="muted" title="Gear value before this update, and after it was priced">· gear value ${T.price(ch.was[league])}${after != null ? ` → ${T.price(after)}` : ""}</span>` : ""}</li>`; }).join("")}</ul>` : ""; }
   draw();
   if (!drawHistory.ro) { let w0 = 0;   // redraw on width changes only (a redraw changes the height)
     drawHistory.ro = new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== w0) { w0 = w; drawHistory.redraw && drawHistory.redraw(); } });
