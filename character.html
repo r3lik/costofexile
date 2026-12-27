@@ -301,10 +301,10 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .pstamp{color:var(--ink-3);font-weight:400}.pstamp .lnk{font:inherit}
 .sharebtn svg{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em;margin-right:2px}
 .head{position:relative}
-.lgnote{position:absolute;top:0;left:0;max-width:100%;height:24px;display:flex;align-items:center;gap:6px;padding:0 12px;font-size:.92rem;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2);border-left:2px solid var(--hc);background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 14%,transparent),transparent)}
-.lgnote.sc{border-left-color:var(--sc);background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 14%,transparent),transparent)}
-.lgnote .lg-s{display:none}.lgnote b{font-weight:600;color:var(--hc);display:inline-flex;align-items:center;gap:5px}.lgnote.sc b{color:var(--sc)}.lgnote b svg{width:13px;height:13px}.lgnote .lnk{font:inherit;color:var(--ink)}
-@media (max-width:700px){.head:has(.lgnote){padding-top:28px}.lgnote{font-size:.8rem}.lgnote .lg-l{display:none}.lgnote .lg-s{display:inline}}
+/* a character viewed at the other league's prices: a quiet line beside its class, not a banner */
+.lgnote{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:6px;font:400 .9rem/1.2 var(--f-body);color:var(--ink-3)}
+.lgnote b{font-weight:600;color:var(--hc);display:inline-flex;align-items:center;gap:5px}.lgnote.sc b{color:var(--sc)}.lgnote b svg{width:13px;height:13px}.lgnote .lnk{font:inherit;color:var(--ink)}
+.build{flex-wrap:wrap;row-gap:6px}@media (max-width:700px){.lgnote{margin-left:0;font-size:.82rem;flex-basis:100%}}
 .band .alt .v .price+.price,.tip .k .price+.price{margin-left:10px}
 .vl .empty.allp{color:var(--ink-2);line-height:1.5}.vl .empty.allp .ok{color:var(--ok);font-weight:700;margin-right:4px}.vl .empty.allp .lnk{font:inherit}
 .rule-more{margin-left:auto;font-size:.88rem;color:var(--ink-3);text-decoration:none;font-weight:400}.rule-more:hover{color:var(--ink)}
@@ -735,7 +735,7 @@ Cost.boot("character.html", async T => {
   const otherLg = !cmp && !SHARED && now && T.snap.league !== now && T.index.leagues.some(l => l.id === now);
   // a small inline note in the badge row (no extra block, so the page doesn't shift when switching leagues)
   // slim strip in the header's top padding: says the character lives in the other league without moving the page
-  const OTHER = otherLg ? `<div class="lgnote ${now.startsWith("HC ") ? "hc" : "sc"}" role="status"><b>${now.startsWith("HC ") ? T.skull() + " Lives in Hardcore" : "Lives in Softcore"}</b><span class="lg-l">· you're viewing it at ${T.hc ? "Hardcore" : "Softcore"} prices</span><span class="lg-s">· ${T.hc ? "HC" : "SC"} prices</span> · <button class="lnk" id="backlg">back to ${now.startsWith("HC ") ? "HC" : "SC"}</button></div>` : "";
+  const OTHER = otherLg ? `<div class="lgnote ${now.startsWith("HC ") ? "hc" : "sc"}" role="status"><b>${now.startsWith("HC ") ? T.skull() + " Lives in Hardcore" : "Lives in Softcore"}</b><span title="You're viewing it at ${T.hc ? "Hardcore" : "Softcore"} prices">· shown at ${T.hc ? "HC" : "SC"} prices</span> · <button class="lnk" id="backlg">back to ${now.startsWith("HC ") ? "HC" : "SC"}</button></div>` : "";
   const NOTE = (() => { try { const n = JSON.parse(sessionStorage.getItem("cost.updnote") || "null"); return n && n.id === key ? n : null; } catch { return null; } })();
   document.querySelector("#notes").innerHTML = `${NOTE ? `<div class="ap-shared">${T.skull()} <span>${NOTE.change ? `Updated: ${T.esc(CostHistory.changeText(NOTE.change))}. Value history, notes and share link carried over.` : "That code is the same as what's saved here: nothing changed."}</span><button class="ap-x" id="updnoteclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button><button class="ap-x" id="updclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${SHARED && sessionStorage.getItem("cost.sharenote.off") !== key ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}${VIEWS != null ? " · " + eye(VIEWS) : ""}</span>
       ${RO ? `<button class="btn sm" id="keep">Save to my characters</button>` : ""}<button class="ap-x" id="shareclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}`;
@@ -744,9 +744,9 @@ Cost.boot("character.html", async T => {
   const unnamed = / · Lv \d+$/.test(C.name || "");
   const shownName = unnamed ? (C.asc && C.asc !== "—" ? C.asc : C.cls || C.name) : C.name;
   const bl = !/\d/.test(shownName);
-  document.querySelector("#head").innerHTML = OTHER + `<div class="nameblock"><span class="gem ${(now ? now.startsWith("HC ") : T.hc) ? "hc" : "sc"}" aria-hidden="true"></span>
+  document.querySelector("#head").innerHTML = `<div class="nameblock"><span class="gem ${(now ? now.startsWith("HC ") : T.hc) ? "hc" : "sc"}" aria-hidden="true"></span>
     <div><h1 id="cname" class="${bl ? "bl" : ""}">${T.esc(shownName)}${RO ? "" : `<button class="lnk ap-ren" id="rename" title="Rename this character">rename</button>`}</h1>
-    ${C.level || C.cls ? `<div class="build">${C.level ? `<span class="lvl"><small>Level</small><b>${T.esc(C.level)}</b></span>` : ""}<span class="cl">${unnamed ? "" : T.esc(C.asc && C.asc !== "—" ? C.asc : C.cls || "")}${C.asc && C.asc !== "—" && C.cls && C.cls !== C.asc ? `<small>${T.esc(C.cls)}</small>` : ""}</span></div>` : ""}
+    ${C.level || C.cls ? `<div class="build">${C.level ? `<span class="lvl"><small>Level</small><b>${T.esc(C.level)}</b></span>` : ""}<span class="cl">${unnamed ? "" : T.esc(C.asc && C.asc !== "—" ? C.asc : C.cls || "")}${C.asc && C.asc !== "—" && C.cls && C.cls !== C.asc ? `<small>${T.esc(C.cls)}</small>` : ""}</span>${OTHER}</div>` : OTHER}
     <div class="meta">${T.esc(C.stage || "")}
       <span class="badge ${now.startsWith("HC ") ? "hc" : "sc"}" title="the league this character is in now">${T.esc(now)}</span>
       ${died ? `<span class="badge hc">${T.skull()}Died in HC</span>` : ""}<span class="badge">${C.source === "paste" ? "pasted from the game" : "from PoB"}</span>${!RO && C.items.length && MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="How many times your share link was opened. Click to open it.">${eye(MY_SHARE.views)}</a>` : ""}${!RO && C.source !== "paste" && !+(localStorage.getItem("cost.played." + key) || 0) ? `<button class="lnk ap-addp" id="addplayed" title="Paste the game's /played line to see gear value per hour played">+ time played</button>` : ""}</div>
