@@ -1028,7 +1028,7 @@ Cost.boot("character.html", async T => {
     if (p.div == null) return `<span class="tag q${RUN.active && RUN.state[i] === "queued" ? " qd" : ""}" aria-hidden="true">?</span>`;
     const unit = T.pickUnit(p.div), [a, b] = T.fmtN(T.toUnits(p.div)[unit]).split(".");
     // phones drop the decimals to fit, except below 1 (0.4 ex must not read as 0)
-    return `<span class="tag${RUN.active && RUN.state[i] === "queued" ? " qd" : ""}">${a}${b ? `<span class="${/^-?0$/.test(a) ? "" : "dec"}">.${b}</span>` : ""}<span class="u ${unit}">${{ ex: "ex", chaos: "c", div: "div" }[unit]}</span></span>`;
+    return `<span class="tag">${a}${b ? `<span class="${/^-?0$/.test(a) ? "" : "dec"}">.${b}</span>` : ""}<span class="u ${unit}">${{ ex: "ex", chaos: "c", div: "div" }[unit]}</span></span>`;
   };
   const cellSize = (it, max) => { const s = CostIcons.size(it, T) || max || [1, 1]; return max ? [Math.min(s[0], max[0]), Math.min(s[1], max[1])] : s; };
   const slotBtn = (i, area, max) => { const p = priced[i], [w, h] = cellSize(p.it, max);
