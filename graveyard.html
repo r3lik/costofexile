@@ -78,6 +78,8 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
 .sum small{color:var(--ink-3);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
 .sum b{font:400 1.55rem/1.15 var(--f-poe);color:var(--ink);font-weight:400}.sum b.g{color:#ecd394}
 .sum .cw{background:linear-gradient(100deg,color-mix(in srgb,var(--hc) 14%,transparent),transparent 70%)}
+/* who it was sits beside the value, so this tile is no taller than the other three */
+.sum .cw{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:baseline;align-content:start}.sum .cw small{grid-column:1/-1}
 .sum .cw span{color:var(--ink-2);font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ld .c-x{width:1.4em;padding-right:0;color:var(--ink-3)}
 .ld tr.row td{background:#0f1012}
@@ -335,7 +337,7 @@ async function load(T) {
   document.querySelector("#lost").textContent = g.lost ? div(g.lost) : "0\u00A0div";
   document.querySelector("#hi").textContent = g.maxLevel || "—";
   document.querySelector("#cwv").textContent = FEAT ? div(FEAT.v) : "—";
-  document.querySelector("#cwn").textContent = FEAT ? `${FEAT.n} · ${FEAT.a} · ${FEAT.l}` : "nobody yet";
+  { const w = document.querySelector("#cwn"); w.textContent = FEAT ? FEAT.n : "nobody yet"; w.title = FEAT ? `${FEAT.n} · ${FEAT.a} · level ${FEAT.l}` : ""; }
   note.textContent = DATA.length ? "" : "No one has fallen yet this league. May it stay that way.";
   if (FEAT) open.add(FEAT.rank);
   render();
