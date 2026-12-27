@@ -167,18 +167,48 @@
     stores: { chrome: "https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf", firefox: "https://addons.mozilla.org/firefox/addon/costofexile-helper/" },
     esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); },
 
+    /* "Characters" with two or more saved characters opens a list to pick from (with one, it just opens it). */
+    charMenu(bar) {
+      const saved = () => { const out = [];
+        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k.startsWith("cost.char.")) continue;
+          try { out.push({ id: k.slice(10), ...JSON.parse(localStorage.getItem(k)) }); } catch {} }
+        return out.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)); };
+      const link = bar.querySelector("#navchars"), nav = bar.querySelector(".nav");
+      if (!link || saved().length < 2) return;
+      link.classList.add("has-menu"); link.setAttribute("aria-haspopup", "true"); link.setAttribute("aria-expanded", "false");
+      link.insertAdjacentHTML("beforeend", '<span class="nav-car" aria-hidden="true">▾</span>');
+      const menu = document.createElement("div"); menu.className = "charmenu"; menu.id = "charmenu"; menu.hidden = true; nav.append(menu);
+      const close = () => { menu.hidden = true; link.setAttribute("aria-expanded", "false"); };
+      const cur = new URLSearchParams(location.search).get("c");
+      link.addEventListener("click", (e) => {
+        const list = saved(); if (list.length < 2) return;      // down to one: behave as a plain link
+        e.preventDefault(); if (!menu.hidden) return close();
+        const here = /character\.html$|\/character$/.test(location.pathname) ? cur || list[0].id : null, lg = this.snap?.league;
+        menu.innerHTML = list.map((c) => { let last = null; try { last = (JSON.parse(localStorage.getItem("cost.last." + c.id) || "null") || {})[lg] || null; } catch {}
+          const hc = (c.league || "").startsWith("HC ");
+          return `<a href="character.html?c=${encodeURIComponent(c.id)}"${c.id === here ? ' aria-current="true"' : ""}><span class="cm-n">${this.esc(c.name || "Unnamed")}</span><span class="cm-v">${last && last.priced ? this.price(last.div) : ""}</span>
+            <small>${[c.level ? "Lv " + c.level : "", c.asc && c.asc !== "—" ? c.asc : c.cls].filter(Boolean).map((x) => this.esc(x)).concat(c.league ? [`<b class="${hc ? "hc" : "sc"}">${hc ? "HC" : "SC"}</b>`] : []).join(" · ")}</small></a>`; }).join("")
+          + `<a class="cm-add" href="./#import">+ Import another</a>`;
+        menu.hidden = false; link.setAttribute("aria-expanded", "true");
+        menu.style.left = Math.max(0, Math.min(link.offsetLeft, nav.clientWidth - menu.offsetWidth)) + "px";
+      });
+      document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target) && !link.contains(e.target)) close(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { close(); link.focus(); } });
+    },
+
     chrome(active) {
       const pages = [["index.html", "Import"], ["character.html", "Characters"], ["market.html", "Market"], ["graveyard.html", '<span class="the">The </span>Graveyard<span class="hc-tag" title="Hardcore characters">HC</span>']];
       const bar = document.createElement("header");
       bar.className = "bar";
       bar.innerHTML = `<div class="wrap">
         <a class="brand" href="./" aria-label="CostofExile home">${SIGIL}<span class="wm">Cost<i>of</i>Exile</span></a>
-        <nav class="nav" aria-label="Main">${pages.map(([h, t]) => `<a href="${h === "index.html" ? "./#import" : /^(graveyard|market)\.html$/.test(h) ? h.slice(0, -5) : h}" ${h === active ? 'aria-current="page"' : ""}${h === "graveyard.html" ? ' class="gy-nav"' : ""}>${t}</a>`).join("")}${BETA_HOST ? "" : `<button class="betanav" data-betasw role="switch" aria-checked="${this.beta}" title="Beta features are still being tested (Upgrades, for now). ${this.beta ? "Click to hide them." : "Click to try them."}"><span>Beta</span><i aria-hidden="true"></i></button>`}</nav>
+        <nav class="nav" aria-label="Main">${pages.map(([h, t]) => `<a href="${h === "index.html" ? "./#import" : /^(graveyard|market)\.html$/.test(h) ? h.slice(0, -5) : h}" ${h === active ? 'aria-current="page"' : ""}${h === "graveyard.html" ? ' class="gy-nav"' : ""}${h === "character.html" ? ' id="navchars"' : ""}>${t}</a>`).join("")}${BETA_HOST ? "" : `<button class="betanav" data-betasw role="switch" aria-checked="${this.beta}" title="Beta features are still being tested (Upgrades, for now). ${this.beta ? "Click to hide them." : "Click to try them."}"><span>Beta</span><i aria-hidden="true"></i></button>`}</nav>
         <div class="lg"><span id="lgname" class="lgname" title="League"></span><div class="seg league" id="seg-league" role="group" aria-label="League"></div></div>
         <div class="unit"><span class="lab">Show in</span><div class="seg" id="seg-unit" role="group" aria-label="Currency">
           ${["auto", "ex", "chaos", "div"].map((u) => `<button data-u="${u}" aria-pressed="${u === this.unit}" title="${{ auto: "Pick the unit per price", ex: "Exalted Orbs", chaos: "Chaos Orbs", div: "Divine Orbs" }[u]}">${{ auto: "auto", ex: "ex", chaos: "c", div: "div" }[u]}</button>`).join("")}</div></div>
       </div>`;
       document.body.prepend(bar);
+      this.charMenu(bar);
       const foot = document.createElement("footer");
       foot.className = "foot";
       foot.innerHTML = `<div class="wrap">

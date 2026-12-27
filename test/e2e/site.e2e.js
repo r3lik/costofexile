@@ -236,17 +236,48 @@ test("re-pricing from a tab left open reloads first, so it runs today's searches
   await ctx.close();
 });
 
-test("a character imported under the wrong league can be moved: the league badge is a picker", async () => {
+test("a character imported under the wrong league can be moved from the note about the mismatch", async () => {
   const { ctx, page, errors } = await open();
   await importPob(page);                                                         // imported as Conquerors of Wraeclast (softcore)
   const id = new URL(page.url()).searchParams.get("c");
-  assert.equal(await page.inputValue("#lgpick"), "Conquerors of Wraeclast");
-  await Promise.all([page.waitForEvent("load"), page.selectOption("#lgpick", "HC Conquerors of Wraeclast")]);
-  await page.waitForSelector("#lgpick");
-  assert.equal(await page.inputValue("#lgpick"), "HC Conquerors of Wraeclast");
+  assert.equal(await page.locator("#lgpick").count(), 0);                        // one league control: the SC/HC switch
+  assert.equal(await page.locator("#movelg").count(), 0);                        // nothing to fix while they agree
+  await page.evaluate(() => { const i = Cost.index.leagues.findIndex((l) => l.id === "HC Conquerors of Wraeclast"); document.querySelector(`#seg-league button[data-i="${i}"]`).click(); });
+  await page.waitForSelector("#movelg");
+  assert.match(await page.textContent(".lgnote"), /Lives in Softcore/);
+  await Promise.all([page.waitForEvent("load"), page.click("#movelg")]);
+  await page.waitForSelector("#cname");
   assert.equal(await page.evaluate((id) => JSON.parse(localStorage.getItem("cost.char." + id)).league, id), "HC Conquerors of Wraeclast");
-  assert.match(await page.textContent("#band .tot .lab"), /HC/);                 // and its prices are that league's
+  assert.equal(await page.locator(".lgnote").count(), 0);                        // it lives where we're looking now
+  assert.match(await page.textContent("#band .tot .lab"), /HC/);
   assert.equal(new URL(page.url()).searchParams.get("c"), id);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("'Characters' lists the saved characters to switch between, once there are two", async () => {
+  const { ctx, page, errors } = await open();
+  await importPob(page);
+  const id = new URL(page.url()).searchParams.get("c");
+  assert.equal(await page.locator("#charmenu").count(), 0);                      // one character: a plain link
+  await page.evaluate((id) => { const c = JSON.parse(localStorage.getItem("cost.char." + id)); localStorage.setItem("cost.char.pob-second", JSON.stringify({ ...c, name: "Second Exile", level: 12, savedAt: 1 })); }, id);
+  for (const [w, h] of [[1300, 900], [390, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.reload(); await page.waitForSelector("#cname");
+    assert.equal(await page.isVisible("#charmenu"), false);
+    await page.click("#navchars");
+    assert.equal(await page.isVisible("#charmenu"), true);
+    assert.deepEqual(await page.$$eval("#charmenu .cm-n", (els) => els.map((x) => x.textContent)), ["Test Exile", "Second Exile"]);
+    assert.equal(await page.$eval("#charmenu a[aria-current]", (a) => a.querySelector(".cm-n").textContent), "Test Exile");
+    const box = await page.$eval("#charmenu", (m) => { const r = m.getBoundingClientRect(); return [r.left, r.right, innerWidth, document.documentElement.scrollWidth]; });
+    assert.ok(box[0] >= 0 && box[1] <= box[2] && box[3] <= box[2], `menu fits at ${w}px: ${box}`);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.isVisible("#charmenu"), false);
+  }
+  await page.click("#navchars");
+  await page.click("#charmenu a:nth-child(2)");
+  await page.waitForURL(/c=pob-second/); await page.waitForSelector("#cname");
+  assert.match(await page.textContent("#cname"), /Second Exile/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

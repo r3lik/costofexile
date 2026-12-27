@@ -79,10 +79,6 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 /* "Same in" and "Likely range": labels on the headline's label line, values at a readable size, centred on the headline number */
 .band .alt .lab,.band .rng .lab{font-size:1rem}
 .band .alt .v,.band .rng .v{font-size:1.2rem;min-height:2.75rem;display:flex;align-items:center;gap:0 2px}
-/* the league badge as a picker (a native select, dressed as the badge) */
-select.badge.lgpick{width:auto;max-width:100%;flex:0 0 auto;align-self:flex-start;appearance:none;-webkit-appearance:none;cursor:pointer;font:700 .8rem/1 var(--f-body);padding:5px 22px 5px 8px;background-repeat:no-repeat;background-position:right 7px center;background-size:8px;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b3b0aa' stroke-width='1.6'/%3E%3C/svg%3E")}
-select.lgpick.hc{background-color:#2a0d10}select.lgpick.sc{background-color:#0b2318}select.lgpick:focus-visible{outline:2px solid var(--ink-3);outline-offset:1px}
 .band .prog{flex:1;min-width:150px}
 /* the count on its own line; when it was priced on a second, quieter line that only breaks between its parts */
 .band .prog .psub{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;margin-top:3px;font-size:.86rem;font-weight:400;color:var(--ink-3)}
@@ -724,7 +720,7 @@ Cost.boot("character.html", async T => {
   const otherLg = !cmp && !SHARED && now && T.snap.league !== now && T.index.leagues.some(l => l.id === now);
   // a small inline note in the badge row (no extra block, so the page doesn't shift when switching leagues)
   // slim strip in the header's top padding: says the character lives in the other league without moving the page
-  const OTHER = otherLg ? `<div class="lgnote ${now.startsWith("HC ") ? "hc" : "sc"}" role="status"><b>${now.startsWith("HC ") ? T.skull() + " Lives in Hardcore" : "Lives in Softcore"}</b><span class="lg-l">· you're viewing it at ${T.hc ? "Hardcore" : "Softcore"} prices</span><span class="lg-s">· ${T.hc ? "HC" : "SC"} prices</span> · <button class="lnk" id="backlg">back to ${now.startsWith("HC ") ? "HC" : "SC"}</button></div>` : "";
+  const OTHER = otherLg ? `<div class="lgnote ${now.startsWith("HC ") ? "hc" : "sc"}" role="status"><b>${now.startsWith("HC ") ? T.skull() + " Lives in Hardcore" : "Lives in Softcore"}</b><span class="lg-l">· you're viewing it at ${T.hc ? "Hardcore" : "Softcore"} prices</span><span class="lg-s">· ${T.hc ? "HC" : "SC"} prices</span> · <button class="lnk" id="backlg">back to ${now.startsWith("HC ") ? "HC" : "SC"}</button>${!RO && !died ? ` · <button class="lnk" id="movelg" title="Build codes don't say which league a character is in. If this one was imported under the wrong league, this moves it to ${T.esc(T.snap.league)}."><span class="lg-l">it's in ${T.hc ? "Hardcore" : "Softcore"} now: move it</span><span class="lg-s">move to ${T.hc ? "HC" : "SC"}</span></button>` : ""}</div>` : "";
   const NOTE = (() => { try { const n = JSON.parse(sessionStorage.getItem("cost.updnote") || "null"); return n && n.id === key ? n : null; } catch { return null; } })();
   document.querySelector("#notes").innerHTML = `${NOTE ? `<div class="ap-shared">${T.skull()} <span>${NOTE.change ? `Updated: ${T.esc(CostHistory.changeText(NOTE.change))}. Value history, notes and share link carried over.` : "That code is the same as what's saved here: nothing changed."}</span><button class="ap-x" id="updnoteclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button><button class="ap-x" id="updclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${SHARED && sessionStorage.getItem("cost.sharenote.off") !== key ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Rares are shown as priced then; uniques and currency at today's prices.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
       ${RO ? `<button class="btn sm" id="keep">Save to my characters</button>` : ""}<button class="ap-x" id="shareclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}`;
@@ -737,8 +733,7 @@ Cost.boot("character.html", async T => {
     <div><h1 id="cname" class="${bl ? "bl" : ""}">${T.esc(shownName)}${RO ? "" : `<button class="lnk ap-ren" id="rename" title="Rename this character">rename</button>`}</h1>
     ${C.level || C.cls ? `<div class="build">${C.level ? `<span class="lvl"><small>Level</small><b>${T.esc(C.level)}</b></span>` : ""}<span class="cl">${unnamed ? "" : T.esc(C.asc && C.asc !== "—" ? C.asc : C.cls || "")}${C.asc && C.asc !== "—" && C.cls && C.cls !== C.asc ? `<small>${T.esc(C.cls)}</small>` : ""}</span></div>` : ""}
     <div class="meta">${T.esc(C.stage || "")}
-      ${RO || (died && homeHC) ? `<span class="badge ${now.startsWith("HC ") ? "hc" : "sc"}" title="the league this character is in now">${T.esc(now)}</span>`
-        : `<select class="badge lgpick ${now.startsWith("HC ") ? "hc" : "sc"}" id="lgpick" aria-label="League this character is in" title="The league this character is in. Build codes don't say, so change it here if it was imported under the wrong one.">${T.index.leagues.map(l => `<option value="${T.esc(l.id)}"${l.id === now ? " selected" : ""}>${T.esc(l.id)}</option>`).join("")}</select>`}
+      <span class="badge ${now.startsWith("HC ") ? "hc" : "sc"}" title="the league this character is in now">${T.esc(now)}</span>
       ${died ? `<span class="badge hc">${T.skull()}Died in HC</span>` : ""}<span class="badge">${C.source === "paste" ? "pasted from the game" : "from Path of Building"}</span>${!RO && C.items.length && MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="How many times your share link was opened. Click to open it.">${eye(MY_SHARE.views)}</a>` : ""}</div>
     <div class="ap-played" id="played"></div>
     ${died ? '<div class="ap-played ap-rip" id="rip"></div>' : ""}</div></div>
@@ -775,11 +770,8 @@ Cost.boot("character.html", async T => {
     }; };
   const nx = document.querySelector("#updnoteclose");
   if (nx) nx.onclick = () => { sessionStorage.removeItem("cost.updnote"); nx.closest(".ap-shared").remove(); };
-  // the league badge is a picker: move the character to another league and show that league's prices
-  const lp = document.querySelector("#lgpick");
-  if (lp) lp.onchange = () => { CostPoB.setLeague(key, lp.value);
-    const i = T.index.leagues.findIndex(l => l.id === lp.value); if (i >= 0) sessionStorage.setItem("cost.league", i);
-    location.reload(); };
+  // imported under the wrong league (build codes don't say which): the note about the mismatch offers the fix
+  document.querySelector("#movelg")?.addEventListener("click", () => { CostPoB.setLeague(key, T.snap.league); location.reload(); });
   const ux = document.querySelector("#updclose");
   if (ux) ux.onclick = () => { sessionStorage.removeItem("cost.updated"); T.emit(); };
   if (UPD) addEventListener("pagehide", () => sessionStorage.removeItem("cost.updated"), { once: true });
