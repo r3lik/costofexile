@@ -787,6 +787,10 @@ Cost.boot("character.html", async T => {
         if (q.left) o.left = { n: q.left.n, div: q.left.div };
         return o; }),
       upx: priced.map(p => p.src !== "live" && p.div != null ? Math.round(p.div * 1e4) / 1e4 : null),
+      // overall price confidence, for the preview card: score, word, and the share of value that is good / fair / low
+      conf: (() => { if (!total) return undefined; const band = (a, b) => priced.filter(p => p.conf.score >= a && p.conf.score < b).reduce((s, p) => s + (p.div || 0), 0) / total;
+        const score = Math.round(priced.reduce((s, p) => s + (p.div || 0) * p.conf.score, 0) / total), mix = [band(50, 101), band(25, 50), band(0, 25)].map(x => Math.round(x * 1000) / 10);
+        return { score, word: mix[2] > 50 ? "low" : T.confWord(score), mix }; })(),
       played: playedMin || undefined, died: died || undefined, rip: rip || undefined });
   const sh = document.querySelector("#share");
   const shareLabel = sh ? sh.innerHTML : "";

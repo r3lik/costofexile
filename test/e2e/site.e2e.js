@@ -172,6 +172,7 @@ test("a share link shows the prices its owner saw, not our cache's; its notice c
   { const zlib = require("node:zlib"), p = JSON.parse(zlib.inflateRawSync(Buffer.from(F.SHARES.last, "base64url")));
     const u = p.char.items.findIndex((it) => it.rarity === "unique");
     assert.ok(p.upx[u] > 0 && p.upx.filter((x) => x != null).length === 1, "upx: " + JSON.stringify(p.upx));
+    assert.ok(p.conf.score > 0 && /^(low|fair|good|high)$/.test(p.conf.word) && Math.abs(p.conf.mix.reduce((a, b) => a + b, 0) - 100) < 0.5, "conf for the preview card: " + JSON.stringify(p.conf));
     p.upx[u] += 100; p.total += 100; F.SHARES.bumped = true;
     F.SHARES.last = zlib.deflateRawSync(Buffer.from(JSON.stringify(p))).toString("base64url"); }
   // a visitor, in a browser that has never seen the character; our cache holds a different, newer price for every rare
