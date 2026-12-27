@@ -472,15 +472,12 @@ test("'Switch character' on the character page lists the saved characters, once 
   await ctx.close();
 });
 
-test("crafting spend is one line until opened", async () => {
+test("the crafting section is switched off", async () => {
   const { ctx, page, errors } = await open();
   await importPob(page);
-  await page.waitForSelector("#craftsum");
-  assert.equal(await page.evaluate(() => document.querySelector("#craftfold").open), false);
-  assert.equal(await page.isVisible("#craft"), false);
-  assert.match(await page.textContent("#craftsum"), /craft marks? on this gear · about .* used by whoever made it|no crafting we can see/);
-  await page.click("#craftfold > summary");
-  assert.equal(await page.isVisible("#craft"), true);
+  await page.waitForSelector("#band");
+  assert.equal(await page.isVisible("#craftfold"), false);
+  assert.doesNotMatch(await page.innerText("main"), /craft(ing)? (spend|marks?)/i);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -356,7 +356,8 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
     <div class="below">
       <section><div class="rule"><b>Paid vs market</b> what you logged <a class="rule-more" href="ledger.html">Edit what I paid ›</a></div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
         <p class="ap-note">Paid prices are converted at the Divine rate on the day you bought, so a 15 ex boot bought when 1 div = 290 ex stays 15 ex of that day's money.</p></section>
-      <section><details class="fold" id="craftfold"><summary class="rule"><b>Crafting marks</b> <span id="craftsum">minimum</span><span class="fold-cue" aria-hidden="true"></span></summary><table><tbody id="craft"></tbody></table>
+      <!-- switched off until it says something reliable: it priced the currency behind visible crafts, which read as "what you spent" -->
+      <section hidden><details class="fold" id="craftfold"><summary class="rule"><b>Crafting marks</b> <span id="craftsum">minimum</span><span class="fold-cue" aria-hidden="true"></span></summary><table><tbody id="craft"></tbody></table>
         <p class="ap-note">This is not what you spent. Some crafts leave a mark on an item (a fractured or desecrated mod, added sockets), and each mark shows which currency someone used on it. Most gear is bought already crafted, and that cost is in the price you paid. The figure prices that currency at today's rates; marks an item can drop with aren't counted. It isn't part of gear value.</p></details></section>
     </div>
   </div>
