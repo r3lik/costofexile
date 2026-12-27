@@ -79,6 +79,7 @@ function api(route, calls) {
   if (url.pathname === "/v1/market") return json({ stored: body.listings.length, gone: 0 });
   if (url.pathname === "/v1/prices") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
   if (url.pathname === "/v1/history") return json({ days: [], series: {} });
+  if (url.pathname === "/v1/graveyard" && route.request().method() === "POST") { SHARES.grave = (SHARES.grave || 0) + 1; SHARES.gravePayload = body.payload; return json({ id: "g1", share: "TESTgrave", token: "tok" }); }
   if (url.pathname === "/v1/graveyard") return json({ league: url.searchParams.get("league"), count: 0, lost: 0, maxLevel: null, entries: [] });
   return json({}, 404);
 }

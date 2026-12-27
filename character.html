@@ -901,7 +901,9 @@ Cost.boot("character.html", async T => {
     localStorage.removeItem(gyKey);
   };
   // a listing waiting to be sent (just marked dead, or details edited): send it once the page shows HC prices
-  if (!RO && died && sessionStorage.getItem(gyPend) && T.hc) {
+  // (not while the gear is still being priced for it: the entry should carry the finished value)
+  const gyWait = RUN.active || (() => { try { const fr = JSON.parse(sessionStorage.getItem("cost.fresh") || "null"); return !!(fr && fr.id === key && Date.now() - fr.at < 20000 && T.live.helper.version && apiOK); } catch { return false; } })();
+  if (!RO && died && sessionStorage.getItem(gyPend) && T.hc && !gyWait) {
     sessionStorage.removeItem(gyPend);
     gyPublish().then(() => sessionStorage.getItem(toSC) ? goSC() : T.emit()).catch(e => { sessionStorage.removeItem(toSC); const g = document.querySelector("#gyst"); if (g) g.innerHTML = `<span class="ap-warn">Couldn't add it to the Graveyard: ${T.esc(e.message)}</span>`; });
   }
@@ -934,18 +936,23 @@ Cost.boot("character.html", async T => {
     dlg.querySelector("#ripdlg-t").textContent = `${C.name} has fallen`;
     f.d.value = rip?.date || new Date().toISOString().slice(0, 10); f.d.max = new Date().toISOString().slice(0, 10);
     f.c.value = rip?.cause || ""; f.e.value = rip?.epitaph || "";
-    f.pub.checked = T.hc; f.pub.disabled = !T.hc;
+    f.pub.checked = T.hc; f.pub.disabled = false;
     const unp = priced.filter(p => p.div == null).length;
-    dlg.querySelector("#rd-pubtxt").textContent = T.hc
-      ? `Shows ${C.name}'s name, level, gear and its value on the public Graveyard page. You can remove it any time from this page.`
-        + (unp ? ` ${unp} item${unp > 1 ? "s" : ""} still need${unp > 1 ? "" : "s"} an HC price; the Graveyard value updates when you price ${unp > 1 ? "them" : "it"} here.` : "")
-      : "Switch to HC prices in the top bar to add it; the Graveyard lists characters at Hardcore prices.";
+    dlg.querySelector("#rd-pubtxt").textContent = `Shows ${C.name}'s name, level, gear and its Hardcore value on the public Graveyard page. You can remove it any time from this page.`
+      + (!T.hc ? " The page switches to HC prices and prices the gear there first, since the Graveyard lists Hardcore values."
+        : unp ? ` ${unp} item${unp > 1 ? "s" : ""} still need${unp > 1 ? "" : "s"} an HC price; the Graveyard value updates when you price ${unp > 1 ? "them" : "it"} here.` : "");
     dlg.onclose = () => {
       if (dlg.returnValue !== "ok") return;
       localStorage.setItem("cost.died." + key, "1");
       localStorage.setItem(ripKey, JSON.stringify({ date: f.d.value, cause: f.c.value.trim(), epitaph: f.e.value.trim() || undefined, src: "typed" }));
       // the Graveyard lists Hardcore values, so an entry is sent from the Hardcore view first, then we switch
-      if (f.pub.checked) { sessionStorage.setItem(gyPend, "1"); sessionStorage.setItem(toSC, "1"); T.emit(); }
+      if (f.pub.checked && !T.hc) {      // asked from the Softcore view: go to Hardcore prices, price what's missing there, then send it
+        sessionStorage.setItem(gyPend, "1");
+        sessionStorage.setItem("cost.league", T.index.leagues.findIndex(l => l.id === hcTwin.id));
+        sessionStorage.setItem("cost.fresh", JSON.stringify({ id: key, at: Date.now() }));
+        location.reload();
+      }
+      else if (f.pub.checked) { sessionStorage.setItem(gyPend, "1"); sessionStorage.setItem(toSC, "1"); T.emit(); }
       else goSC();
     };
     dlg.returnValue = ""; dlg.showModal(); f.c.focus();
@@ -1011,6 +1018,7 @@ Cost.boot("character.html", async T => {
     else if (fr && T.live.helper.version && apiOK && !RUN.active && !RO) {
       sessionStorage.removeItem("cost.fresh");
       if (priced.some((p, i) => p.div == null && p.it._live && RUN.state[i] !== "none")) setTimeout(priceAll, 300);
+      else if (sessionStorage.getItem(gyPend)) setTimeout(() => T.emit(), 0);      // nothing to price: send the waiting Graveyard entry now
     } } catch {}
   const repriceAll = () => runJobs(live, true);
   // ...the click that made the page reload for fresh searches (see runJobs)

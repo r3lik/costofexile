@@ -273,6 +273,28 @@ test("marking a Hardcore character dead shows and prices it in Softcore", async 
   await ctx.close();
 });
 
+test("a dead character can be added to the Graveyard from the Softcore view: it goes to HC prices, prices there, then sends", async () => {
+  const { ctx, page, errors } = await open({ helper: true });
+  F.SHARES.grave = 0;
+  await importPob(page);                                                         // softcore, at softcore prices
+  await page.waitForFunction(() => (window.__helperJobs || []).length >= 5, null, { timeout: 15000 });
+  await page.waitForSelector("#repriceall");
+  await page.check("#died").catch(() => {});
+  await page.waitForSelector("#ripdlg[open]");
+  assert.equal(await page.isDisabled("#rd-pub"), false);                         // it used to be greyed out here
+  assert.match(await page.textContent("#rd-pubtxt"), /switches to HC prices/);
+  await page.check("#rd-pub");
+  await Promise.all([page.waitForEvent("load"), page.click('#ripdlg button[value="ok"]')]);
+  await page.waitForSelector("#cname");
+  assert.match(await page.textContent("#band .tot .lab"), /HC/);
+  await page.waitForFunction(() => (window.__helperJobs || []).some((j) => j.league === "HC Conquerors of Wraeclast"), null, { timeout: 15000 });   // priced in Hardcore first
+  const t0 = Date.now(); while (!F.SHARES.grave && Date.now() - t0 < 15000) await page.waitForTimeout(200);
+  assert.equal(F.SHARES.grave, 1, "the entry was sent, once");
+  assert.equal(await page.evaluate(() => window.__helperJobs.filter((j) => j.league === "HC Conquerors of Wraeclast").length), 5);   // ...after all five were priced
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("'Characters' lists the saved characters to switch between, once there are two", async () => {
   const { ctx, page, errors } = await open();
   await importPob(page);
