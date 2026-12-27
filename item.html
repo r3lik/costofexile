@@ -99,7 +99,7 @@ Cost.boot("character.html", async T => {
       ${(IT.mods || []).map(m => `<div class="mod ${modCls(m)}">${T.esc(m)}</div>`).join("")}
       ${(IT.markers || []).includes("corrupted") ? `<div class="sep"></div><div style="color:var(--neg)">Corrupted</div>` : ""}</div>
     </div>
-    <p class="it-note">${isU ? "Unique prices come from poe.ninja's stash index: the asking price of real listings in this league." : "Rare prices come from comparable listings on the trade site, found by searching this item's strongest mods at about 80% of its rolls."}</p>
+    <p class="it-note">${isU ? "Unique prices come from poe.ninja." : "Rare prices come from comparable listings on the trade site, found by searching this item's strongest mods at about 80% of its rolls."}</p>
   </section>
   <section>
     <div class="rule"><b>Market value</b> ${T.esc(T.snap.league)} · ${T.ago(T.snap.fetched)}</div>
