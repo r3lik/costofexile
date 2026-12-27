@@ -66,6 +66,7 @@
 .rates{padding:4px 20px}
 .rate{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:14px 0;border-bottom:1px solid var(--rule);align-items:center}.rate:last-child{border:0}
 .rate .h{grid-column:1/-1;display:flex;gap:10px;align-items:center;font-weight:600;min-width:0}
+.rate .gem{flex:0 0 auto;width:10px;height:10px;margin:0 4px;transform:rotate(45deg);border:2px solid var(--hc);box-shadow:0 0 8px color-mix(in srgb,var(--hc) 45%,transparent)}.rate .gem.sc{border-color:var(--sc);box-shadow:0 0 8px color-mix(in srgb,var(--sc) 45%,transparent)}
 .rate .k{color:var(--ink-3)}
 .rate .foot{grid-column:1/-1;color:var(--ink-3);font-size:.92rem}
 
@@ -232,7 +233,7 @@ Cost.boot("index.html", async T => {
   };
   // both leagues side by side, independent of the toggle
   rates = rates || await Promise.all(T.index.leagues.map(async l => [l, await (await fetch(l.file)).json()]));
-  document.querySelector("#rates").innerHTML = rates.map(([l, s]) => `<div class="rate"><span class="h">${T.seal(l.hardcore, 40)}${T.esc(l.id)}</span>
+  document.querySelector("#rates").innerHTML = rates.map(([l, s]) => `<div class="rate"><span class="h"><span class="gem ${l.hardcore ? "hc" : "sc"}" aria-hidden="true"></span>${T.esc(l.id)}</span>
       <span class="k">1 Divine</span><span class="num">${T.fmtN(s.rates.exalted)}<span class="cur ex">ex</span> &nbsp;${T.fmtN(s.rates.chaos)}<span class="cur chaos">c</span></span>
       <span class="k">1 Chaos</span><span class="num">${T.fmtN(s.rates.exalted / s.rates.chaos)}<span class="cur ex">ex</span></span>
       <span class="k">7-day trend, 1 Divine in ex</span><span>${T.spark((s.currency.find(c => c.id === "exalted") || {}).spark, { invert: true, w: 52, h: 16 })}</span></div>`).join("")
