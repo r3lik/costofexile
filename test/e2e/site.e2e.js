@@ -370,27 +370,32 @@ test("the Graveyard names each top item's type (nobody knows what an 'Empyrean S
   await ctx.close();
 });
 
-test("'Characters' lists the saved characters to switch between, once there are two", async () => {
+test("'Switch character' on the character page lists the saved characters, once there are two", async () => {
   const { ctx, page, errors } = await open();
   await importPob(page);
   const id = new URL(page.url()).searchParams.get("c");
-  assert.equal(await page.locator("#charmenu").count(), 0);                      // one character: a plain link
+  assert.equal(await page.locator("#swchar").count(), 0);                        // one character: "Import another" stays
+  assert.match(await page.textContent(".acts .pick"), /Import another/);
   await page.evaluate((id) => { const c = JSON.parse(localStorage.getItem("cost.char." + id)); localStorage.setItem("cost.char.pob-second", JSON.stringify({ ...c, name: "Second Exile", level: 12, savedAt: 1 })); }, id);
   for (const [w, h] of [[1300, 900], [390, 800]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.reload(); await page.waitForSelector("#cname");
     await page.evaluate(() => document.fonts.ready);                             // widths are measured in the site's own fonts
-    assert.equal(await page.isVisible("#charmenu"), false);
-    await page.click("#navchars");
+    assert.equal(await page.locator("#charmenu").count() && await page.isVisible("#charmenu"), false);
+    assert.equal(await page.locator(".bar #charmenu, .bar .nav-car").count(), 0);   // the top bar's "Characters" is a plain link again
+    await page.click("#swchar");
     assert.equal(await page.isVisible("#charmenu"), true);
     assert.deepEqual(await page.$$eval("#charmenu .cm-n", (els) => els.map((x) => x.textContent)), ["Test Exile", "Second Exile"]);
     assert.equal(await page.$eval("#charmenu a[aria-current]", (a) => a.querySelector(".cm-n").textContent), "Test Exile");
-    const box = await page.$eval("#charmenu", (m) => { const r = m.getBoundingClientRect(); return [r.left, r.right, innerWidth, document.documentElement.scrollWidth]; });
-    assert.ok(box[0] >= 0 && box[1] <= box[2] && box[3] <= box[2], `menu fits at ${w}px: ${box}`);
+    assert.match(await page.textContent("#charmenu a:last-child"), /Import another/);
+    const box = await page.evaluate(() => { const r = document.querySelector("#charmenu").getBoundingClientRect(), n = document.querySelector("#cname").getBoundingClientRect(), b = document.querySelector(".bar").getBoundingClientRect();
+      return { l: r.left, r: r.right, iw: innerWidth, sw: document.documentElement.scrollWidth, overName: r.top < n.bottom && r.bottom > n.top && r.left < n.right && r.right > n.left, overBar: r.top < b.bottom }; });
+    assert.ok(box.l >= 0 && box.r <= box.iw && box.sw <= box.iw, `menu fits at ${w}px: ${JSON.stringify(box)}`);
+    assert.ok(!box.overBar && (w < 500 || !box.overName), `menu stays off the top bar and the name at ${w}px: ${JSON.stringify(box)}`);
     await page.keyboard.press("Escape");
     assert.equal(await page.isVisible("#charmenu"), false);
   }
-  await page.click("#navchars");
+  await page.click("#swchar");
   await page.click("#charmenu a:nth-child(2)");
   await page.waitForURL(/c=pob-second/); await page.waitForSelector("#cname");
   assert.match(await page.textContent("#cname"), /Second Exile/);
