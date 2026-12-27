@@ -107,12 +107,12 @@ section.chars h2{margin-bottom:14px}
     <div class="sub">
       <div><h1>What is your Exile worth?</h1>
         <p class="tagline">Track the market value of your character</p>
-        <p class="lede">Paste a Path of Building code and see what every piece of gear your character wears is worth today: uniques, rares, charms, flasks and jewels, with a total for the whole build. Log what you paid, watch your gear gain or lose value over the league, and share your character with a single link.</p>
+        <p class="lede">Paste a Path of Building (PoB) code and see what every piece of gear your character wears is worth today: uniques, rares, charms, flasks and jewels, with a total for the whole build. Log what you paid, watch your gear gain or lose value over the league, and share your character with a single link.</p>
         <ul class="facts" aria-label="At a glance">
           <li>Prices refresh hourly</li><li>Softcore and Hardcore</li><li>Rares priced in about a minute</li><li>Shareable links</li>
         </ul></div>
       <ol class="rite" aria-label="How it works">
-        <li><span class="rn">I</span><div><b>Paste</b> a Path of Building code or item text</div></li>
+        <li><span class="rn">I</span><div><b>Paste</b> a PoB code or item text</div></li>
         <li><span class="rn">II</span><div><b>See</b> every item priced, with a confidence rating</div></li>
         <li><span class="rn">III</span><div><b>Track</b> its value against what you paid, league by league</div></li>
       </ol>
@@ -128,7 +128,7 @@ section.chars h2{margin-bottom:14px}
         </div>
         <div class="pane" data-p="pob">
           <form id="pobform">
-          <textarea name="code" rows="4" aria-label="Build code" placeholder="Paste a Path of Building 2 build code (Import/Export Build → Generate → Copy)" required></textarea>
+          <textarea name="code" rows="4" aria-label="Build code" placeholder="Paste a PoB2 build code (Import/Export Build → Generate → Copy)" required></textarea>
           <input name="cname" maxlength="40" autocomplete="off" aria-label="Character name" placeholder="Character name (optional: build codes don't include it)">
           <label class="lgask"><span><b>Which league is this character in?</b> <small>Build codes don't specify the league.</small></span><select name="league" id="implg"></select></label>
           <div class="irow"><button class="btn primary">Show prices</button></div>
@@ -146,13 +146,13 @@ section.chars h2{margin-bottom:14px}
         <div class="pane" data-p="acct" hidden>
           <div class="soonbox">
             <b>Coming soon: sign in with Path of Exile</b>
-            <p>Pick a character from your account instead of pasting a build code. This needs an approved app from Grinding Gear Games, and GGG isn't accepting new applications right now. Until then, use a <button class="lnk" data-go="pob">Path of Building code</button> or <button class="lnk" data-go="item">item text</button>.</p>
+            <p>Pick a character from your account instead of pasting a build code. This needs an approved app from Grinding Gear Games, and GGG isn't accepting new applications right now. Until then, use a <button class="lnk" data-go="pob">PoB code</button> or <button class="lnk" data-go="item">item text</button>.</p>
           </div>
         </div>
       </div>
       <p class="how">Uniques use live poe.ninja prices. Rares are priced from similar listings on the official trade site. <a href="pricing">How pricing works</a></p>
     </section>
-    <p class="lede below">Paste a Path of Building code and see what every piece of gear your character wears is worth today: uniques, rares, charms, flasks and jewels, with a total for the whole build. Log what you paid, watch your gear gain or lose value over the league, and share your character with a single link.</p>
+    <p class="lede below">Paste a Path of Building (PoB) code and see what every piece of gear your character wears is worth today: uniques, rares, charms, flasks and jewels, with a total for the whole build. Log what you paid, watch your gear gain or lose value over the league, and share your character with a single link.</p>
     <aside>
       <h2>Exchange rates</h2>
       <div class="panel rates" id="rates"><div class="rate"><span class="k">Loading…</span></div></div>
@@ -165,7 +165,7 @@ section.chars h2{margin-bottom:14px}
   <section class="feats" aria-labelledby="fth">
     <div class="fhd"><span class="rl"></span><h2 id="fth">What it does</h2><span class="rl"></span></div>
     <div class="fgrid">
-    <div class="ft"><span class="rn" aria-hidden="true">I</span><h3>Import in seconds</h3><p>Paste a Path of Building code, or copy items straight from the game (hover, Ctrl+C) and paste them.</p></div>
+    <div class="ft"><span class="rn" aria-hidden="true">I</span><h3>Import in seconds</h3><p>Paste a PoB code, or copy items straight from the game (hover, Ctrl+C) and paste them.</p></div>
     <div class="ft"><span class="rn" aria-hidden="true">II</span><h3>Every item priced</h3><p>Uniques and currency come from poe.ninja, refreshed hourly. Rares are matched by base and mods against live trade listings, and prices other players found are shared for 24 hours.</p></div>
     <div class="ft"><span class="rn" aria-hidden="true">III</span><h3>One click for rares</h3><p>The optional helper extension searches the trade site with your own login and fills in rare prices for the whole character in about a minute. <a href="https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf" target="_blank" rel="noopener">Add to Chrome ↗</a></p></div>
     <div class="ft"><span class="rn" aria-hidden="true">IV</span><h3>Ex, Chaos or Divine</h3><p>Each value shows in whichever currency reads best, or pick one. Switch between the Softcore and Hardcore economies at any time.</p></div>

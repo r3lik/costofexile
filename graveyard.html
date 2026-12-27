@@ -221,7 +221,7 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
     <tbody id="tb"></tbody>
   </table>
   <p class="gy-note" id="note"></p>
-  <p class="gy-foot">Values are the gear's worth on the day each character died, worked out by our server: uniques from poe.ninja, rares from the trade searches the player ran. Characters come from Path of Building codes, which can't be checked with GGG yet. To add a character, open it, tick <b>Mark as dead</b> and keep <b>Add to the Graveyard</b> ticked. <a href="privacy#graveyard">What's shown</a></p>
+  <p class="gy-foot">Values are the gear's worth on the day each character died, worked out by our server: uniques from poe.ninja, rares from the trade searches the player ran. Characters come from PoB codes, which can't be checked with GGG yet. To add a character, open it, tick <b>Mark as dead</b> and keep <b>Add to the Graveyard</b> ticked. <a href="privacy#graveyard">What's shown</a></p>
 
 </main>
 <script src="assets/cost.js"></script>
@@ -250,7 +250,7 @@ const matchQ = (r, q) => !q || q.trim().toLowerCase().split(/\s+/).every(w => ha
 const matchClass = (r, v) => !v || (v[0] == "c" ? r.c == v.slice(2) : r.a == v.slice(2));
 const classOptions = () => `<option value="">All classes</option>` + CLASSES.map(([c, as]) =>
   `<optgroup label="${c}"><option value="c:${c}">All ${c}</option>${as.map(a => `<option value="a:${a}">${a}</option>`).join("")}</optgroup>`).join("");
-const SELF = `<span class="self" title="Value worked out from the player's Path of Building code; not verified with GGG">self-reported</span>`;
+const SELF = `<span class="self" title="Value worked out from the player's PoB code; not verified with GGG">self-reported</span>`;
 const lv = l => `<span class="lv" title="Level ${l}">${l}</span>`;
 function stickTop() { const b = document.querySelector(".bar");
   const t = b && getComputedStyle(b).position == "sticky" ? b.offsetHeight : 0;

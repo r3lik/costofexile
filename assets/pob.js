@@ -14,11 +14,11 @@
     s += "=".repeat((4 - (s.length % 4)) % 4);
     let bytes;
     try { bytes = Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); }
-    catch { throw new Error("That doesn't look like a Path of Building code."); }
+    catch { throw new Error("That doesn't look like a PoB code."); }
     try {
       const out = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"));
       return await new Response(out).text();
-    } catch { throw new Error("Couldn't unpack that code. Copy it again from Path of Building (Import/Export Build → Generate)."); }
+    } catch { throw new Error("Couldn't unpack that code. Copy it again from PoB (Import/Export Build → Generate)."); }
   }
 
   // Magic names wrap the base in one prefix word and an "of ..." suffix. No base list ships with the site,
@@ -85,7 +85,7 @@
     const xml = await inflate(code);
     const doc = new DOMParser().parseFromString(xml, "application/xml");
     const build = doc.querySelector("Build");
-    if (!build) throw new Error("Unpacked, but there's no build inside. Is this a PoE2 Path of Building code?");
+    if (!build) throw new Error("Unpacked, but there's no build inside. Is this a PoE2 PoB code?");
     const items = new Map([...doc.querySelectorAll("Items > Item")].map((n) => [n.getAttribute("id"), n.textContent]));
     const itemsEl = doc.querySelector("Items");
     const setId = itemsEl?.getAttribute("activeItemSet") || "1";
