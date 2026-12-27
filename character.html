@@ -1171,7 +1171,7 @@ Cost.boot("character.html", async T => {
     + `<tr><td colspan="2"><b>At least</b></td><td class="r"><b>${T.price(floor)}</b></td></tr>`
     : `<tr><td class="muted">No visible craft marks on this gear.</td></tr>`;
   // closed until opened: the line itself carries the answer
-  document.querySelector("#craftsum").innerHTML = marks.length ? `at least <b class="num">${T.price(floor)}</b> · ${marks.length} mark${marks.length === 1 ? "" : "s"} on this gear` : "no visible craft marks";
+  document.querySelector("#craftsum").innerHTML = marks.length ? `at least <b class="num">${T.price(floor)}</b> went into crafting this gear · ${marks.length} craft${marks.length === 1 ? "" : "s"} we can see` : "no crafting we can see on this gear";
 });
 </script>
 </body></html>
