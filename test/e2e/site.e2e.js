@@ -165,6 +165,12 @@ test("a share link shows the prices its owner saw, not our cache's; its notice c
   await own.page.click("#share");                                                // shares the character as it looks now, prices included
   await own.page.waitForFunction(() => /Link copied/.test(document.querySelector("#share")?.textContent || ""));
   await own.ctx.close();
+  // the link carries the unique's price of that day too, and a visitor sees that, not today's
+  { const zlib = require("node:zlib"), p = JSON.parse(zlib.inflateRawSync(Buffer.from(F.SHARES.last, "base64url")));
+    const u = p.char.items.findIndex((it) => it.rarity === "unique");
+    assert.ok(p.upx[u] > 0 && p.upx.filter((x) => x != null).length === 1, "upx: " + JSON.stringify(p.upx));
+    p.upx[u] += 100; p.total += 100; F.SHARES.bumped = true;
+    F.SHARES.last = zlib.deflateRawSync(Buffer.from(JSON.stringify(p))).toString("base64url"); }
   // a visitor, in a browser that has never seen the character; our cache holds a different, newer price for every rare
   F.SHARES.cached = { div: 9, contributors: 1, listings: 3, spread: null, updated: Date.now() / 1000 + 60, wall: 1, seen: 3, total: 3 };
   const { ctx, page, errors } = await open();
@@ -172,7 +178,10 @@ test("a share link shows the prices its owner saw, not our cache's; its notice c
     await page.goto(server.url + "/character.html#s=TESTshr1");               // real ids are 8 characters
     await page.waitForSelector("#shareclose", { timeout: 6000 }).catch(async () => { console.log("DEBUG", JSON.stringify({ last: (F.SHARES.last || "").length, url: page.url(), errors, text: (await page.textContent("body")).replace(/\s+/g, " ").slice(0, 400) })); throw new Error("no share notice"); });
     assert.match(await page.textContent("#notes"), /Shared character/);
-    assert.equal(await page.textContent("#band .cell.tot .big"), total);   // the owner's total, not 5 x 9 div
+    assert.match(await page.textContent("#notes .ap-shared"), /worth .+ on \d+ \w+ \d{4} · /);   // one short line
+    assert.doesNotMatch(await page.textContent("#notes"), /today's prices/);
+    assert.ok(parseFloat(await page.textContent("#band .cell.tot .big")) > 100, "the unique shows the price it was shared at");
+    assert.ok(Math.abs(parseFloat(await page.textContent("#band .cell.tot .big")) - (parseFloat(total) + 100)) < 1);   // the owner's total (plus the 100 added above), not 5 x 9 div
     assert.doesNotMatch(await page.textContent("#band"), /45/);
     await page.click("#shareclose");
     assert.equal(await page.locator("#notes .ap-shared").count(), 0);

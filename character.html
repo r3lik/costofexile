@@ -702,7 +702,10 @@ Cost.boot("character.html", async T => {
     return { its, ok: !!L }; };
   const { its: ITEMS, ok: apiOK } = await withLive(T.snap.league);
   const ITEMS_B = other ? (await withLive(other.league)).its : null;
-  const priced = ITEMS.map(it => ({ it, ...T.appraise(it) }));
+  // a shared link shows every price as it was when shared: rares from the sharer's searches (above), and uniques
+  // from the prices of that day (`upx`; links made before it existed show uniques at today's prices)
+  const asShared = SHARED && T.snap.league === SHARED.league ? SHARED.upx || [] : [];
+  const priced = ITEMS.map((it, i) => { const a = T.appraise(it); return { it, ...a, ...(a.src !== "live" && asShared[i] != null ? { div: asShared[i] } : {}) }; });
   const total = priced.reduce((a, p) => a + (p.div || 0), 0);
   const B = other && T.withSnap(other, T2 => { const r = ITEMS_B.map(it => T2.appraise(it)), t = r.reduce((a, p) => a + (p.div || 0), 0);
     return { r, total: t, fmt: v => T2.price(v), lab: tag(other.league) }; });
@@ -722,7 +725,7 @@ Cost.boot("character.html", async T => {
   // slim strip in the header's top padding: says the character lives in the other league without moving the page
   const OTHER = otherLg ? `<div class="lgnote ${now.startsWith("HC ") ? "hc" : "sc"}" role="status"><b>${now.startsWith("HC ") ? T.skull() + " Lives in Hardcore" : "Lives in Softcore"}</b><span class="lg-l">· you're viewing it at ${T.hc ? "Hardcore" : "Softcore"} prices</span><span class="lg-s">· ${T.hc ? "HC" : "SC"} prices</span> · <button class="lnk" id="backlg">back to ${now.startsWith("HC ") ? "HC" : "SC"}</button></div>` : "";
   const NOTE = (() => { try { const n = JSON.parse(sessionStorage.getItem("cost.updnote") || "null"); return n && n.id === key ? n : null; } catch { return null; } })();
-  document.querySelector("#notes").innerHTML = `${NOTE ? `<div class="ap-shared">${T.skull()} <span>${NOTE.change ? `Updated: ${T.esc(CostHistory.changeText(NOTE.change))}. Value history, notes and share link carried over.` : "That code is the same as what's saved here: nothing changed."}</span><button class="ap-x" id="updnoteclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button><button class="ap-x" id="updclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${SHARED && sessionStorage.getItem("cost.sharenote.off") !== key ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Rares are shown as priced then; uniques and currency at today's prices.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
+  document.querySelector("#notes").innerHTML = `${NOTE ? `<div class="ap-shared">${T.skull()} <span>${NOTE.change ? `Updated: ${T.esc(CostHistory.changeText(NOTE.change))}. Value history, notes and share link carried over.` : "That code is the same as what's saved here: nothing changed."}</span><button class="ap-x" id="updnoteclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button><button class="ap-x" id="updclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${SHARED && sessionStorage.getItem("cost.sharenote.off") !== key ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}${VIEWS != null ? " · " + eye(VIEWS) : ""}</span>
       ${RO ? `<button class="btn sm" id="keep">Save to my characters</button>` : ""}<button class="ap-x" id="shareclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}`;
   // blackletter for real names only: digits in blackletter misread (fallback names carry "Lv 74")
   // an unnamed character's fallback name ("Witchhunter · Lv 88") would repeat the build line: show the ascendancy as the name
@@ -778,6 +781,7 @@ Cost.boot("character.html", async T => {
   const buildPayload = () => ({ v: 1, char: { ...C, items: C.items.map(shareItem), savedAt: undefined }, league: T.snap.league, at: Date.now(),
       total: Math.round(total * 10) / 10,
       px: priced.map(p => p.src === "live" ? { div: p.it._live.price.div, listings: p.it._live.price.listings, spread: p.it._live.price.spread, at: p.it._live.price.at } : null),
+      upx: priced.map(p => p.src !== "live" && p.div != null ? Math.round(p.div * 1e4) / 1e4 : null),
       played: playedMin || undefined, died: died || undefined, rip: rip || undefined });
   const sh = document.querySelector("#share");
   const shareLabel = sh ? sh.innerHTML : "";

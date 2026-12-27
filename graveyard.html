@@ -216,7 +216,7 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
   </div>
   <table class="ld desk" id="ld">
     <thead><tr><th class="c-x" aria-label="Details"></th><th class="s num c-rank" data-k="rank" title="Rank"><span class="tl">Rank</span><span class="ts">#</span></th><th class="s c-ch" data-k="n">Character</th><th class="s c-lv" data-k="l" title="Level"><span class="tl">Level</span><span class="ts">Lv</span></th>
-        <th class="s c-asc" data-k="a">Ascendancy</th><th class="s num c-val" data-k="v" title="Gear value on the day it died">At death</th><th class="s c-kill" data-k="k">Killed by</th>
+        <th class="s c-asc" data-k="a">Ascendancy</th><th class="s num c-val" data-k="v" title="Gear value on the day it died">Worth at death</th><th class="s c-kill" data-k="k">Killed by</th>
         <th class="s c-died" data-k="h">Died</th><th class="s num c-pl" data-k="p">Played</th></tr></thead>
     <tbody id="tb"></tbody>
   </table>
@@ -349,7 +349,7 @@ function item(r, i) { return `<a class="r${st.tab == "value" && i < 3 ? " hot" :
   <span class="rk">${i + 1}</span>
   <span><span class="l1"><span class="nm">${esc(r.n)}</span>${lv(r.l)}<span class="as">${esc(r.a)} <span class="cls">${r.c}</span></span></span>
     <span class="l2">Killed&nbsp;by&nbsp;<span class="kb">${esc(r.k)}</span><span class="dot">·</span><span class="nw" title="${full(r.h)}">${ago(r.h)}</span><span class="dot">·</span><span class="nw">${r.p} h played</span></span></span>
-  <span class="v"><span class="gv">${div(r.v)}</span><small>at death</small></span></a>`; }
+  <span class="v"><span class="gv">${div(r.v)}</span><small>worth at death</small></span></a>`; }
 function renderC() {
   const all = DATA.filter(r => matchQ(r, st.q) && matchClass(r, st.cls) && (!st.ver || !r.s)).sort(SORT[st.tab]);
   const rows = all.slice(0, st.shown);
