@@ -321,7 +321,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .ripdlg .pub:has(input:disabled){opacity:.6;cursor:default}
 .ripdlg .acts2{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
 @media (max-width:700px){.ripdlg .row{grid-template-columns:1fr;gap:4px}}
-.gy-st{margin-left:6px}.gy-st a{color:var(--ink-2)}
+.mixe{white-space:nowrap}.gy-st{margin-left:6px}.gy-st a{color:var(--ink-2)}
 </style></head>
 <body>
 <main>
@@ -1187,8 +1187,8 @@ Cost.boot("character.html", async T => {
     <div class="ap-range">Likely between ${T.price(lo)} and ${T.price(hi)}</div>
     ${total ? `<div class="ap-overall">Overall: <b>${total && Lw / total > 0.5 ? "low" : T.confWord(wScore)}</b> <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
     <div class="ap-mix" title="Share of gear value by price confidence"><span style="flex:${H};background:var(--ok)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
-    <div class="small muted" id="mixkey">Share of gear value: ${[["ok", "good or high", H, 50, 101], ["div", "fair", F, 25, 50], ["neg", "low", Lw, 0, 25]].map(([c, w, v, a, b]) => { const n = priced.filter(p => p.div > 0 && p.conf.score >= a && p.conf.score < b).length;
-      return `<span style="color:var(--${c})">■</span> ${w} ${T.fmtN(total ? v / total * 100 : 0)}% <span class="mixn">(${n} item${n === 1 ? "" : "s"})</span>`; }).join(" &nbsp; ")}</div>
+    <div class="small muted" id="mixkey">By value: ${[["ok", "good", H, 50, 101], ["div", "fair", F, 25, 50], ["neg", "low", Lw, 0, 25]].map(([c, w, v, a, b]) => { const n = priced.filter(p => p.div > 0 && p.conf.score >= a && p.conf.score < b).length;
+      return `<span class="mixe"${c === "ok" ? ' title="good or high confidence"' : ""}><span style="color:var(--${c})">■</span> ${w} ${T.fmtN(total ? v / total * 100 : 0)}% <span class="mixn">(${n} item${n === 1 ? "" : "s"})</span></span>`; }).join(" &nbsp; ")}</div>
     ${heavyHtml}
     ${flagged.length ? `<p class="ap-warn">${T.skull()} ${flagged.map(p => T.esc(p.it.name) + (kind(p.it) ? ` (${kind(p.it).toLowerCase()})` : "")).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}
     ${unpriced.length ? `<p class="ap-note">${unpriced.length} item${unpriced.length > 1 ? "s" : ""} not priced yet. The total covers only the priced items.</p>` : ""}
