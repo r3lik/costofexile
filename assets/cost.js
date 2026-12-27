@@ -386,3 +386,27 @@ if (/\/index\.html$/.test(location.pathname)) history.replaceState(null, "", loc
 // (not on this Mac's preview server, which needs the file name)
 if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && /\/(graveyard|market|pricing|privacy|confidence)\.html$/.test(location.pathname))
   history.replaceState(null, "", location.pathname.replace(/\.html$/, "") + location.search + location.hash);
+
+/* Chrome (and Brave, Edge) doesn't start a newly installed extension in tabs that are already open, so a visitor who
+   went to the store and came back still saw "install the helper" until they refreshed. After a click on a store
+   link, coming back to this tab without the helper reloads the page: a few times at most, for 15 minutes, and never
+   over something typed into a form. */
+(() => {
+  const K = "cost.await", has = () => !!document.documentElement.dataset.coeHelper;
+  const get = () => { try { return JSON.parse(sessionStorage.getItem(K)); } catch { return null; } };
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.('a[href*="chromewebstore.google.com"], a[href*="addons.mozilla.org"]');
+    if (a && !has()) sessionStorage.setItem(K, JSON.stringify({ at: Date.now(), n: 0 }));
+  }, true);
+  const back = () => {
+    const w = get();
+    if (!w || document.visibilityState !== "visible") return;
+    if (has() || Date.now() - w.at > 15 * 60e3 || w.n >= 4) return sessionStorage.removeItem(K);
+    if ([...document.querySelectorAll("textarea, input[type=text], input:not([type])")].some((x) => x.value.trim())) return;
+    sessionStorage.setItem(K, JSON.stringify({ at: w.at, n: w.n + 1 }));
+    location.reload();
+  };
+  document.addEventListener("visibilitychange", back);
+  window.addEventListener("focus", back);
+  if (has()) sessionStorage.removeItem(K);
+})();

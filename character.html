@@ -153,10 +153,12 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .upnext small{grid-column:2;color:var(--ink-3);font-size:.8rem}.upnext .chev{grid-row:1/span 2;grid-column:3;color:var(--ok);font-size:1.2rem}
 .upnext .upar{grid-row:1/span 2}.upnext:hover{background:color-mix(in srgb,var(--ok) 13%,transparent)}
 /* two real tabs on a rule: the open one is a lit box with the league colour under it, the other lights up on hover */
-.sect.stabs{display:flex;gap:4px;align-items:stretch;justify-content:flex-start;border-bottom:1px solid var(--rule-hi);padding-bottom:0}.stabs h2{margin:0;display:flex}.stabs h2[hidden]{display:none}
-.stab{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px 7px;margin-bottom:-1px;color:var(--ink-2);border:1px solid transparent;border-bottom:2px solid transparent;transition:background .12s,color .12s}
-.stab:hover{color:var(--ink);background:var(--panel-2)}
-.stab.on{color:var(--ink);background:var(--panel);border-color:var(--rule-hi);border-bottom-color:var(--acc,var(--ink))}.stab:focus-visible{outline:2px solid var(--ink-3);outline-offset:-2px}
+.sect.stabs{display:flex;gap:8px;align-items:stretch;justify-content:flex-start;border-bottom:1px solid var(--rule-hi);padding-bottom:0}.stabs h2{margin:0;display:flex;flex:1 1 0;max-width:50%;min-width:0}.stabs h2[hidden]{display:none}
+/* the two main views of the page: big, boxed and side by side, so neither is missed */
+.stab{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex:1;align-items:center;justify-content:center;min-height:54px;padding:10px 14px 8px;margin-bottom:-1px;font-size:1.12em;color:var(--ink);background:var(--panel-2);border:1px solid var(--rule-hi);border-bottom:3px solid transparent;transition:background .12s,color .12s,border-color .12s}
+@media(max-width:520px){.sect.stabs{gap:6px}.stab{font-size:.92em;padding:8px 4px 6px;min-width:0}.stab .cnt{margin-left:6px;padding:1px 5px;font-size:.68rem}.stab .betapill{margin-left:4px}}
+.stab:hover{background:var(--panel);border-color:var(--ink-3);border-bottom-color:transparent}
+.stab.on,.stab.on:hover{color:var(--ink);background:var(--panel);border-color:var(--ink-3);border-bottom-color:var(--acc,var(--ink));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc,var(--ink)) 22%,transparent)}.stab:focus-visible{outline:2px solid var(--ink-3);outline-offset:-2px}
 .stab .cnt{margin-left:9px;padding:1px 7px;font:600 .74rem/1.5 var(--f-body);color:var(--ink-2);border:1px solid var(--rule-hi);white-space:nowrap}.stab .cnt.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
 .ap-overall{margin:8px 0 2px;font-size:.98rem}.ap-heavy{margin-top:12px}.ap-heavy ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
 .ap-heavy li{display:flex;align-items:center;gap:10px;min-width:0}.ap-heavy .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--f-poe);color:inherit}

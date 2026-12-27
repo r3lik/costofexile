@@ -385,6 +385,28 @@ test("the Graveyard names each top item's type (nobody knows what an 'Empyrean S
   await ctx.close();
 });
 
+test("back from the extension store without the helper running in this tab, the page reloads by itself", async () => {
+  const { ctx, page, errors } = await open();
+  await ctx.route(/chromewebstore\.google\.com|addons\.mozilla\.org/, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "store" }));
+  await page.goto(server.url + "/pricing.html");
+  // no store link clicked: coming back to the tab does nothing
+  await page.evaluate(() => { window.__sameTab = true; window.dispatchEvent(new Event("focus")); });
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => window.__sameTab), true);
+  // clicked through to the store, then back: Chrome hasn't started the helper in this tab, so the page reloads
+  const [store] = await Promise.all([ctx.waitForEvent("page"), page.evaluate(() => { const a = document.querySelector('a[href*="chromewebstore"]'); a.target = "_blank"; a.click(); })]);
+  await store.close();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.waitForFunction(() => !window.__sameTab, null, { timeout: 10000 });
+  assert.equal(JSON.parse(await page.evaluate(() => sessionStorage.getItem("cost.await"))).n, 1);
+  // once the helper is there, it stops
+  await page.evaluate(() => { window.__sameTab = true; document.documentElement.dataset.coeHelper = "1.0.5"; window.dispatchEvent(new Event("focus")); });
+  await page.waitForTimeout(300);
+  assert.deepEqual(await page.evaluate(() => [window.__sameTab, sessionStorage.getItem("cost.await")]), [true, null]);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("on a phone the summary band shows its lines whole (nothing cut off by its fixed height)", async () => {
   const { ctx, page, errors } = await open({ helper: true, width: 390, height: 800 });
   await importPob(page);
