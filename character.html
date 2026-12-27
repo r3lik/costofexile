@@ -1110,7 +1110,7 @@ Cost.boot("character.html", async T => {
   const other2 = rest.filter(i => !fc.includes(i));
   document.querySelector("#dollbox").innerHTML = `<div class="doll">${dollHtml}</div>
     ${rest.length ? `<div class="lower">${fc.length ? `<div class="grp">${fc.map(i => slotBtn(i)).join("")}</div>` : ""}${fc.length && other2.length ? `<span class="sep" aria-hidden="true"></span>` : ""}${other2.length ? `<div class="grp">${other2.map(i => slotBtn(i)).join("")}</div>` : ""}</div>
-    <div class="caps">${fc.length ? "<span>Flasks &amp; charms</span>" : "<span></span>"}${other2.length ? `<span>${other2.every(i => /^jewel/.test(priced[i].it.slot)) ? (other2.length > 1 ? "Jewels" : "Jewel") : "Other"}</span>` : ""}</div>` : ""}`;
+    <div class="caps">${fc.length ? "<span>Flasks &amp; charms</span>" : "<span></span>"}${other2.length ? `<span>${other2.every(i => /^jewel/.test(priced[i].it.slot)) ? "Jewels" : "Other"}</span>` : ""}</div>` : ""}`;
 
   // ---------- value lists ----------
   const tradeUrl = p => p.it._live?.url || T.tradeUrl(p.it);
