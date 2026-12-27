@@ -71,6 +71,11 @@ a.ap-views{margin-left:6px}a.ap-views:hover{color:var(--ink)}
 .band .tot .big{font:400 2.75rem/1 var(--f-poe);color:#ecd394;text-shadow:0 0 18px #c9a85a40,0 2px 0 #000;letter-spacing:.01em}
 .band .tot .big .cur{font:700 .75rem/1 var(--f-body);color:#ecd394;border-color:#c9a85a99;vertical-align:.5em}
 .band .v{white-space:nowrap}
+/* a section that stays closed until asked for: its heading line is the switch */
+details.fold>summary{cursor:pointer;list-style:none;margin-bottom:0}details.fold>summary::-webkit-details-marker{display:none}
+details.fold[open]>summary{margin-bottom:12px}details.fold>summary #craftsum b{font:inherit;font-weight:700;color:var(--ink)}
+details.fold .fold-cue{order:9;color:var(--ink-3);font-size:.9rem;white-space:nowrap}details.fold .fold-cue::before{content:"Show ▾"}details.fold[open] .fold-cue::before{content:"Hide ▴"}
+details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus-visible{outline:2px solid var(--ink-3);outline-offset:3px}
 /* "Same in" and "Likely range": labels on the headline's label line, values at a readable size, centred on the headline number */
 .band .alt .lab,.band .rng .lab{font-size:1rem}
 .band .alt .v,.band .rng .v{font-size:1.2rem;min-height:2.75rem;display:flex;align-items:center;gap:0 2px}
@@ -339,8 +344,8 @@ select.lgpick.hc{background-color:#2a0d10}select.lgpick.sc{background-color:#0b2
     <div class="below">
       <section><div class="rule"><b>Paid vs market</b> what you logged <a class="rule-more" href="ledger.html">Edit what I paid ›</a></div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
         <p class="ap-note">Paid prices are converted at the Divine rate on the day you bought, so a 15 ex boot bought when 1 div = 290 ex stays 15 ex of that day's money.</p></section>
-      <section><div class="rule"><b>Crafting spend</b> minimum</div><table><tbody id="craft"></tbody></table>
-        <p class="ap-note">The game doesn't record what was spent crafting an item. Some mods do leave a mark, though (fractured, desecrated, corrupted, rune sockets), and each mark tells us the least that must have been used. Treat this as a floor, not a cost.</p></section>
+      <section><details class="fold" id="craftfold"><summary class="rule"><b>Crafting spend</b> <span id="craftsum">minimum</span><span class="fold-cue" aria-hidden="true"></span></summary><table><tbody id="craft"></tbody></table>
+        <p class="ap-note">The game doesn't record what was spent crafting an item. Some mods do leave a mark, though (fractured, desecrated, corrupted, rune sockets), and each mark tells us the least that must have been used. Treat this as a floor, not a cost.</p></details></section>
     </div>
   </div>
 </main>
@@ -1173,6 +1178,8 @@ Cost.boot("character.html", async T => {
     return `<tr><td>${T.esc(p.it.name)}</td><td class="small">${m.label}<br><span class="muted">${m.note}</span></td><td class="r">${v == null ? '<span class="muted">n/a</span>' : T.price(v)}</td></tr>`; }).join("")
     + `<tr><td colspan="2"><b>At least</b></td><td class="r"><b>${T.price(floor)}</b></td></tr>`
     : `<tr><td class="muted">No visible craft marks on this gear.</td></tr>`;
+  // closed until opened: the line itself carries the answer
+  document.querySelector("#craftsum").innerHTML = marks.length ? `at least <b class="num">${T.price(floor)}</b> · ${marks.length} mark${marks.length === 1 ? "" : "s"} on this gear` : "no visible craft marks";
 });
 </script>
 </body></html>

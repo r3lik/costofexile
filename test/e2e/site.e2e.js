@@ -251,6 +251,19 @@ test("a character imported under the wrong league can be moved: the league badge
   await ctx.close();
 });
 
+test("crafting spend is one line until opened", async () => {
+  const { ctx, page, errors } = await open();
+  await importPob(page);
+  await page.waitForSelector("#craftsum");
+  assert.equal(await page.evaluate(() => document.querySelector("#craftfold").open), false);
+  assert.equal(await page.isVisible("#craft"), false);
+  assert.match(await page.textContent("#craftsum"), /at least|no visible craft marks/);
+  await page.click("#craftfold > summary");
+  assert.equal(await page.isVisible("#craft"), true);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("a bad code says so and stays on the page; pasted item text imports", async () => {
   const { ctx, page, errors } = await open();
   await page.goto(server.url + "/");
