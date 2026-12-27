@@ -58,6 +58,9 @@ body.home-pg:not(.wm-gone) .brand .wm{max-width:0;opacity:0}
 .tabs .soon{font-weight:500;color:var(--ink-3)}
 .pane{padding:18px 20px 20px}.pane[hidden]{display:none}.pane input{margin-top:10px}
 .irow{display:flex;gap:14px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.lgask{display:flex;gap:10px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border:1px solid var(--rule);background:var(--cell)}
+.lgask>span{flex:1 1 240px;min-width:0}.lgask b{color:var(--ink);font-weight:600}.lgask small{display:block;color:var(--ink-3);font-size:.86rem;margin-top:2px}.lgask select{width:auto;padding:9px 10px;flex:0 0 auto}
+@media (max-width:640px){.lgask select{width:100%}}
 .irow label{display:flex;gap:8px;align-items:center;color:var(--ink-2)}.irow select{width:auto;padding:9px 10px}
 .err{color:var(--neg);margin:12px 0 0;font-size:.95rem}
 .soonbox{border:1px dashed var(--rule-hi);padding:16px 18px}.soonbox p{margin:6px 0 0;color:var(--ink-3)}
@@ -130,8 +133,8 @@ section.chars h2{margin-bottom:14px}
           <form id="pobform">
           <textarea name="code" rows="4" aria-label="Build code" placeholder="Paste a Path of Building 2 build code (Import/Export Build → Generate → Copy)" required></textarea>
           <input name="cname" maxlength="40" autocomplete="off" aria-label="Character name" placeholder="Character name (optional: build codes don't include it)">
-          <div class="irow"><button class="btn primary">Show prices</button>
-            <label>League <select name="league" id="implg"></select></label></div>
+          <label class="lgask"><span><b>Which league is this character in?</b> <small>Build codes don't say. A Hardcore character that died is in the softcore league now.</small></span><select name="league" id="implg"></select></label>
+          <div class="irow"><button class="btn primary">Show prices</button></div>
           <p class="err" id="poberr" role="alert" hidden></p>
           </form>
         </div>

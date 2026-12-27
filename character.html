@@ -720,7 +720,7 @@ Cost.boot("character.html", async T => {
   const otherLg = !cmp && !SHARED && now && T.snap.league !== now && T.index.leagues.some(l => l.id === now);
   // a small inline note in the badge row (no extra block, so the page doesn't shift when switching leagues)
   // slim strip in the header's top padding: says the character lives in the other league without moving the page
-  const OTHER = otherLg ? `<div class="lgnote ${now.startsWith("HC ") ? "hc" : "sc"}" role="status"><b>${now.startsWith("HC ") ? T.skull() + " Lives in Hardcore" : "Lives in Softcore"}</b><span class="lg-l">· you're viewing it at ${T.hc ? "Hardcore" : "Softcore"} prices</span><span class="lg-s">· ${T.hc ? "HC" : "SC"} prices</span> · <button class="lnk" id="backlg">back to ${now.startsWith("HC ") ? "HC" : "SC"}</button>${!RO && !died && now.startsWith("HC ") ? ` · <button class="lnk" id="movelg" title="Build codes don't say which league a character is in. If this one was imported under the wrong league, this moves it to ${T.esc(T.snap.league)}."><span class="lg-l">it's in ${T.hc ? "Hardcore" : "Softcore"} now: move it</span><span class="lg-s">move to ${T.hc ? "HC" : "SC"}</span></button>` : ""}</div>` : "";
+  const OTHER = otherLg ? `<div class="lgnote ${now.startsWith("HC ") ? "hc" : "sc"}" role="status"><b>${now.startsWith("HC ") ? T.skull() + " Lives in Hardcore" : "Lives in Softcore"}</b><span class="lg-l">· you're viewing it at ${T.hc ? "Hardcore" : "Softcore"} prices</span><span class="lg-s">· ${T.hc ? "HC" : "SC"} prices</span> · <button class="lnk" id="backlg">back to ${now.startsWith("HC ") ? "HC" : "SC"}</button></div>` : "";
   const NOTE = (() => { try { const n = JSON.parse(sessionStorage.getItem("cost.updnote") || "null"); return n && n.id === key ? n : null; } catch { return null; } })();
   document.querySelector("#notes").innerHTML = `${NOTE ? `<div class="ap-shared">${T.skull()} <span>${NOTE.change ? `Updated: ${T.esc(CostHistory.changeText(NOTE.change))}. Value history, notes and share link carried over.` : "That code is the same as what's saved here: nothing changed."}</span><button class="ap-x" id="updnoteclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${UPD ? `<div class="ap-shared">${T.skull()} <span>Updated your saved ${T.esc(C.name)} with this build code, so it isn't listed twice. Your notes, death and share link carry over.</span><button class="btn sm" id="keepboth">It's a different character: keep both</button><button class="ap-x" id="updclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}${SHARED && sessionStorage.getItem("cost.sharenote.off") !== key ? `<div class="ap-shared">${T.skull()} <span>${RO ? "Shared character" : "Shared link to your character"}${SHARED.total != null ? ` · worth <b>${T.price(SHARED.total)}</b> in ${T.esc(SHARED.league)} when shared on ${new Date(SHARED.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. Rares are shown as priced then; uniques and currency at today's prices.${VIEWS != null ? " " + eye(VIEWS) : ""}</span>
       ${RO ? `<button class="btn sm" id="keep">Save to my characters</button>` : ""}<button class="ap-x" id="shareclose" aria-label="Close this notice" title="Close">×</button></div>` : ""}`;
@@ -738,7 +738,7 @@ Cost.boot("character.html", async T => {
     <div class="ap-played" id="played"></div>
     ${died ? '<div class="ap-played ap-rip" id="rip"></div>' : ""}</div></div>
     <div class="acts">
-      ${hcTwin && !C.diedInHC && C.source !== "paste" && !RO ? `<label class="ap-chk" title="Hardcore characters that die move to the softcore league. Tick this to record the death, compare SC and HC prices, and add the date and killer.">${T.skull()}<input type="checkbox" id="died" ${died ? "checked" : ""}> ${died ? "Died in HC" : "Mark as dead"}</label>` : ""}
+      ${hcTwin && !C.diedInHC && C.source !== "paste" && !RO ? `<label class="ap-chk" title="Hardcore characters that die move to the softcore league. Tick this when yours has: it is then shown and priced in softcore, and you can compare SC and HC prices and add the date and killer.">${T.skull()}<input type="checkbox" id="died" ${died ? "checked" : ""}> ${died ? "Died in HC" : "Mark as dead"}</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
         <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
       <div class="pick">${C.items.length ? `<button class="btn sm sharebtn" id="share" title="Copy a link to this character (shows a preview card in Discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"/></svg> Share</button>` : ""}${!RO && C.source !== "paste" ? `<button class="btn sm" id="updchar" title="Leveled up or changed gear? Paste a new Path of Building code into this character: its value history, notes and share link carry over.">Update</button>` : ""}<a class="btn sm" href="./#import">Import ${RO ? "yours" : "another"}</a></div>
@@ -770,10 +770,6 @@ Cost.boot("character.html", async T => {
     }; };
   const nx = document.querySelector("#updnoteclose");
   if (nx) nx.onclick = () => { sessionStorage.removeItem("cost.updnote"); nx.closest(".ap-shared").remove(); };
-  // imported under the wrong league (build codes don't say which): the note about the mismatch offers the fix
-  document.querySelector("#movelg")?.addEventListener("click", () => { CostPoB.setLeague(key, T.snap.league);
-    sessionStorage.setItem("cost.fresh", JSON.stringify({ id: key, at: Date.now() }));     // price what has no price in this league yet, as after an import
-    location.reload(); });
   const ux = document.querySelector("#updclose");
   if (ux) ux.onclick = () => { sessionStorage.removeItem("cost.updated"); T.emit(); };
   if (UPD) addEventListener("pagehide", () => sessionStorage.removeItem("cost.updated"), { once: true });
@@ -907,7 +903,7 @@ Cost.boot("character.html", async T => {
   // a listing waiting to be sent (just marked dead, or details edited): send it once the page shows HC prices
   if (!RO && died && sessionStorage.getItem(gyPend) && T.hc) {
     sessionStorage.removeItem(gyPend);
-    gyPublish().then(() => T.emit()).catch(e => { const g = document.querySelector("#gyst"); if (g) g.innerHTML = `<span class="ap-warn">Couldn't add it to the Graveyard: ${T.esc(e.message)}</span>`; });
+    gyPublish().then(() => sessionStorage.getItem(toSC) ? goSC() : T.emit()).catch(e => { sessionStorage.removeItem(toSC); const g = document.querySelector("#gyst"); if (g) g.innerHTML = `<span class="ap-warn">Couldn't add it to the Graveyard: ${T.esc(e.message)}</span>`; });
   }
   // listed, and the HC prices changed since (rares priced or re-priced, gear re-imported): update the entry
   else if (!RO && died && grave && T.hc && (Math.abs((grave.total ?? -1) - total) > 0.005 || grave.n !== nPriced) && Date.now() - (grave.at || 0) > 20000)
@@ -919,6 +915,13 @@ Cost.boot("character.html", async T => {
     document.querySelector("#gyadd")?.addEventListener("click", async e => { e.target.textContent = "adding…";
       try { await gyPublish(); T.emit(); } catch (err) { e.target.outerHTML = `<span class="ap-warn">${T.esc(err.message)}</span>`; } });
   }
+  // A character just marked dead lives in softcore: switch to softcore prices and price what has none there yet.
+  const toSC = "cost.tosc." + key;
+  const goSC = () => { sessionStorage.removeItem(toSC);
+    const i = T.index.leagues.findIndex(l => l.id === scHome); if (i < 0 || !T.hc) return T.emit();
+    sessionStorage.setItem("cost.league", i);
+    sessionStorage.setItem("cost.fresh", JSON.stringify({ id: key, at: Date.now() }));
+    location.reload(); };
   const dEl = document.querySelector("#died"), dlg = document.querySelector("#ripdlg");
   if (dEl) dEl.onchange = async () => {
     if (!dEl.checked) {   // un-marking: the character is alive again, so it leaves the Graveyard too
@@ -941,8 +944,9 @@ Cost.boot("character.html", async T => {
       if (dlg.returnValue !== "ok") return;
       localStorage.setItem("cost.died." + key, "1");
       localStorage.setItem(ripKey, JSON.stringify({ date: f.d.value, cause: f.c.value.trim(), epitaph: f.e.value.trim() || undefined, src: "typed" }));
-      if (f.pub.checked) sessionStorage.setItem(gyPend, "1");
-      T.emit();
+      // the Graveyard lists Hardcore values, so an entry is sent from the Hardcore view first, then we switch
+      if (f.pub.checked) { sessionStorage.setItem(gyPend, "1"); sessionStorage.setItem(toSC, "1"); T.emit(); }
+      else goSC();
     };
     dlg.returnValue = ""; dlg.showModal(); f.c.focus();
   };

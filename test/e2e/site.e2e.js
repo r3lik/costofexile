@@ -236,24 +236,39 @@ test("re-pricing from a tab left open reloads first, so it runs today's searches
   await ctx.close();
 });
 
-test("a Hardcore character can be moved to Softcore from the note about the mismatch, never the other way", async () => {
+test("one league control: the note about a league mismatch only says where you are", async () => {
   const { ctx, page, errors } = await open();
   await importPob(page);                                                         // imported as Conquerors of Wraeclast (softcore)
-  const id = new URL(page.url()).searchParams.get("c");
-  assert.equal(await page.locator("#lgpick").count(), 0);                        // one league control: the SC/HC switch
+  assert.equal(await page.locator("#lgpick, #movelg").count(), 0);
   await page.evaluate(() => { const i = Cost.index.leagues.findIndex((l) => l.id === "HC Conquerors of Wraeclast"); document.querySelector(`#seg-league button[data-i="${i}"]`).click(); });
   await page.waitForSelector(".lgnote");
-  assert.match(await page.textContent(".lgnote"), /Lives in Softcore/);
-  assert.equal(await page.locator("#movelg").count(), 0);                        // softcore characters never become Hardcore
-  await page.evaluate((id) => { CostPoB.setLeague(id, "HC Conquerors of Wraeclast"); sessionStorage.setItem("cost.league", Cost.index.leagues.findIndex((l) => l.id === "Conquerors of Wraeclast")); }, new URL(page.url()).searchParams.get("c"));
-  await page.reload(); await page.waitForSelector("#movelg");                    // a Hardcore character, viewed at Softcore prices
-  assert.match(await page.textContent(".lgnote"), /Lives in Hardcore/);
-  await Promise.all([page.waitForEvent("load"), page.click("#movelg")]);
+  assert.match(await page.textContent(".lgnote"), /Lives in Softcore.*back to SC/s);
+  assert.equal(await page.locator("#lgpick, #movelg").count(), 0);
+  await page.click("#backlg");
+  await page.waitForFunction(() => !document.querySelector(".lgnote"));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("marking a Hardcore character dead shows and prices it in Softcore", async () => {
+  const { ctx, page, errors } = await open({ helper: true });
+  await importPob(page);
+  const id = new URL(page.url()).searchParams.get("c");
+  await page.waitForFunction(() => (window.__helperJobs || []).length >= 5, null, { timeout: 15000 });
+  await page.waitForSelector("#repriceall");
+  await page.evaluate((id) => { const c = JSON.parse(localStorage.getItem("cost.char." + id)); c.league = "HC Conquerors of Wraeclast"; localStorage.setItem("cost.char." + id, JSON.stringify(c));
+    sessionStorage.setItem("cost.league", Cost.index.leagues.findIndex((l) => l.id === "HC Conquerors of Wraeclast")); }, id);
+  await page.reload(); await page.waitForSelector("#died");                      // a living Hardcore character, at Hardcore prices
+  await page.waitForFunction(() => !document.querySelector("#pricer:not([hidden]) .spin"), null, { timeout: 15000 }).catch(() => {});
+  await page.check("#died").catch(() => {});                                     // opens the dialog; the box ticks on confirm
+  await page.waitForSelector("#ripdlg[open]");
+  await page.uncheck("#rd-pub");                                                 // not to the Graveyard
+  await Promise.all([page.waitForEvent("load"), page.click('#ripdlg button[value="ok"]')]);
   await page.waitForSelector("#cname");
-  assert.equal(await page.evaluate((id) => JSON.parse(localStorage.getItem("cost.char." + id)).league, id), "Conquerors of Wraeclast");
-  assert.equal(await page.locator(".lgnote").count(), 0);                        // it lives where we're looking now
-  assert.match(await page.textContent("#band .tot .lab"), /SC/);
-  assert.equal(new URL(page.url()).searchParams.get("c"), id);
+  assert.match(await page.textContent("#band .tot .lab"), /SC/);                 // softcore prices now
+  assert.equal(await page.locator(".lgnote").count(), 0);                        // and that is where it lives
+  assert.equal(await page.evaluate((id) => localStorage.getItem("cost.died." + id), id), "1");
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("cost.fresh")), null);   // the automatic pricing was picked up
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -281,26 +296,6 @@ test("'Characters' lists the saved characters to switch between, once there are 
   await page.click("#charmenu a:nth-child(2)");
   await page.waitForURL(/c=pob-second/); await page.waitForSelector("#cname");
   assert.match(await page.textContent("#cname"), /Second Exile/);
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
-
-test("moving a Hardcore character to Softcore prices it there straight away", async () => {
-  const { ctx, page, errors } = await open({ helper: true });
-  await importPob(page);
-  await page.waitForFunction(() => (window.__helperJobs || []).length >= 5, null, { timeout: 15000 });
-  await page.waitForSelector("#repriceall");
-  // make it a Hardcore character with no Softcore prices of its own, then look at it in Softcore
-  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (/^cost\.(live|px|price)/.test(k)) localStorage.removeItem(k); window.__helperJobs.length = 0; });
-  await page.evaluate((id) => { CostPoB.setLeague(id, "HC Conquerors of Wraeclast"); sessionStorage.setItem("cost.league", Cost.index.leagues.findIndex((l) => l.id === "Conquerors of Wraeclast")); }, new URL(page.url()).searchParams.get("c"));
-  await page.reload(); await page.waitForSelector("#movelg");                    // a Hardcore character, viewed at Softcore prices
-  await Promise.all([page.waitForEvent("load"), page.click("#movelg")]);
-  await page.waitForSelector("#cname");
-  await page.waitForFunction(() => (window.__helperJobs || []).length >= 1, null, { timeout: 15000 });
-  const jobs = await page.evaluate(() => (window.__helperJobs || []).map((j) => [j.league, !!j.force]));
-  assert.ok(jobs.length >= 1, "it priced without a click");
-  assert.ok(jobs.every(([lg, force]) => lg === "Conquerors of Wraeclast" && !force), JSON.stringify(jobs));   // only Softcore, only what has no price
-  assert.equal(await page.evaluate(() => sessionStorage.getItem("cost.fresh")), null);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
