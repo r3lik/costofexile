@@ -356,8 +356,8 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
     <div class="below">
       <section><div class="rule"><b>Paid vs market</b> what you logged <a class="rule-more" href="ledger.html">Edit what I paid ›</a></div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
         <p class="ap-note">Paid prices are converted at the Divine rate on the day you bought, so a 15 ex boot bought when 1 div = 290 ex stays 15 ex of that day's money.</p></section>
-      <section><details class="fold" id="craftfold"><summary class="rule"><b>Crafting spend</b> <span id="craftsum">minimum</span><span class="fold-cue" aria-hidden="true"></span></summary><table><tbody id="craft"></tbody></table>
-        <p class="ap-note">The game doesn't record what was spent crafting an item. Some mods do leave a mark, though (fractured, desecrated, corrupted, rune sockets), and each mark tells us the least that must have been used. Treat this as a floor, not a cost. It isn't added to gear value: that is what the items would sell for now, and their prices already reflect how they were crafted.</p></details></section>
+      <section><details class="fold" id="craftfold"><summary class="rule"><b>Crafting marks</b> <span id="craftsum">minimum</span><span class="fold-cue" aria-hidden="true"></span></summary><table><tbody id="craft"></tbody></table>
+        <p class="ap-note">This is not what you spent. Some crafts leave a mark on an item (a fractured or desecrated mod, added sockets), and each mark shows which currency someone used on it. Most gear is bought already crafted, and that cost is in the price you paid. The figure prices that currency at today's rates; marks an item can drop with aren't counted. It isn't part of gear value.</p></details></section>
     </div>
   </div>
 </main>
@@ -437,7 +437,7 @@ async function drawHistory(T, id, league) {
   const read = document.querySelector("#vot-read");
   const say = (p, age) => { read.innerHTML = `<b>${new Date(p.d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}: ${T.price(p.t)}</b> · uniques ${T.price(p.u)} · rares ${T.price(p.r)}${p.seen ? "" : " · filled in from daily prices"}${p.r && age > 1 ? ` · rare prices ${Math.round(age)} days old` : ""}`; };
   const changes = CostPoB.changes(id);
-  const draw = () => CostHistory.chart(document.querySelector("#vot-chart"), pts, T, { onPoint: say, changes });
+  const draw = () => CostHistory.chart(document.querySelector("#vot-chart"), pts, T, { onPoint: say, changes, league });
   // the updates behind the chart's jumps, newest first: what changed, and the gear value before → after
   const log = document.querySelector("#vot-log");
   if (log) { log.hidden = !changes.length;
@@ -1237,14 +1237,16 @@ Cost.boot("character.html", async T => {
 
   const cur = Object.fromEntries(T.snap.currency.map(c => [c.id, c]));
   const marks = priced.flatMap(p => (p.it.markers || []).map(m => ({ p, m: COST_MARKERS[m] }))).filter(x => x.m);
+  // What the marks would cost in currency today. Not what the wearer spent: gear is mostly bought finished, the
+  // currency may have been found, and it is priced at today's rate. A mark an item can drop with isn't counted.
   let floor = 0;
   document.querySelector("#craft").innerHTML = marks.length ? marks.map(({ p, m }) => {
-    const v = m.ids.length ? m.ids.reduce((a, id) => a + (cur[id]?.div || 0), 0) : null; floor += v || 0;
-    return `<tr><td>${T.esc(p.it.name)}</td><td class="small">${m.label}<br><span class="muted">${m.note}</span></td><td class="r">${v == null ? '<span class="muted">n/a</span>' : T.price(v)}</td></tr>`; }).join("")
-    + `<tr><td colspan="2"><b>At least</b></td><td class="r"><b>${T.price(floor)}</b></td></tr>`
+    const v = m.ids.length ? m.ids.reduce((a, id) => a + (cur[id]?.div || 0), 0) : null; if (!m.maybe) floor += v || 0;
+    return `<tr><td>${T.esc(p.it.name)}</td><td class="small">${m.label}<br><span class="muted">${m.note}</span></td><td class="r">${v == null ? '<span class="muted">n/a</span>' : m.maybe ? `<span class="muted" title="Not counted: the item can drop like this">${T.price(v)}</span>` : T.price(v)}</td></tr>`; }).join("")
+    + `<tr><td colspan="2"><b>Currency used, at today's prices</b></td><td class="r"><b>${T.price(floor)}</b></td></tr>`
     : `<tr><td class="muted">No visible craft marks on this gear.</td></tr>`;
   // closed until opened: the line itself carries the answer
-  document.querySelector("#craftsum").innerHTML = marks.length ? `at least <b class="num">${T.price(floor)}</b> went into crafting this gear · ${marks.length} craft${marks.length === 1 ? "" : "s"} we can see · not part of gear value` : "no crafting we can see on this gear";
+  document.querySelector("#craftsum").innerHTML = marks.length ? `${marks.length} craft mark${marks.length === 1 ? "" : "s"} on this gear · about <b class="num">${T.price(floor)}</b> of currency at today's prices, used by whoever made it` : "no crafting we can see on this gear";
 });
 </script>
 </body></html>

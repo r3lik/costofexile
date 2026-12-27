@@ -478,7 +478,7 @@ test("crafting spend is one line until opened", async () => {
   await page.waitForSelector("#craftsum");
   assert.equal(await page.evaluate(() => document.querySelector("#craftfold").open), false);
   assert.equal(await page.isVisible("#craft"), false);
-  assert.match(await page.textContent("#craftsum"), /not part of gear value|no crafting we can see/);
+  assert.match(await page.textContent("#craftsum"), /craft marks? on this gear · about .* used by whoever made it|no crafting we can see/);
   await page.click("#craftfold > summary");
   assert.equal(await page.isVisible("#craft"), true);
   assert.deepEqual(errors, []);
