@@ -1,4 +1,60 @@
 /* Cost — shared runtime: league + unit state, snapshot loading, price formatting, chrome. */
+/* One set of saved characters for the beta site and the live site.
+   Browsers keep each address's storage apart, so beta.costofexile.com could not see characters saved on
+   costofexile.com. On beta, a hidden frame from the live site (bridge.html) holds the real copy:
+     - every change beta makes to a character is noted as "dirty" and sent across at once (and again on the next
+       page if the tab closed first);
+     - on each page load beta takes the live copy for everything it hasn't changed itself, then reloads once if
+       that changed anything.
+   Shared: characters and what was recorded about them (death, time played, share link, Graveyard entry, change
+   log, what was paid). Not shared: prices and value history (beta prices with trial rules that must not show on
+   the live site) and settings. The dev site shares nothing. The key lists are repeated in bridge.html. */
+(() => {
+  if (!location.hostname.startsWith("beta.") || window.top !== window) return;
+  let ls; try { ls = window.localStorage; ls.getItem("x"); } catch { return; }
+  const LIVE = location.protocol + "//" + location.host.slice(5);
+  const PRE = ["cost.char.", "cost.died.", "cost.rip.", "cost.played.", "cost.share.", "cost.sharepk.", "cost.grave.", "cost.changes."], ONE = ["cost.apart", "cost.ledger"];
+  const synced = (k) => typeof k === "string" && (ONE.includes(k) || PRE.some((p) => k.startsWith(p)));
+  const P = Storage.prototype, set = P.setItem, del = P.removeItem, DIRTY = "cost.sync.dirty";
+  const dirty = () => { try { return new Set(JSON.parse(ls.getItem(DIRTY) || "[]")); } catch { return new Set(); } };
+  const save = (d) => set.call(ls, DIRTY, JSON.stringify([...d]));
+  let ready = false, mirrored = false, timer = null, sent = null;
+  const frame = document.createElement("iframe");
+  const post = (m) => frame.contentWindow?.postMessage({ coeSync: 1, ...m }, LIVE);
+  const flush = () => { if (!ready || sent) return; const d = [...dirty()]; if (!d.length) return;
+    sent = {}; const put = {}, rm = [];
+    for (const k of d) { const v = ls.getItem(k); sent[k] = v; if (v == null) rm.push(k); else put[k] = v; }
+    post({ op: "apply", set: put, del: rm }); };
+  const soon = () => { clearTimeout(timer); timer = setTimeout(flush, 0); };
+  const mark = (k) => { const d = dirty(); if (!d.has(k)) { d.add(k); save(d); } soon(); };
+  P.setItem = function (k, v) { set.call(this, k, v); if (this === ls && synced(k)) mark(k); };
+  P.removeItem = function (k) { del.call(this, k); if (this === ls && synced(k)) mark(k); };
+  window.addEventListener("message", (e) => {
+    if (e.origin !== LIVE || e.source !== frame.contentWindow || e.data?.coeSync !== 1) return;
+    const m = e.data;
+    if (m.op === "ready") { ready = true; if (dirty().size) flush(); else post({ op: "dump" }); }
+    else if (m.op === "applied") {
+      const d = dirty(); for (const k in sent) if (ls.getItem(k) === sent[k]) d.delete(k);    // changed again meanwhile: stays dirty
+      save(d); sent = null;
+      if (d.size) soon(); else if (!mirrored) post({ op: "dump" });
+    }
+    else if (m.op === "dump" && !mirrored && m.data && typeof m.data === "object") {
+      mirrored = true;
+      const d = dirty(), first = !ls.getItem("cost.sync.on"); let changed = false;
+      for (const [k, v] of Object.entries(m.data)) if (synced(k) && typeof v === "string" && !d.has(k) && ls.getItem(k) !== v) { set.call(ls, k, v); changed = true; }
+      const mine = []; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (synced(k) && !(k in m.data) && !d.has(k)) mine.push(k); }
+      // only here, not there: the first time, these were saved on beta before the two were joined, so they go across;
+      // after that it means the live site removed them
+      for (const k of mine) { if (first) d.add(k); else { del.call(ls, k); changed = true; } }
+      save(d); set.call(ls, "cost.sync.on", "1"); soon();
+      // show what came across. Once the two agree nothing changes, so this can't loop; the count is a backstop.
+      if (changed) { let rl = []; try { rl = JSON.parse(sessionStorage.getItem("cost.sync.rl") || "[]").filter((t) => Date.now() - t < 10000); } catch {}
+        if (rl.length < 3) { rl.push(Date.now()); sessionStorage.setItem("cost.sync.rl", JSON.stringify(rl)); location.reload(); } }
+    }
+  });
+  frame.src = LIVE + "/bridge.html"; frame.hidden = true; frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); frame.id = "coe-bridge";
+  (document.body || document.documentElement).appendChild(frame);
+})();
 (() => {
   const LS = { league: "cost.league", unit: "cost.unit" };
   // skull: one filled path, eyes/nose/teeth cut out with evenodd so it works on any background

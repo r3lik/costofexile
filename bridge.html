@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>CostofExile</title></head><body>
+<script>
+/* The live site's side of "one set of saved characters for beta and live" (see the top of assets/cost.js).
+   Loaded in a hidden frame by beta.costofexile.com only: it hands over, and takes changes to, the saved
+   characters in this site's storage. Messages from any other address are ignored, and only the listed keys can
+   be read or written: never prices, settings or anything else. */
+(() => {
+  if (window.parent === window) return;
+  const BETA = location.protocol + "//beta." + location.host;
+  const PRE = ["cost.char.", "cost.died.", "cost.rip.", "cost.played.", "cost.share.", "cost.sharepk.", "cost.grave.", "cost.changes."], ONE = ["cost.apart", "cost.ledger"];
+  const synced = (k) => typeof k === "string" && (ONE.includes(k) || PRE.some((p) => k.startsWith(p)));
+  const say = (m) => parent.postMessage({ coeSync: 1, ...m }, BETA);
+  addEventListener("message", (e) => {
+    if (e.origin !== BETA || e.source !== parent || e.data?.coeSync !== 1) return;
+    const m = e.data;
+    try {
+      if (m.op === "dump") { const data = {};
+        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (synced(k)) data[k] = localStorage.getItem(k); }
+        say({ op: "dump", data }); }
+      else if (m.op === "apply") {
+        for (const [k, v] of Object.entries(m.set || {})) if (synced(k) && typeof v === "string" && v.length < 2e6) localStorage.setItem(k, v);
+        for (const k of m.del || []) if (synced(k)) localStorage.removeItem(k);
+        say({ op: "applied" }); }
+    } catch {}
+  });
+  say({ op: "ready" });
+})();
+</script>
+</body></html>

@@ -295,6 +295,59 @@ test("a dead character can be added to the Graveyard from the Softcore view: it 
   await ctx.close();
 });
 
+test("beta and live share one set of saved characters (not prices or settings); other sites share nothing", async () => {
+  const port = new URL(server.url).port, LIVE = `http://coe.localhost:${port}`, BETA = `http://beta.coe.localhost:${port}`, DEV = `http://dev.coe.localhost:${port}`;
+  const ctx = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  const errors = [];
+  await ctx.route("**/*", (route) => { const u = new URL(route.request().url());
+    if (u.port === port) return route.continue();
+    if (u.host === "api.costofexile.com") return F.api(route, []);
+    return route.abort(); });
+  const page = await ctx.newPage();
+  page.on("pageerror", (x) => errors.push(String(x.message) + " @ " + page.url() + " :: " + String(x.stack).split("\n").slice(1, 3).join(" | ")));
+  const chars = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("cost.char.")).map((k) => JSON.parse(localStorage.getItem(k)).name).sort());
+  const settle = () => page.waitForFunction(() => localStorage.getItem("cost.sync.on") && !JSON.parse(localStorage.getItem("cost.sync.dirty") || "[]").length, null, { timeout: 10000 });
+  // saved on beta before the two were joined
+  await page.goto(BETA + "/404.html");
+  await page.evaluate(() => { Storage.prototype.setItem.call(localStorage, "cost.char.pob-old", JSON.stringify({ name: "Old Beta Exile", items: [], league: "Conquerors of Wraeclast" })); localStorage.removeItem("cost.sync.on"); localStorage.removeItem("cost.sync.dirty"); });
+  // a character imported on the live site...
+  await page.goto(LIVE + "/");
+  assert.equal(await page.locator("#coe-bridge").count(), 0);                    // the live site needs no frame
+  await page.fill("textarea[name=code]", F.POB_CODE); await page.fill("input[name=cname]", "Test Exile");
+  await page.click("#pobform .btn.primary"); await page.waitForURL(/character\.html\?c=pob-/); await page.waitForSelector("#cname");
+  const id = new URL(page.url()).searchParams.get("c");
+  await page.evaluate((id) => { localStorage.setItem("cost.died." + id, "1"); localStorage.setItem("cost.px.X.abc", "{}"); localStorage.setItem("cost.theme", "x"); }, id);
+  // ...shows on beta, death mark included; prices and settings stay behind; beta's older character goes across
+  await page.goto(BETA + "/character.html?c=" + id);
+  await page.waitForFunction(() => /Test Exile/.test(document.querySelector("#cname")?.textContent || ""), null, { timeout: 15000 });
+  await settle();
+  assert.deepEqual(await chars(), ["Old Beta Exile", "Test Exile"]);
+  assert.deepEqual(await page.evaluate((id) => [localStorage.getItem("cost.died." + id), localStorage.getItem("cost.px.X.abc"), localStorage.getItem("cost.theme")], id), ["1", null, null]);
+  // a change and a removal made on beta reach the live site, even when the page is left at once
+  await page.evaluate((id) => { CostPoB.rename(id, "Renamed On Beta"); CostPoB.forget("pob-old"); localStorage.setItem("cost.px.Y.def", "{}"); }, id);
+  await page.goto(LIVE + "/character.html?c=" + id);
+  await page.waitForSelector("#cname");
+  if (!/Renamed On Beta/.test(await page.textContent("#cname"))) {               // left before it was sent: the next beta page sends it
+    await page.goto(BETA + "/404.html"); await settle(); await page.goto(LIVE + "/character.html?c=" + id); await page.waitForSelector("#cname"); }
+  assert.match(await page.textContent("#cname"), /Renamed On Beta/);
+  assert.deepEqual(await chars(), ["Renamed On Beta"]);
+  assert.equal(await page.evaluate(() => localStorage.getItem("cost.px.Y.def")), null);
+  // removed on the live site: gone from beta on its next page
+  await page.evaluate((id) => CostPoB.forget(id), id);
+  await page.goto(BETA + "/"); await settle();
+  await page.waitForFunction(() => !Object.keys(localStorage).some((k) => k.startsWith("cost.char.")), null, { timeout: 10000 });
+  // the dev site is on its own
+  await page.goto(DEV + "/404.html");
+  assert.equal(await page.locator("#coe-bridge").count(), 0);
+  // and the bridge answers nobody else
+  await page.goto(DEV + "/404.html");
+  const heard = await page.evaluate((LIVE) => new Promise((res) => { const f = document.createElement("iframe"); let got = 0; addEventListener("message", () => got++);
+    f.onload = () => { f.contentWindow.postMessage({ coeSync: 1, op: "dump" }, "*"); setTimeout(() => res(got), 500); }; f.src = LIVE + "/bridge.html"; document.body.append(f); }), LIVE);
+  assert.equal(heard, 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("'Characters' lists the saved characters to switch between, once there are two", async () => {
   const { ctx, page, errors } = await open();
   await importPob(page);
