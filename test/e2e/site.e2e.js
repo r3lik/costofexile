@@ -292,7 +292,7 @@ test("a dead character can be added to the Graveyard from the Softcore view: it 
   await page.waitForFunction(() => (window.__helperJobs || []).some((j) => j.league === "HC Conquerors of Wraeclast"), null, { timeout: 15000 });   // priced in Hardcore first
   const t0 = Date.now(); while (!F.SHARES.grave && Date.now() - t0 < 15000) await page.waitForTimeout(200);
   assert.equal(F.SHARES.grave, 1, "the entry was sent, once");
-  await page.waitForFunction(() => /In the Graveyard\s+at 9\.9.*\(prices when listed\)/.test(document.querySelector("#gyst")?.textContent || ""), null, { timeout: 10000 });   // its frozen value, said on the page
+  await page.waitForFunction(() => /In the Graveyard\s+at 9\.9.*\(priced when listed\)/.test(document.querySelector("#gyst")?.textContent || ""), null, { timeout: 10000 });   // its frozen value, said on the page
   assert.equal(await page.evaluate(() => window.__helperJobs.filter((j) => j.league === "HC Conquerors of Wraeclast").length), 5);   // ...after all five were priced
   assert.deepEqual(errors, []);
   await ctx.close();
