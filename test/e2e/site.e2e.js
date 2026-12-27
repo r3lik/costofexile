@@ -409,6 +409,22 @@ test("back from the extension store without the helper running in this tab, the 
   await ctx.close();
 });
 
+test("a pobb.in link imports like a build code; a dead link and another site's link say what to do", async () => {
+  const { ctx, page, errors } = await open();
+  await page.goto(server.url + "/");
+  const go = async (v) => { await page.fill("textarea[name=code]", v); await page.fill("input[name=cname]", "Linked Exile"); await page.click("#pobform button[type=submit], #pobform .btn.primary"); };
+  await go("https://pobb.in/nothere12345");
+  await page.waitForFunction(() => /pobb\.in has no build at that link/.test(document.querySelector("#pobform").innerText));
+  await go("https://pob.codes/b/abcdefgh");
+  await page.waitForFunction(() => /Only pobb\.in links can be read/.test(document.querySelector("#pobform").innerText));
+  await go("https://pobb.in/TESTlink1234");
+  await page.waitForURL(/character\.html\?c=pob-/);
+  await page.waitForSelector("#cname");
+  assert.match(await page.textContent("#head"), /Linked Exile.*Level\s*88/s);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("on a phone the summary band shows its lines whole (nothing cut off by its fixed height)", async () => {
   const { ctx, page, errors } = await open({ helper: true, width: 390, height: 800 });
   await importPob(page);

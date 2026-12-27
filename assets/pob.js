@@ -1,7 +1,8 @@
 /* CostofExile — Path of Building (PoB2) import, entirely in the browser.
    Code = base64url( zlib( XML ) ). We decode it, read the active item set + tree jewel sockets,
    and turn each item's text into { slot, rarity, name, base, mods, markers, runes }.
-   pobb.in / pob.codes links can't be fetched from a browser page (no CORS), so we ask for the code. */
+   A pobb.in link works too: a browser page can't read pobb.in (no CORS), so our service fetches the code behind
+   it. Links from other sites are not read: we ask for the code. */
 (() => {
   const SLOT = { "Weapon 1": "weapon", "Weapon 2": "offhand", Helmet: "helmet", "Body Armour": "body", Gloves: "gloves",
     Boots: "boots", Amulet: "amulet", "Ring 1": "ring1", "Ring 2": "ring2", "Ring 3": "ring3", Belt: "belt",
@@ -9,7 +10,17 @@
 
   async function inflate(code) {
     let s = code.trim().replace(/\s+/g, "");
-    if (/^https?:\/\//i.test(s)) throw new Error("That's a link. Open it, use its \"Copy\" / \"Export\" button to copy the build code, and paste the code here.");
+    if (/^(https?:\/\/)?(www\.)?pobb\.in\//i.test(s)) {
+      const local = ["127.0.0.1", "localhost"].includes(location.hostname);
+      const api = window.COST_API || (local ? "http://127.0.0.1:8080" : "https://api.costofexile.com");
+      let r;
+      try { r = await fetch(`${api}/v1/pob?u=${encodeURIComponent(s)}`, { signal: AbortSignal.timeout(15000) }); }
+      catch { throw new Error("Couldn't reach pobb.in just now. Try again, or open the link and paste the build code."); }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.code) throw new Error(j.detail || "Couldn't read that pobb.in link. Open it and paste the build code.");
+      s = j.code;
+    }
+    if (/^https?:\/\//i.test(s)) throw new Error("Only pobb.in links can be read. Open that link, use its \"Copy\" / \"Export\" button to copy the build code, and paste the code here.");
     s = s.replace(/-/g, "+").replace(/_/g, "/");
     s += "=".repeat((4 - (s.length % 4)) % 4);
     let bytes;
