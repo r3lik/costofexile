@@ -358,6 +358,17 @@ test("beta and live share one set of saved characters (not prices or settings); 
   await ctx.close();
 });
 
+test("the Graveyard names each top item's type (nobody knows what an 'Empyrean Strap' is)", async () => {
+  const { ctx, page, errors } = await open();
+  await page.goto(server.url + "/graveyard");
+  await page.waitForSelector("#tb tr.row");
+  await page.waitForSelector("#tb tr.det li");                                 // the week's costliest opens by itself
+  assert.deepEqual(await page.$$eval("#tb tr.det li .inm", (l) => l.map((x) => x.textContent.replace(/\s+/g, " ").trim())),
+    ["Empyrean Strap Fine Belt", "Soul Grasp Unset Ring", "Seething Ultimate Life Flask"]);   // no type where the name already says it
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("'Characters' lists the saved characters to switch between, once there are two", async () => {
   const { ctx, page, errors } = await open();
   await importPob(page);

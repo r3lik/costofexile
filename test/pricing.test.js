@@ -4,7 +4,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const { site } = require("./helpers");
 const { T } = site(["pricing.js"]);
-const { CoeCheapEnd, wallOf, closeness, lifeRes, byTrial, sharedWins } = T.live._test;
+const { CoeCheapEnd, wallOf, closeness, lifeRes, byTrial, sharedWins, runOrder } = T.live._test;
 
 test("price = the cheapest real listing; one bait listing far under the next is skipped", () => {
   assert.equal(CoeCheapEnd([1, 1.2, 2, 5]), 1);
@@ -71,4 +71,14 @@ test("trial price rule: the cheapest when it sits within the market, the median 
   assert.equal(CoeCheapEnd([1, 1.2, 6, 9, 10], true), 1);        // two agreeing cheap listings are the market
   assert.equal(CoeCheapEnd([1, 1.6, 6, 9, 10], true), 6);
   assert.equal(CoeCheapEnd([0.03, 1, 1.1, 6, 9], true), 1.1);
+});
+
+test("a character's rares are searched most valuable first, flasks and charms last", () => {
+  const o = (l) => runOrder(l).map((x) => x.slot).join(" ");
+  // nothing priced yet: by where the value usually sits
+  assert.equal(o([{ slot: "flask1" }, { slot: "boots" }, { slot: "charm1" }, { slot: "ring2" }, { slot: "weapon" }, { slot: "jewel1" }, { slot: "offhand" }]),
+    "weapon offhand ring2 boots jewel1 flask1 charm1");
+  // a re-price: by what each is worth now; a flask stays last even when it has a price
+  assert.equal(o([{ slot: "weapon", div: 0.02 }, { slot: "flask1", div: 0.5 }, { slot: "offhand", div: 25 }, { slot: "ring1", div: 3 }, { slot: "helmet" }]),
+    "offhand ring1 weapon helmet flask1");
 });

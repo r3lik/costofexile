@@ -210,6 +210,14 @@
     if (fair) { const m = s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; return s.length < 3 || s[0] >= 0.5 * m || s[1] <= 1.5 * s[0] ? s[0] : m; }   // two that agree are a market
     if (s.length >= 3 && s[0] < 0.4 * s[1]) s = s.slice(1);
     return s[0]; }
-  T.live._test = { CoeCheapEnd, wallOf, closeness, lifeRes, byTrial, sharedWins };   // for test/pricing.test.js
+  // The order a character's rares are searched in. The trade site allows only so many searches a minute, so a
+  // full character pauses for a minute or two part-way: what carries the value goes first, and flasks and charms
+  // (a few chaos between them) go last. `div` = the price an item has now, when it has one.
+  const RANK = ["weapon", "offhand", "amulet", "ring", "body", "helmet", "gloves", "boots", "belt", "jewel"];
+  const rankOf = (slot) => { const s = String(slot || ""); if (/^(flask|charm)/.test(s)) return 99; const i = RANK.findIndex((r) => s.startsWith(r)); return i < 0 ? 50 : i; };
+  const runOrder = (list) => list.map((x, n) => ({ x, n, r: rankOf(x.slot) })).sort((a, b) =>
+    (a.r === 99) - (b.r === 99) || (b.x.div ?? -1) - (a.x.div ?? -1) || a.r - b.r || a.n - b.n).map((o) => o.x);
+  T.live.runOrder = runOrder;
+  T.live._test = { CoeCheapEnd, wallOf, closeness, lifeRes, byTrial, sharedWins, runOrder };   // for test/pricing.test.js
 
 })();

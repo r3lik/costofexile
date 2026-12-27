@@ -80,7 +80,9 @@ function api(route, calls) {
   if (url.pathname === "/v1/prices") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
   if (url.pathname === "/v1/history") return json({ days: [], series: {} });
   if (url.pathname === "/v1/graveyard" && route.request().method() === "POST") { SHARES.grave = (SHARES.grave || 0) + 1; SHARES.gravePayload = body.payload; return json({ id: "g1", share: "TESTgrave", token: "tok" }); }
-  if (url.pathname === "/v1/graveyard") return json({ league: url.searchParams.get("league"), count: 0, lost: 0, maxLevel: null, entries: [] });
+  if (url.pathname === "/v1/graveyard") return json({ league: url.searchParams.get("league"), count: 1, lost: 9.9, maxLevel: 88, entries: [
+    { id: "g1", share: "TESTgrave", name: "Fallen Exile", level: 88, asc: "Witchhunter", cls: "Mercenary", value: 9.9, died: "2026-12-23", killer: "Ritual", epitaph: "gg", played: 600, added: 1798260212, priced: 3, nitems: 3, lag: 0, today: 9.9,
+      items: [["Empyrean Strap", "r", 5, "Fine Belt"], ["Soul Grasp", "r", 2, "Unset Ring"], ["Seething Ultimate Life Flask", "r", 1, null]] }] });
   return json({}, 404);
 }
 

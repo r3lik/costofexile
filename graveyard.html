@@ -98,6 +98,7 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
 .det .facts{color:var(--ink-3);font-size:.9rem;margin-top:10px;line-height:1.55}
 .det ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .det li{display:flex;justify-content:space-between;gap:16px;border-bottom:1px dashed #2a2c31;padding-bottom:5px}
+.det li .inm .ity{font:400 .84rem var(--f-body);color:var(--ink-3);margin-left:4px;white-space:nowrap}
 .det li .inm{font-family:var(--f-poe)}.det li .inm.iu{color:var(--u)}.det li .inm.ir{color:var(--r-rare)}
 .det .acts{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding-top:26px}
 .det .acts small{color:var(--ink-3);font-size:.8rem;max-width:200px}
@@ -288,7 +289,7 @@ function details(r) { const t = dt(r.h); return `<tr class="det" id="det-${r.ran
     <div class="facts">Killed by <span class="kb">${esc(r.k)}</span> <br>${full(r.h)} · ${r.p} h played<br>
       ${esc(r.a)} (${r.c}) · level ${r.l}${r.ni ? `<br>${r.np} of ${r.ni} items priced${r.lag > 0 ? `, rares ${r.lag} day${r.lag > 1 ? "s" : ""} after death` : ""}` : ""}</div>
     ${r.td != null && r.v ? `<div class="today">Worth today <span class="gv">${div(r.td)}</span> ${Math.abs(r.td - r.v) / r.v < 0.005 ? `<span class="muted">unchanged</span>` : `<span class="${r.td >= r.v ? "up" : "dn"}">${r.td >= r.v ? "+" : "−"}${fmtN(Math.abs((r.td - r.v) / r.v * 100))}%</span>`}<small>uniques at today's prices, rares as at death</small></div>` : ""}</div>
-  <div><h4>Most valuable items</h4><ol>${r.it.map(([n, rar, v]) => `<li><span class="inm ${rar === "u" ? "iu" : "ir"}">${esc(n)}</span><span class="gv">${div(v)}</span></li>`).join("")}</ol></div>
+  <div><h4>Most valuable items</h4><ol>${r.it.map(([n, rar, v, b]) => `<li><span class="inm ${rar === "u" ? "iu" : "ir"}">${esc(n)}${b ? ` <small class="ity">${esc(b)}</small>` : ""}</span><span class="gv">${div(v)}</span></li>`).join("")}</ol></div>
   <div class="acts"><a class="btn sm" href="character.html#s=${r.id}">Open character ›</a>
 </div>
   </div></td></tr>`; }

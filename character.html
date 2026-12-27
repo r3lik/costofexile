@@ -1005,6 +1005,7 @@ Cost.boot("character.html", async T => {
       sessionStorage.setItem("cost.resume", JSON.stringify({ id: key, at: Date.now(), force: !!force, slots: list.map(x => x.p.it.slot) }));
       location.reload(); return;
     }
+    list = T.live.runOrder(list.map(x => ({ ...x, slot: x.p.it.slot, div: x.p.div })));     // the valuable items first, flasks and charms last
     const jobs = list.map(x => ({ index: x.i, ...x.p.it._live, base: x.p.it.base, mods: x.p.it.mods, force }));
     const names = Object.fromEntries(priced.map((p, i) => [i, p.it.name]));
     if (!jobs.length) return;
