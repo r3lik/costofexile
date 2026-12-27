@@ -26,11 +26,6 @@
 .head h1.bl{font:400 clamp(2.6rem,5.4vw,3.8rem)/1.05 var(--f-poe);letter-spacing:.01em}
 #cname .ap-ren{font:600 .72rem/1 var(--f-body);letter-spacing:.16em;vertical-align:.9em;margin-left:14px;color:var(--t-text);text-transform:uppercase;text-decoration:none}#cname .ap-ren:hover{color:var(--ink)}
 .ap-rf2{display:flex;gap:8px;align-items:center}.ap-rf2 input{font:1.3rem var(--f-body);max-width:16em}
-.build{display:flex;align-items:center;gap:14px;margin-top:10px;font-family:var(--f-poe);color:var(--ink)}
-.build .lvl{display:inline-flex;align-items:baseline;gap:7px;padding:4px 12px 5px;border:1px solid var(--rule);background:linear-gradient(#1a1b1e,#0e0f11);box-shadow:inset 0 1px 0 #ffffff12,inset 0 -2px 0 #0009}
-.build .lvl small{font-size:.95rem;color:var(--ink-2)}.build .lvl b{font-weight:400;font-size:1.55rem;line-height:1;color:#d9d6cf}
-.build .cl{font-size:1.55rem;line-height:1.1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.build .cl small{font-size:1.05rem;color:var(--ink-3)}
-@media (max-width:700px){.build{gap:10px}.build .lvl b,.build .cl{font-size:1.25rem}}
 .meta{color:var(--ink-2);display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-top:10px}
 /* one plain line for level, class and stage: no badge */
 .meta .who-line{font:400 1.2rem/1.3 Georgia,"Times New Roman",serif;color:var(--ink);margin-right:4px}
@@ -150,7 +145,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .stab .betapill{margin-left:6px;padding:0 5px;font:700 .6rem/1.5 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);vertical-align:3px}
 .stab.fresh::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-left:6px;vertical-align:4px;animation:uppulse 1.8s ease-in-out infinite}
 @keyframes uppulse{50%{opacity:.25}}
-.ap-addp{font-size:.86rem;color:var(--ink-4)}.ap-addp:hover{color:var(--ink)}.ap-addp[hidden]{display:none}
+.ap-addp{font-size:.86rem;font-weight:400;color:var(--ink-4);text-decoration:none}.ap-addp:hover{color:var(--ink)}.ap-addp[hidden]{display:none}
 .btn.upgo{border-color:color-mix(in srgb,var(--ok) 60%,transparent)}.btn.upgo .upar{font-size:.9em}.btn.upgo .betapill{margin-left:6px;padding:0 4px;font:700 .56rem/1.5 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 55%,transparent)}
 .band .cell.go{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;flex-wrap:nowrap}.band .cell.go .btn{white-space:nowrap}
 .upnext{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;column-gap:8px;align-items:center;width:100%;margin-top:14px;padding:11px 12px;border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 7%,transparent);color:var(--ink)}
@@ -748,7 +743,7 @@ Cost.boot("character.html", async T => {
     <div><h1 id="cname" class="${bl ? "bl" : ""}">${T.esc(shownName)}${RO ? "" : `<button class="lnk ap-ren" id="rename" title="Rename this character">rename</button>`}</h1>
     <div class="meta"><span class="who-line">${[C.level ? "Lv " + T.esc(C.level) : "", C.cls && C.cls !== C.asc ? T.esc(C.cls) : "", unnamed ? "" : T.esc(C.asc && C.asc !== "—" ? C.asc : C.cls || ""), T.esc(C.stage || "")].filter(Boolean).join(" · ")}</span>
       <span class="badge ${now.startsWith("HC ") ? "hc" : "sc"}" title="the league this character is in now">${T.esc(now)}</span>
-      ${died ? `<span class="badge hc">${T.skull()}Died in HC</span>` : ""}<span class="badge">${C.source === "paste" ? "pasted from the game" : "from PoB"}</span>${!RO && C.items.length && MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="How many times your share link was opened. Click to open it.">${eye(MY_SHARE.views)}</a>` : ""}${!RO && C.source !== "paste" && !+(localStorage.getItem("cost.played." + key) || 0) ? `<button class="lnk ap-addp" id="addplayed" title="Paste the game's /played line to see gear value per hour played">add time played</button>` : ""}</div>
+      ${died ? `<span class="badge hc">${T.skull()}Died in HC</span>` : ""}<span class="badge">${C.source === "paste" ? "pasted from the game" : "from PoB"}</span>${!RO && C.items.length && MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="How many times your share link was opened. Click to open it.">${eye(MY_SHARE.views)}</a>` : ""}${!RO && C.source !== "paste" && !+(localStorage.getItem("cost.played." + key) || 0) ? `<button class="lnk ap-addp" id="addplayed" title="Paste the game's /played line to see gear value per hour played">+ time played</button>` : ""}</div>
     <div class="ap-played" id="played"></div>
     ${died ? '<div class="ap-played ap-rip" id="rip"></div>' : ""}</div></div>
     <div class="acts">
