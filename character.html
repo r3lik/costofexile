@@ -93,8 +93,11 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
   .band{--band-h:68px}
   .band .cell{padding:0 12px}.band .big{font-size:1.45rem}.band .tot .big{font-size:1.9rem}.band .tot .lab{font-size:.82rem}
   .band .prog .ticks{display:none}.band .prog{min-width:0}
+  /* three short lines at most, so nothing is cut off by the band's fixed height */
+  .band .prog .lab{font-size:.84rem;white-space:nowrap}.band .prog .pw{display:none}
+  .band .prog .psub{margin-top:0;font-size:.76rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .band .go .l{display:none}.band .go .s{display:inline}.band .go .btn{padding:8px 12px}
-  .band .go .warn{font-size:.8rem;max-width:9em}
+  .band .go .warn{font-size:.74rem;line-height:1.2;max-width:10em}
 }
 
 /* top row: equipment doll · Needs a price; the priced items fill the full width below as a card grid */
@@ -1012,7 +1015,7 @@ Cost.boot("character.html", async T => {
     ${B ? `<div class="cell alt"><span class="lab">At ${B.lab} prices</span><span class="v">${B.fmt(B.total)} <span class="${dB >= 0 ? "up" : "down"}">${dB >= 0 ? "+" : ""}${T.fmtN(dB)}%</span></span></div>`
       : `<div class="cell alt"><span class="lab">Same in</span><span class="num v">${["div", "chaos", "ex"].filter(k => k !== T.pickUnit(total)).map(k => T.price(total, k)).join(" ")}</span></div>`}
     <div class="cell rng"><span class="lab">Likely range, priced items</span><span class="v">${T.price(lo)} – ${T.price(hi)}</span></div>
-    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} items priced</span>${when ? `<span class="psub">${when}</span>` : ""}<span class="ticks" title="One box per item: filled when it has a price, empty when it doesn't yet">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : RUN.state[i] === "searching" ? "run" : ""}" title="${T.esc(p.it.name || p.it.base || "item")}: ${p.div != null ? "priced" : RUN.state[i] === "searching" ? "searching" : "no price yet"}"></i>`).join("")}</span></div>
+    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} <span class="pw">items </span>priced</span>${when ? `<span class="psub">${when}</span>` : ""}<span class="ticks" title="One box per item: filled when it has a price, empty when it doesn't yet">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : RUN.state[i] === "searching" ? "run" : ""}" title="${T.esc(p.it.name || p.it.base || "item")}: ${p.div != null ? "priced" : RUN.state[i] === "searching" ? "searching" : "no price yet"}"></i>`).join("")}</span></div>
     ${go ? `<div class="cell go">${go}</div>` : ""}
   </div>`;
   bandStuck();

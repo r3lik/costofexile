@@ -385,6 +385,20 @@ test("the Graveyard names each top item's type (nobody knows what an 'Empyrean S
   await ctx.close();
 });
 
+test("on a phone the summary band shows its lines whole (nothing cut off by its fixed height)", async () => {
+  const { ctx, page, errors } = await open({ helper: true, width: 390, height: 800 });
+  await importPob(page);
+  await page.waitForFunction(() => /6 of 6/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
+  await page.evaluate(() => document.fonts.ready);
+  const r = await page.evaluate(() => { const b = document.querySelector("#band").getBoundingClientRect();
+    return [...document.querySelectorAll("#band .cell")].filter((c) => c.offsetParent).flatMap((c) => [...c.children]).filter((x) => x.offsetParent && x.getBoundingClientRect().height)
+      .map((x) => { const q = x.getBoundingClientRect(); return { c: x.className, top: Math.round(q.top - b.top), bottom: Math.round(b.bottom - q.bottom), right: Math.round(innerWidth - q.right) }; }); });
+  assert.ok(r.length >= 4 && r.every((x) => x.top >= 0 && x.bottom >= 0 && x.right >= 0), JSON.stringify(r));
+  assert.match(await page.textContent("#band .prog .psub"), /Rares priced/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("'Switch character' on the character page lists the saved characters, once there are two", async () => {
   const { ctx, page, errors } = await open();
   await importPob(page);
