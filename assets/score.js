@@ -86,10 +86,10 @@
   const FEW = 6; // fewer priced listings than this: confidence capped at low (1 bar)
   T.scoreLive = (p) => {
     const why = [], priced = p.seen ?? p.prices?.length ?? p.listings ?? 0;
-    // p.by: on a shared link, where the sharer's price came from. Their own search rates the same for a visitor as it did for them.
+    // p.by: on a shared link, where the sharer's price came from. The sharer's own search rates the same for a visitor as it did for them.
     const own = p.source === "you" || p.by === "you";
     const total = p.total ?? (own ? p.listings : null), n = total ?? p.listings ?? 0;
-    why.push([p.source === "you" ? "From your own trade search" : own || !p.contributors ? "From the owner's trade search" : `Shared by ${p.contributors} player${p.contributors === 1 ? "" : "s"}' trade searches`, 1]);
+    why.push([p.source === "you" ? "From your own trade search" : own || !p.contributors ? "From the trade search of whoever shared this link" : `Shared by ${p.contributors} player${p.contributors === 1 ? "" : "s"}' trade searches`, 1]);
     if (total != null) why.push([`${T.fmtN(total)}${total >= 10000 ? "+" : ""} matching listing${total === 1 ? "" : "s"} on the trade site${total >= 200 ? ": a deep market" : total < 5 ? ": a thin market" : ""}`, total >= 30 ? 1 : total < 5 ? -1 : 0]);
     const L = clamp(Math.log10(Math.max(n, 1)) / Math.log10(200));
     let f = 0.45 + 0.55 * L;
