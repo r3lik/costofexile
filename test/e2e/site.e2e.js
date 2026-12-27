@@ -162,6 +162,9 @@ test("a share link shows the prices its owner saw, not our cache's; its notice c
   await importPob(own.page);
   await own.page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
   const total = await own.page.textContent("#band .cell.tot .big");
+  const confs = () => [...document.querySelectorAll(".conf")].filter((x) => !x.closest("#confbox") && /trade search/.test(x.title || "")).map((x) => x.className + "|" + (x.title || "").split("\n")[0]).sort();
+  const ownConf = await own.page.evaluate(confs);
+  assert.match(await own.page.textContent("#mixkey"), /Share of gear value: .*good or high [\d.]+% \(\d+ items?\).*low [\d.]+% \(\d+ items?\)/);
   await own.page.click("#share");                                                // shares the character as it looks now, prices included
   await own.page.waitForFunction(() => /Link copied/.test(document.querySelector("#share")?.textContent || ""));
   await own.ctx.close();
@@ -180,6 +183,8 @@ test("a share link shows the prices its owner saw, not our cache's; its notice c
     assert.match(await page.textContent("#notes"), /Shared character/);
     assert.match(await page.textContent("#notes .ap-shared"), /worth .+ on \d+ \w+ \d{4} · /);   // one short line
     assert.doesNotMatch(await page.textContent("#notes"), /today's prices/);
+    assert.ok(ownConf.length >= 5, "confidence marks found: " + ownConf.length);
+    assert.deepEqual(await page.evaluate(confs), ownConf);                       // and the same confidence, item by item
     assert.ok(parseFloat(await page.textContent("#band .cell.tot .big")) > 100, "the unique shows the price it was shared at");
     assert.ok(Math.abs(parseFloat(await page.textContent("#band .cell.tot .big")) - (parseFloat(total) + 100)) < 1);   // the owner's total (plus the 100 added above), not 5 x 9 div
     assert.doesNotMatch(await page.textContent("#band"), /45/);

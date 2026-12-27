@@ -780,7 +780,12 @@ Cost.boot("character.html", async T => {
   if (kp) kp.onclick = () => { CostPoB.keepShared(key); location.replace("character.html?c=" + key); };
   const buildPayload = () => ({ v: 1, char: { ...C, items: C.items.map(shareItem), savedAt: undefined }, league: T.snap.league, at: Date.now(),
       total: Math.round(total * 10) / 10,
-      px: priced.map(p => p.src === "live" ? { div: p.it._live.price.div, listings: p.it._live.price.listings, spread: p.it._live.price.spread, at: p.it._live.price.at } : null),
+      // each rare's price with the evidence behind it, so the link rates confidence exactly as this page does
+      px: priced.map(p => { if (p.src !== "live") return null; const q = p.it._live.price, o = { div: q.div, listings: q.listings, spread: q.spread, at: q.at, by: q.by || q.source };
+        for (const k of ["total", "wall", "seen", "close", "contributors", "mode"]) if (q[k] != null) o[k] = q[k];
+        if (q.ceil) o.ceil = { div: q.ceil.div ?? null, total: q.ceil.total ?? null };
+        if (q.left) o.left = { n: q.left.n, div: q.left.div };
+        return o; }),
       upx: priced.map(p => p.src !== "live" && p.div != null ? Math.round(p.div * 1e4) / 1e4 : null),
       played: playedMin || undefined, died: died || undefined, rip: rip || undefined });
   const sh = document.querySelector("#share");
@@ -1174,8 +1179,9 @@ Cost.boot("character.html", async T => {
   document.querySelector("#confbox").innerHTML = `<div class="lab2"><span class="badge ${tag(T.snap.league).toLowerCase()}">${tag(T.snap.league)}</span> Total ${T.price(total)} at ${T.esc(T.snap.league)} prices</div>
     <div class="ap-range">Likely between ${T.price(lo)} and ${T.price(hi)}</div>
     ${total ? `<div class="ap-overall">Overall: <b>${total && Lw / total > 0.5 ? "low" : T.confWord(wScore)}</b> <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
-    <div class="ap-mix" title="share of the total by confidence"><span style="flex:${H};background:var(--ok)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
-    <div class="small muted"><span style="color:var(--ok)">■</span> good or high ${T.fmtN(total ? H / total * 100 : 0)}% &nbsp; <span style="color:var(--div)">■</span> fair ${T.fmtN(total ? F / total * 100 : 0)}% &nbsp; <span style="color:var(--neg)">■</span> low ${T.fmtN(total ? Lw / total * 100 : 0)}%</div>
+    <div class="ap-mix" title="Share of gear value by price confidence"><span style="flex:${H};background:var(--ok)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
+    <div class="small muted" id="mixkey">Share of gear value: ${[["ok", "good or high", H, 50, 101], ["div", "fair", F, 25, 50], ["neg", "low", Lw, 0, 25]].map(([c, w, v, a, b]) => { const n = priced.filter(p => p.div > 0 && p.conf.score >= a && p.conf.score < b).length;
+      return `<span style="color:var(--${c})">■</span> ${w} ${T.fmtN(total ? v / total * 100 : 0)}% <span class="mixn">(${n} item${n === 1 ? "" : "s"})</span>`; }).join(" &nbsp; ")}</div>
     ${heavyHtml}
     ${flagged.length ? `<p class="ap-warn">${T.skull()} ${flagged.map(p => T.esc(p.it.name) + (kind(p.it) ? ` (${kind(p.it).toLowerCase()})` : "")).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}
     ${unpriced.length ? `<p class="ap-note">${unpriced.length} item${unpriced.length > 1 ? "s" : ""} not priced yet. The total covers only the priced items.</p>` : ""}
