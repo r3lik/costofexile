@@ -913,6 +913,14 @@ Cost.boot("character.html", async T => {
   if (rEl && died && !RO) {
     rEl.insertAdjacentHTML("beforeend", `<span class="gy-st" id="gyst">${grave ? `· <a href="graveyard">In the Graveyard</a> <button class="lnk" id="gyrm">remove</button>`
       : T.hc ? `· <button class="lnk" id="gyadd">Add to the Graveyard</button>` : ""}</span>`);
+    // what the Graveyard lists it at: an item's price there is fixed when first listed, so it can differ from this page
+    if (grave && hcTwin) {
+      const cache = window.__gyList ||= {};
+      (cache[hcTwin.id] ||= fetch(`${T.live.api}/v1/graveyard?league=${encodeURIComponent(hcTwin.id)}`).then(r => r.ok ? r.json() : null).catch(() => null)).then(g => {
+        const e = g?.entries?.find(x => x.id === grave.id), a = document.querySelector("#gyst a");
+        if (e?.value && a && !a.dataset.v) { a.dataset.v = "1"; a.insertAdjacentHTML("afterend", ` <span class="gy-at" title="The Graveyard keeps each item's price from when it was first listed, so re-pricing here doesn't change it. To list it at today's prices, remove it and add it again.">at ${T.price(e.value)} (prices when listed)</span>`); }
+      });
+    }
     document.querySelector("#gyrm")?.addEventListener("click", async () => { if (!confirm(`Take ${C.name} off the public Graveyard?`)) return; await gyRemove(); T.emit(); });
     document.querySelector("#gyadd")?.addEventListener("click", async e => { e.target.textContent = "adding…";
       try { await gyPublish(); T.emit(); } catch (err) { e.target.outerHTML = `<span class="ap-warn">${T.esc(err.message)}</span>`; } });
