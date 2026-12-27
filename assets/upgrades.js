@@ -50,7 +50,7 @@
         res[slot] = { goal, at: r.at, total: r.total, searchId: r.searchId, now: r.now, cfg: r.cfg, mode: r.mode, err: r.err || undefined,
           listings: top.map(({ l }) => ({ name: l.name, base: l.base, frame: l.frame, div: l.div, amount: l.amount, currency: l.currency, ilvl: l.ilvl, iid: l.iid,
             mods: { i: cut(l.mods?.i), e: cut(l.mods?.e), f: cut(l.mods?.f), d: cut(l.mods?.d), r: cut(l.mods?.r) } })),
-          scores: top.map(({ s }) => ({ gain: s.gain, pct: s.pct, diff: s.diff })) };
+          scores: top.map(({ s }) => ({ gain: s.gain, pct: s.pct, diff: s.diff, defs: s.defs })) };
       }
       const all = Object.values(res);
       if (!all.some((r) => r.listings.length)) return null;
@@ -113,6 +113,12 @@
 
       const seg = GOALS.map(([g, full, short]) => `<button aria-pressed="${st.goal === g}" data-goal="${g}" title="${full}"><span class="lg">${full}</span><span class="sh">${short}</span></button>`).join("");
       const chips = (name, list, cur, fmt) => `<span class="seg useg">${list.map((v) => `<button aria-pressed="${cur === v}" data-${name}="${v}">${fmt(v)}</button>`).join("")}</span>`;
+      // the listing's own armour / evasion / energy shield next to the equipped item's (both at 20% quality, as the trade site lists them)
+      const DEFN = { ar: "armour", ev: "evasion", es: "ES" };
+      const defLine = (x, it) => { const now = R(it.slot)?.now || {};
+        const parts = Object.keys(DEFN).filter((k) => x.defs?.[k] > 0 || now[k] > 0).map((k) => { const a = Math.round(x.defs?.[k] || 0), b = Math.round(now[k] || 0);
+          return `<b class="num">${T.fmtN(a)}</b> ${DEFN[k]}${b && a !== b ? ` <span class="${a < b ? "dn" : "up"}">(yours ${T.fmtN(b)})</span>` : b ? " (same as yours)" : ""}`; });
+        return x.defs && parts.length ? `<div class="udef">${parts.join(" · ")}</div>` : ""; };
       const card = (x, it) => {
         const l = x.l, rar = FRAME[l.frame] || "rare";
         const mods = [...(l.mods.i || []), ...(l.mods.e || []), ...(l.mods.f || []), ...(l.mods.d || []), ...(l.mods.r || [])];
@@ -126,6 +132,7 @@
         return `<li class="ucard">
           <div class="uh"><span class="unm r-${rar}">${T.esc(l.name || l.base)}</span><span class="upx">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</span></div>
           <div class="ugain">${gainTxt(x)}</div>
+          ${defLine(x, it)}
           ${losses ? `<div class="uloss">${losses}</div>` : ""}
           ${you ? `<div class="uyou">${you}</div>` : ""}
           <div class="ufoot"><details class="umods"><summary>${T.esc(l.base)} · mods</summary><ul>${mods.map((m) => `<li>${T.esc(plain(m))}</li>`).join("")}</ul></details>

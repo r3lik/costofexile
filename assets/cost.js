@@ -205,6 +205,8 @@
       const tip = `${this.fmtN(all.div)} div · ${this.fmtN(all.chaos)} chaos · ${this.fmtN(all.ex)} ex`;
       return `<span class="price" title="${tip}"><span class="num">${this.fmtN(v)}</span><span class="cur ${unit}">${label}</span></span>`;
     },
+    /* An armour piece's own figures (from the pricing service), as the game writes them: [["Energy Shield", 1482], ...] */
+    defs(own) { return own ? [["ar", "Armour"], ["ev", "Evasion Rating"], ["es", "Energy Shield"]].filter(([k]) => own[k] > 0).map(([k, n]) => [n, own[k]]) : []; },
     ago(iso) {
       const m = Math.round((Date.now() - new Date(iso)) / 60000);
       return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;

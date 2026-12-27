@@ -487,10 +487,12 @@ test("with the helper, a fresh import prices its rares; prices carry their evide
   assert.match(await page.textContent("#confbox"), /Overall:.*weighted by value/s);
   assert.match(await page.textContent(".sideconf .rule"), /Price confidence/);
   assert.match(await page.textContent(".ap-heavy"), /Beast Dome\s*Helmet|Doom Core\s*Weapon|Oblivion Shell\s*Body armour|Sorrow Spur\s*Boots|Skull Finger\s*Ring/);   // the kind of item beside a rare's name
+  assert.match(await page.evaluate(() => TIP.html("helmet").html), /Evasion Rating: <\/span><span class="w num">678</);   // and on the hover card
   // the item page explains the price
   await page.goto(server.url + "/item.html?c=" + new URL(page.url()).searchParams.get("c") + "&s=helmet");
   await page.waitForSelector(".it-rng");
   assert.match(await page.textContent(".it-rng"), /Price range/);
+  assert.match(await page.textContent(".it-card .def"), /^Evasion Rating: 678$/);   // the item's own defence, as the game writes it
   assert.match(await page.textContent(".why"), /listings at about this price/);
   assert.match(await page.textContent(".why"), /240 matching listings/);
   assert.deepEqual(errors, []);
@@ -515,6 +517,7 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   const cards = await page.textContent("#upg .ucards");
   assert.match(cards, /Your life 2.381 → /);
   assert.match(cards, /still capped/);                                           // −10 lightning with 24 to spare
+  assert.match(await page.textContent("#upg .ucard .udef"), /^\d[\d\u202f,. ]* evasion \(yours 678\)$/);   // the listing's own evasion next to the equipped item's
   assert.match(await page.textContent("#upg .unow"), /1 more would uncap a resistance/);   // −18 fire with 5 to spare: hidden by default
   assert.match(await page.textContent("#upg .uset summary"), /up to 1 div each/);    // first budget follows what the gear is worth (about 3 div)
   assert.match(await page.textContent("#upg .ubuys"), /Best buys/);
