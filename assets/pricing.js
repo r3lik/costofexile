@@ -47,6 +47,7 @@
 
   // an equipped item as the Upgrades endpoints want it. imp/rmods (implicit and rune lines) exist on characters
   // imported since the site started keeping them; without them our API compares explicit mods only.
+  const ownSeen = new Map(), ownKey = (it) => [it.base, it.quality || 0, ...(it.mods || []), "|", ...(it.rmods || [])].join("\n");
   const upItem = (item) => ({ base: item.base, rarity: item.rarity, mods: (item.mods || []).slice(0, 20), quality: item.quality || undefined,
     imp: Array.isArray(item.imp) ? item.imp.slice(0, 6) : undefined, rmods: Array.isArray(item.rmods) ? item.rmods.slice(0, 8) : undefined });
 
@@ -98,6 +99,17 @@
         if (price) price.left = a.left || null;
         return { ...a, price };
       });
+    },
+    /* Each item's own armour / evasion / energy shield, for items that get no search (uniques). Fills it._own.
+       Asked once per item per page; quietly does nothing when the service is unreachable. */
+    async own(items) {
+      const need = items.filter((it) => it.base && !ownSeen.has(ownKey(it)));
+      if (need.length) try {
+        const r = await fetch(`${API}/v1/own`, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items: need.slice(0, 30).map(upItem) }), signal: AbortSignal.timeout(6000) });
+        if (r.ok) (await r.json()).own.forEach((o, i) => ownSeen.set(ownKey(need[i]), o));
+      } catch (e) { console.warn("pricing API unreachable:", e); }
+      items.forEach((it) => { const o = ownSeen.get(ownKey(it)); if (o) it._own = o; });
     },
     /* Open an item's search on the trade site. With the helper, the search is created with the player's login and
        opened by id (every filter shows). Without it, fall back to the long link. */

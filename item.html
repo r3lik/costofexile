@@ -83,6 +83,7 @@ Cost.boot("character.html", async T => {
     const L = await T.live.load(back || "single", [IT], T.snap.league);
     if (L && L[0]) IT._live = L[0];
   }
+  if (IT.rarity === "unique") await T.live.own([IT]);   // its own armour / evasion / energy shield
   const A = T.appraise(IT), isU = IT.rarity === "unique", u = A.u || null, div = A.div, n = A.n;
   const units = div == null ? null : T.toUnits(div), best = div == null ? null : T.pickUnit(div);
   const modCls = m => m.startsWith("Fractured") ? "fr" : m.startsWith("Desecrated") ? "ds" : "";
@@ -93,7 +94,7 @@ Cost.boot("character.html", async T => {
     <div class="it-card r-${IT.rarity}">
       <div class="tt-h"><div class="nm">${T.esc(IT.name)}</div>${IT.base && IT.base !== IT.name ? `<div class="bs">${T.esc(IT.base)}</div>` : ""}</div>
       <div class="bd"><div class="it-icon">${CostIcons.itemIcon(IT, T, 92, true)}</div><div class="tag">${T.esc(IT.rarity[0].toUpperCase() + IT.rarity.slice(1))} · ${T.esc(u?.category || IT.slot)}</div>
-      ${T.defs(IT._live?.own).map(([n, v]) => `<div class="def"><span>${n}: </span><b class="num">${T.fmtN(v)}</b></div>`).join("")}
+      ${T.defs(IT._live?.own || IT._own).map(([n, v]) => `<div class="def"><span>${n}: </span><b class="num">${T.fmtN(v)}</b></div>`).join("")}
       ${(IT.mods || []).length ? `<div class="sep"></div>` : ""}
       ${(IT.mods || []).map(m => `<div class="mod ${modCls(m)}">${T.esc(m)}</div>`).join("")}
       ${(IT.markers || []).includes("corrupted") ? `<div class="sep"></div><div style="color:var(--neg)">Corrupted</div>` : ""}</div>

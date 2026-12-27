@@ -488,6 +488,8 @@ test("with the helper, a fresh import prices its rares; prices carry their evide
   assert.match(await page.textContent(".sideconf .rule"), /Price confidence/);
   assert.match(await page.textContent(".ap-heavy"), /Beast Dome\s*Helmet|Doom Core\s*Weapon|Oblivion Shell\s*Body armour|Sorrow Spur\s*Boots|Skull Finger\s*Ring/);   // the kind of item beside a rare's name
   assert.match(await page.evaluate(() => TIP.html("helmet").html), /Evasion Rating: <\/span><span class="w num">678</);   // and on the hover card
+  // a unique gets no search: its figures are asked for on their own
+  assert.match(await page.evaluate(() => TIP.html(JSON.parse(localStorage.getItem("cost.char." + new URL(location.href).searchParams.get("c"))).items.find((i) => i.rarity === "unique").slot).html), /Armour: <\/span><span class="w num">321</);
   // the item page explains the price
   await page.goto(server.url + "/item.html?c=" + new URL(page.url()).searchParams.get("c") + "&s=helmet");
   await page.waitForSelector(".it-rng");

@@ -19,7 +19,7 @@
   // trade listings tag mods: "+30% to [Resistances|Fire Resistance]" -> "+30% to Fire Resistance"
   const plain = (s) => String(s).replace(/\[[^\]|]*\|([^\]]*)\]/g, "$1").replace(/\[([^\]|]*)\]/g, "$1");
   // what an upgrade adds, in real stats: "+30 life, +25% res" (the combined goal's sum is never shown as a number)
-  const parts = (d, T) => [["life", "life"], ["res", "% res"], ["esm", "ES"]].filter(([k]) => d[k] > 0)
+  const parts = (d, T) => [["life", "life"], ["res", "% res"], [d.esp != null ? "esp" : "esm", "ES"]].filter(([k]) => d[k] > 0)   // esp: an armour piece's whole ES
     .map(([k, u]) => `+${T.fmtN(Math.round(d[k]))}${u.startsWith("%") ? "" : " "}${u}`).join(", ");
   const vNum = (v) => (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10);
 
@@ -96,7 +96,7 @@
       const gainTxt = (x) => st.goal === "all" ? (parts(x.diff, T) || "better overall")
         : `+${T.fmtN(vNum(x.gain))} ${UNIT[st.goal]}${mine ? ` (+${T.fmtN(Math.round(x.gain / mine * 1000) / 10)}% of yours)` : x.pct != null ? ` (+${x.pct}% of this item's)` : ""}`;
       const nowTxt = (now) => st.goal === "all"
-        ? `now ${T.fmtN(Math.round(now.life || 0))} life, ${T.fmtN(Math.round(now.res || 0))}% res${now.esm ? `, ${T.fmtN(Math.round(now.esm))} ES` : ""}`
+        ? `now ${T.fmtN(Math.round(now.life || 0))} life, ${T.fmtN(Math.round(now.res || 0))}% res${(now.esp ?? now.esm) ? `, ${T.fmtN(Math.round(now.esp ?? now.esm))} ES` : ""}`
         : `now ${T.fmtN(vNum(now[st.goal] || 0))} ${UNIT[st.goal]}`;
       const rows = items.map((it) => {
         const r = R(it.slot), now = r?.now;
@@ -124,7 +124,7 @@
         const mods = [...(l.mods.i || []), ...(l.mods.e || []), ...(l.mods.f || []), ...(l.mods.d || []), ...(l.mods.r || [])];
         // what drops: shown in red so a trade-off is obvious; gains beyond the headline are left out (less to read)
         // a resistance that stays at its cap after the swap is no loss: shown grey. One that drops below it: red, with the new figure.
-        const losses = Object.entries(x.diff).filter(([k, v]) => v < 0 && k !== "all" && k !== "esm" && DIFF[k] && !(st.goal === "all" && k === "es") && !(k === "res" && CS?.res))
+        const losses = Object.entries(x.diff).filter(([k, v]) => v < 0 && k !== "all" && k !== "esm" && DIFF[k] && !(k === "res" && CS?.res))
           .slice(0, 4).map(([k, v]) => { const ra = resAfter(k, v);
             return ra === false ? `<span class="okd">−${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}, still capped</span>`
               : ra ? `<span class="dn">${DIFF[k]} ${ra[0]}% → ${ra[1]}%</span>` : `<span class="dn">−${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}</span>`; }).join("");
@@ -197,7 +197,7 @@
           ${CS?.res ? `<label class="ukeep" title="Uses the resistances PoB worked out for this character"><input type="checkbox" id="usafe"${safeOnly ? " checked" : ""}> Hide items that would uncap a resistance</label>` : ""}
           <ul class="unote ubul">
             <li>Shows the strongest items within your price, of the same armour type as yours${ctx.level ? `, wearable by level ${Math.min(100, ctx.level + 3)}` : ""}.</li>
-            ${st.goal === "all" ? "<li>Life, resistance and energy shield count together, so one may drop a little.</li>" : ""}${st.goal === "dps" ? "<li>The weapon's own physical DPS, not your skills' damage.</li>" : ""}
+            ${st.goal === "all" ? "<li>Life, resistance and energy shield count together, so one may drop a little. Armour counts all its energy shield, not just the mod.</li>" : ""}${st.goal === "dps" ? "<li>The weapon's own physical DPS, not your skills' damage.</li>" : ""}
             <li>Life and resistance from runes isn't counted, yours or theirs: you socket your own.</li>
             ${keeps.length ? `<li>Always kept: ${keeps.join(", ")}.</li>` : ""}
             ${items.some((it) => !Array.isArray(it.imp)) ? "<li>Imported before implicits were kept: import this character again to count them.</li>" : ""}
