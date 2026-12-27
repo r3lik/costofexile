@@ -162,7 +162,7 @@ test("a share link shows the prices its owner saw, not our cache's; its notice c
   await importPob(own.page);
   await own.page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
   const total = await own.page.textContent("#band .cell.tot .big");
-  const confs = () => [...document.querySelectorAll(".conf")].filter((x) => !x.closest("#confbox") && /trade search/.test(x.title || "")).map((x) => x.className + "|" + (x.title || "").split("\n")[0]).sort();
+  const confs = () => [...document.querySelectorAll(".conf")].filter((x) => !x.closest("#confbox") && /Rare item/.test(x.title || "")).map((x) => x.className + "|" + (x.title || "").split("\n")[0]).sort();
   const ownConf = await own.page.evaluate(confs);
   assert.match(await own.page.textContent("#mixkey"), /Share of gear value: .*good or high [\d.]+% \(\d+ items?\).*low [\d.]+% \(\d+ items?\)/);
   await own.page.click("#share");                                                // shares the character as it looks now, prices included

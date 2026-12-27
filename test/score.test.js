@@ -64,7 +64,7 @@ test("a shared link rates a price as its owner's page did", () => {
   const mine = { source: "you", div: 20, listings: 6, total: 6, wall: 1, seen: 5, close: 0.8, ceil: { div: 90, total: 2 }, at: Date.now() };
   const linked = { ...mine, source: "shared", by: "you" };                       // what a visitor's page holds
   assert.equal(T.scoreLive(linked).score, T.scoreLive(mine).score);
-  assert.ok(T.scoreLive(linked).why.some((w) => /sharer's trade search/.test(w[0])));
+  assert.ok(!T.scoreLive(linked).why.some((w) => /trade search/.test(w[0])));       // and doesn't say whose search it was
   const cached = { source: "shared", contributors: 1, div: 1, listings: 20, total: 20, wall: 3, seen: 10, at: Date.now() };
   assert.equal(T.scoreLive({ ...cached, by: "shared" }).score, T.scoreLive(cached).score);   // a price the owner got from other players keeps its discount
 });
