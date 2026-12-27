@@ -18,6 +18,7 @@
 /* masthead: ritual sigil behind an edge-to-edge wordmark, then headline, tagline, description, facts and the three steps */
 .mast{position:relative;isolation:isolate;padding:26px 0 10px;overflow:clip;text-align:center}
 .mast .sig{position:absolute;left:50%;top:0;width:min(330px,80vw);height:min(330px,80vw);transform:translate(-50%,-6%);color:var(--blood);opacity:.3;z-index:-1;pointer-events:none}
+.mast .sig [data-mark]{display:none}   /* the centre skull sat right behind the wordmark's "of" */
 .mast .sig .spin{transform-origin:200px 200px;animation:spin 300s linear infinite}.mast .sig .spin.rev{animation-direction:reverse}
 @keyframes spin{to{transform:rotate(360deg)}}
 .mast .word{display:inline-block;white-space:nowrap;font:700 100px/1 var(--f-logo);margin:0;background:linear-gradient(#c9c6c0 10%,#6f6c67 55%,#3c3a37 95%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #000)}
