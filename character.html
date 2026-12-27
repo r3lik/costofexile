@@ -341,7 +341,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
       <section><div class="rule"><b>Paid vs market</b> what you logged <a class="rule-more" href="ledger.html">Edit what I paid ›</a></div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
         <p class="ap-note">Paid prices are converted at the Divine rate on the day you bought, so a 15 ex boot bought when 1 div = 290 ex stays 15 ex of that day's money.</p></section>
       <section><details class="fold" id="craftfold"><summary class="rule"><b>Crafting spend</b> <span id="craftsum">minimum</span><span class="fold-cue" aria-hidden="true"></span></summary><table><tbody id="craft"></tbody></table>
-        <p class="ap-note">The game doesn't record what was spent crafting an item. Some mods do leave a mark, though (fractured, desecrated, corrupted, rune sockets), and each mark tells us the least that must have been used. Treat this as a floor, not a cost.</p></details></section>
+        <p class="ap-note">The game doesn't record what was spent crafting an item. Some mods do leave a mark, though (fractured, desecrated, corrupted, rune sockets), and each mark tells us the least that must have been used. Treat this as a floor, not a cost. It isn't added to gear value: that is what the items would sell for now, and their prices already reflect how they were crafted.</p></details></section>
     </div>
   </div>
 </main>
@@ -1171,7 +1171,7 @@ Cost.boot("character.html", async T => {
     + `<tr><td colspan="2"><b>At least</b></td><td class="r"><b>${T.price(floor)}</b></td></tr>`
     : `<tr><td class="muted">No visible craft marks on this gear.</td></tr>`;
   // closed until opened: the line itself carries the answer
-  document.querySelector("#craftsum").innerHTML = marks.length ? `at least <b class="num">${T.price(floor)}</b> went into crafting this gear · ${marks.length} craft${marks.length === 1 ? "" : "s"} we can see` : "no crafting we can see on this gear";
+  document.querySelector("#craftsum").innerHTML = marks.length ? `at least <b class="num">${T.price(floor)}</b> went into crafting this gear · ${marks.length} craft${marks.length === 1 ? "" : "s"} we can see · not part of gear value` : "no crafting we can see on this gear";
 });
 </script>
 </body></html>
