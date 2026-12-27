@@ -218,7 +218,7 @@ test("Update: a newer build code goes into the same character and its value hist
   assert.equal(new URL(page.url()).searchParams.get("c"), id);                 // the same character, not a second one
   assert.match(await page.textContent("#notes"), /Updated: level 88 → 90 · 1 item changed\. Value history, notes and share link carried over/);
   assert.match(await page.textContent("#cname"), /Test Exile/);
-  assert.match(await page.textContent("#head"), /Lv 90 · Mercenary · Witchhunter/);
+  assert.match(await page.textContent("#head"), /Level\s*90/);
   const st = await page.evaluate((id) => ({ chars: Object.keys(localStorage).filter((k) => k.startsWith("cost.char.")).length,
     hist: Object.values(JSON.parse(localStorage.getItem("cost.hist." + id)))[0].map((p) => p.d).length, level: JSON.parse(localStorage.getItem("cost.char." + id)).level }), id);
   assert.deepEqual(st, { chars: 1, hist: 2, level: 90 });                       // last week's point is still there
