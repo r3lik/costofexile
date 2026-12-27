@@ -10,7 +10,9 @@ const F = require("./fixtures");
 let server, browser;
 before(async () => {
   server = await start();
-  browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+  // the stand-in addresses for the live and beta sites (the shared-characters test) always point at this machine
+  const args = ["--host-resolver-rules=MAP coe.localhost 127.0.0.1, MAP *.coe.localhost 127.0.0.1"];
+  browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args } : { args });
 });
 after(async () => { await browser?.close(); server?.close(); });
 
@@ -305,8 +307,12 @@ test("beta and live share one set of saved characters (not prices or settings); 
     return route.abort(); });
   const page = await ctx.newPage();
   page.on("pageerror", (x) => errors.push(String(x.message) + " @ " + page.url() + " :: " + String(x.stack).split("\n").slice(1, 3).join(" | ")));
-  const chars = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("cost.char.")).map((k) => JSON.parse(localStorage.getItem(k)).name).sort());
-  const settle = () => page.waitForFunction(() => localStorage.getItem("cost.sync.on") && !JSON.parse(localStorage.getItem("cost.sync.dirty") || "[]").length, null, { timeout: 10000 });
+  // the beta page reloads itself when the live copy differs, so every look at the page is a retried one
+  const until = async (fn, arg, what) => { const t0 = Date.now(); let last;
+    while (Date.now() - t0 < 20000) { try { last = await page.evaluate(fn, arg); if (last) return last; } catch {} await new Promise((r) => setTimeout(r, 150)); }
+    throw new Error("timed out waiting for " + what + " (last: " + JSON.stringify(last) + ") at " + page.url()); };
+  const names = () => Object.keys(localStorage).filter((k) => k.startsWith("cost.char.")).map((k) => JSON.parse(localStorage.getItem(k)).name).sort().join(",") || "none";
+  const settle = () => until(() => !!localStorage.getItem("cost.sync.on") && !JSON.parse(localStorage.getItem("cost.sync.dirty") || "[]").length && document.readyState === "complete", null, "beta and live to agree");
   // saved on beta before the two were joined
   await page.goto(BETA + "/404.html");
   await page.evaluate(() => { Storage.prototype.setItem.call(localStorage, "cost.char.pob-old", JSON.stringify({ name: "Old Beta Exile", items: [], league: "Conquerors of Wraeclast" })); localStorage.removeItem("cost.sync.on"); localStorage.removeItem("cost.sync.dirty"); });
@@ -319,23 +325,27 @@ test("beta and live share one set of saved characters (not prices or settings); 
   await page.evaluate((id) => { localStorage.setItem("cost.died." + id, "1"); localStorage.setItem("cost.px.X.abc", "{}"); localStorage.setItem("cost.theme", "x"); }, id);
   // ...shows on beta, death mark included; prices and settings stay behind; beta's older character goes across
   await page.goto(BETA + "/character.html?c=" + id);
-  await page.waitForFunction(() => /Test Exile/.test(document.querySelector("#cname")?.textContent || ""), null, { timeout: 15000 });
+  await until(() => /Test Exile/.test(document.querySelector("#cname")?.textContent || ""), null, "the live character on beta");
   await settle();
-  assert.deepEqual(await chars(), ["Old Beta Exile", "Test Exile"]);
+  assert.equal(await until(names, null, "names"), "Old Beta Exile,Test Exile");
   assert.deepEqual(await page.evaluate((id) => [localStorage.getItem("cost.died." + id), localStorage.getItem("cost.px.X.abc"), localStorage.getItem("cost.theme")], id), ["1", null, null]);
-  // a change and a removal made on beta reach the live site, even when the page is left at once
+  // a change and a removal made on beta reach the live site
   await page.evaluate((id) => { CostPoB.rename(id, "Renamed On Beta"); CostPoB.forget("pob-old"); localStorage.setItem("cost.px.Y.def", "{}"); }, id);
+  await settle();
   await page.goto(LIVE + "/character.html?c=" + id);
-  await page.waitForSelector("#cname");
-  if (!/Renamed On Beta/.test(await page.textContent("#cname"))) {               // left before it was sent: the next beta page sends it
-    await page.goto(BETA + "/404.html"); await settle(); await page.goto(LIVE + "/character.html?c=" + id); await page.waitForSelector("#cname"); }
-  assert.match(await page.textContent("#cname"), /Renamed On Beta/);
-  assert.deepEqual(await chars(), ["Renamed On Beta"]);
+  await until(() => /Renamed On Beta/.test(document.querySelector("#cname")?.textContent || ""), null, "beta's rename on live");
+  assert.equal(await until(names, null, "names"), "Renamed On Beta");
   assert.equal(await page.evaluate(() => localStorage.getItem("cost.px.Y.def")), null);
+  // ...even when the beta page is left before it could send: the next beta page sends it
+  await page.goto(BETA + "/404.html"); await settle();
+  await page.evaluate((id) => { const c = JSON.parse(localStorage.getItem("cost.char." + id)); c.name = "Renamed Twice"; localStorage.setItem("cost.char." + id, JSON.stringify(c)); document.querySelector("#coe-bridge").remove(); }, id);   // the frame is gone before anything is sent, as when a tab closes
+  await page.goto(BETA + "/404.html"); await settle();
+  await page.goto(LIVE + "/character.html?c=" + id);
+  await until(() => /Renamed Twice/.test(document.querySelector("#cname")?.textContent || ""), null, "the late rename on live");
   // removed on the live site: gone from beta on its next page
   await page.evaluate((id) => CostPoB.forget(id), id);
-  await page.goto(BETA + "/"); await settle();
-  await page.waitForFunction(() => !Object.keys(localStorage).some((k) => k.startsWith("cost.char.")), null, { timeout: 10000 });
+  await page.goto(BETA + "/");
+  await until(() => !Object.keys(localStorage).some((k) => k.startsWith("cost.char.")) && !!localStorage.getItem("cost.sync.on"), null, "the removal on beta");
   // the dev site is on its own
   await page.goto(DEV + "/404.html");
   assert.equal(await page.locator("#coe-bridge").count(), 0);
