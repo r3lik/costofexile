@@ -41,9 +41,6 @@
 /* phones: the import box comes right after the headline; the description follows it */
 .lede.below{display:none}
 @media (max-width:640px){.mast .lede,.mast .facts{display:none}.lede.below{display:block;margin:22px 0 0}.home{margin-top:18px}}
-/* the hero carries the wordmark, so the bar shows just the sigil until the hero wordmark scrolls away */
-body.home-pg .brand .wm{display:inline-block;max-width:12em;overflow:hidden;white-space:nowrap;transition:max-width .35s ease,opacity .25s ease}
-body.home-pg:not(.wm-gone) .brand .wm{max-width:0;opacity:0}
 
 /* import + rates */
 .home{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:36px;align-items:start;margin-top:28px}
@@ -191,9 +188,6 @@ Cost.heroSigil(document.querySelector("#sig"));
 (() => { const w = document.querySelector(".mast .word");
   const fit = () => { w.style.fontSize = "100px"; const avail = w.parentElement.clientWidth; w.style.fontSize = Math.min(100 * avail / w.scrollWidth, 168) + "px"; };
   fit(); document.fonts.ready.then(fit); addEventListener("resize", fit); })();
-// one wordmark in view: the bar's small wordmark slides in once the big one has scrolled away
-new IntersectionObserver(([e]) => document.body.classList.toggle("wm-gone", !e.isIntersecting), { rootMargin: "-70px 0px 0px 0px" })
-  .observe(document.querySelector(".mast .word"));
 document.querySelector(".soonbox").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) document.querySelector(`.tabs [data-p="${b.dataset.go}"]`).click(); });
 document.querySelector(".tabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
