@@ -44,7 +44,11 @@
 
 .ctl{display:flex;gap:8px;align-items:center}.ctl>label{color:var(--ink-3);font-size:.9rem}
 .ap-chk{display:flex;gap:8px;align-items:center;color:var(--ink-2);font-weight:600;cursor:pointer}
-.ap-chk input{width:18px;height:18px;accent-color:var(--hc);margin:0}.ap-chk .skull{color:var(--hc)}
+/* dark box, red tick: no white checkbox on the dark page */
+.ap-chk input,.ripdlg .pub input{appearance:none;-webkit-appearance:none;box-sizing:border-box;width:18px;height:18px;min-width:0;min-height:0;padding:0;border-radius:0;margin:0;flex:none;cursor:pointer;background:var(--cell);border:1px solid var(--hcb-dim);display:inline-grid;place-items:center}
+.ap-chk input:hover,.ripdlg .pub input:hover{border-color:var(--hc)}
+.ap-chk input:checked::after,.ripdlg .pub input:checked::after{content:"";box-sizing:border-box;width:6px;height:11px;margin-top:-2px;border:solid var(--hc);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.ap-chk input:disabled,.ripdlg .pub input:disabled{opacity:.5;cursor:default}.ap-chk .skull{color:var(--hc)}
 /* the share link's view count: plain text at the end of the tag row, not among the buttons */
 a.ap-views{margin-left:6px}a.ap-views:hover{color:var(--ink)}
 .ap-views{color:var(--ink-2);white-space:nowrap;font-size:.92rem}a.ap-views{text-decoration:none}
@@ -323,7 +327,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .ripdlg .row label{color:var(--ink-3);font-size:.9rem}
 .ripdlg input[type=text],.ripdlg input:not([type]),.ripdlg input[type=date]{background:var(--bg);border:1px solid var(--rule-hi);color:var(--ink);padding:7px 10px;font:inherit;width:100%;box-sizing:border-box}
 .ripdlg .pub{display:flex;gap:10px;align-items:flex-start;margin:16px 0 6px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--hc) 40%,var(--rule-hi));background:color-mix(in srgb,var(--hc) 8%,transparent);cursor:pointer}
-.ripdlg .pub input{width:18px;height:18px;accent-color:var(--hc);margin:2px 0 0;flex:none}
+.ripdlg .pub input{margin-top:2px}
 .ripdlg .pub b{color:var(--ink)}.ripdlg .pub span{color:var(--ink-2);font-size:.9rem}
 .ripdlg .pub:has(input:disabled){opacity:.6;cursor:default}
 .ripdlg .acts2{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
