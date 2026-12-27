@@ -24,14 +24,16 @@
 .nameblock .seal{--s:76px}
 .head h1{font:400 clamp(2.2rem,5vw,3.4rem)/1.05 var(--f-head);overflow-wrap:anywhere}
 .head h1.bl{font:400 clamp(2.6rem,5.4vw,3.8rem)/1.05 var(--f-poe);letter-spacing:.01em}
-#cname .ap-ren{font:400 .95rem/1 var(--f-body);letter-spacing:0;vertical-align:.9em;margin-left:12px;color:var(--ink-3);text-transform:none}
+#cname .ap-ren{font:600 .72rem/1 var(--f-body);letter-spacing:.16em;vertical-align:.9em;margin-left:14px;color:var(--t-text);text-transform:uppercase;text-decoration:none}#cname .ap-ren:hover{color:var(--ink)}
 .ap-rf2{display:flex;gap:8px;align-items:center}.ap-rf2 input{font:1.3rem var(--f-body);max-width:16em}
 .build{display:flex;align-items:center;gap:14px;margin-top:10px;font-family:var(--f-poe);color:var(--ink)}
 .build .lvl{display:inline-flex;align-items:baseline;gap:7px;padding:4px 12px 5px;border:1px solid var(--rule);background:linear-gradient(#1a1b1e,#0e0f11);box-shadow:inset 0 1px 0 #ffffff12,inset 0 -2px 0 #0009}
 .build .lvl small{font-size:.95rem;color:var(--ink-2)}.build .lvl b{font-weight:400;font-size:1.55rem;line-height:1;color:#d9d6cf}
 .build .cl{font-size:1.55rem;line-height:1.1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.build .cl small{font-size:1.05rem;color:var(--ink-3)}
 @media (max-width:700px){.build{gap:10px}.build .lvl b,.build .cl{font-size:1.25rem}}
-.meta{color:var(--ink-2);display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.meta{color:var(--ink-2);display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+/* one plain line for level, class and stage: no badge */
+.meta .who-line{font:400 1.2rem/1.3 Georgia,"Times New Roman",serif;color:var(--ink);margin-right:4px}
 .acts{margin-left:auto;display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
 .acts .pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 /* after Share: the link itself, so the player sees what was copied */
@@ -47,6 +49,7 @@
 a.ap-views{margin-left:6px}a.ap-views:hover{color:var(--ink)}
 .ap-views{color:var(--ink-2);white-space:nowrap;font-size:.92rem}a.ap-views{text-decoration:none}
 .ap-played{margin-top:10px;color:var(--ink-2);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ap-played:empty{display:none}
 .ap-played b{color:var(--ink);font-weight:600}.ap-played .hg{color:var(--t-text);font-size:1.1rem}
 .ap-pf{display:flex;gap:8px;align-items:center;width:min(560px,100%);flex-wrap:wrap}.ap-pf input{padding:8px 10px;font-size:.95rem;flex:1;min-width:10em;width:auto}.ap-pf .btn{min-height:38px;padding:6px 12px}
 .ap-rip .rs{color:var(--hc);width:18px;height:18px}.ap-rip b{color:#f6abae}
@@ -147,6 +150,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .stab .betapill{margin-left:6px;padding:0 5px;font:700 .6rem/1.5 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);vertical-align:3px}
 .stab.fresh::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-left:6px;vertical-align:4px;animation:uppulse 1.8s ease-in-out infinite}
 @keyframes uppulse{50%{opacity:.25}}
+.ap-addp{font-size:.86rem;color:var(--ink-4)}.ap-addp:hover{color:var(--ink)}.ap-addp[hidden]{display:none}
 .btn.upgo{border-color:color-mix(in srgb,var(--ok) 60%,transparent)}.btn.upgo .upar{font-size:.9em}.btn.upgo .betapill{margin-left:6px;padding:0 4px;font:700 .56rem/1.5 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 55%,transparent)}
 .band .cell.go{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;flex-wrap:nowrap}.band .cell.go .btn{white-space:nowrap}
 .upnext{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;column-gap:8px;align-items:center;width:100%;margin-top:14px;padding:11px 12px;border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 7%,transparent);color:var(--ink)}
@@ -742,10 +746,9 @@ Cost.boot("character.html", async T => {
   const bl = !/\d/.test(shownName);
   document.querySelector("#head").innerHTML = OTHER + `<div class="nameblock">${T.seal(now ? now.startsWith("HC ") : T.hc)}
     <div><h1 id="cname" class="${bl ? "bl" : ""}">${T.esc(shownName)}${RO ? "" : `<button class="lnk ap-ren" id="rename" title="Rename this character">rename</button>`}</h1>
-    ${C.level || C.cls ? `<div class="build">${C.level ? `<span class="lvl"><small>Level</small><b>${T.esc(C.level)}</b></span>` : ""}<span class="cl">${unnamed ? "" : T.esc(C.asc && C.asc !== "—" ? C.asc : C.cls || "")}${C.asc && C.asc !== "—" && C.cls && C.cls !== C.asc ? `<small>${T.esc(C.cls)}</small>` : ""}</span></div>` : ""}
-    <div class="meta">${T.esc(C.stage || "")}
+    <div class="meta"><span class="who-line">${[C.level ? "Lv " + T.esc(C.level) : "", C.cls && C.cls !== C.asc ? T.esc(C.cls) : "", unnamed ? "" : T.esc(C.asc && C.asc !== "—" ? C.asc : C.cls || ""), T.esc(C.stage || "")].filter(Boolean).join(" · ")}</span>
       <span class="badge ${now.startsWith("HC ") ? "hc" : "sc"}" title="the league this character is in now">${T.esc(now)}</span>
-      ${died ? `<span class="badge hc">${T.skull()}Died in HC</span>` : ""}<span class="badge">${C.source === "paste" ? "pasted from the game" : "from PoB"}</span>${!RO && C.items.length && MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="How many times your share link was opened. Click to open it.">${eye(MY_SHARE.views)}</a>` : ""}</div>
+      ${died ? `<span class="badge hc">${T.skull()}Died in HC</span>` : ""}<span class="badge">${C.source === "paste" ? "pasted from the game" : "from PoB"}</span>${!RO && C.items.length && MY_SHARE ? `<a class="ap-views" href="character.html#s=${MY_SHARE.id}" title="How many times your share link was opened. Click to open it.">${eye(MY_SHARE.views)}</a>` : ""}${!RO && C.source !== "paste" && !+(localStorage.getItem("cost.played." + key) || 0) ? `<button class="lnk ap-addp" id="addplayed" title="Paste the game's /played line to see gear value per hour played">add time played</button>` : ""}</div>
     <div class="ap-played" id="played"></div>
     ${died ? '<div class="ap-played ap-rip" id="rip"></div>' : ""}</div></div>
     <div class="acts">
@@ -855,8 +858,9 @@ Cost.boot("character.html", async T => {
   const playedKey = "cost.played." + key, playedMin = RO ? +(SHARED.played || 0) : +(localStorage.getItem(playedKey) || 0);
   const pEl = document.querySelector("#played");
   const paintPlayed = (edit) => {
-    if (RO && !playedMin) return;
-    if (edit || !playedMin) {
+    // not an important feature: until a time is saved it is only a small "add time played" link in the tag row
+    if (!playedMin && !edit) { const a = document.querySelector("#addplayed"); if (a) a.onclick = () => { a.hidden = true; paintPlayed(true); pEl.querySelector("input").focus(); }; return; }
+    if (edit) {
       pEl.innerHTML = `<form class="ap-pf"><span class="hg">⧗</span><input name="p" aria-label="Time played" placeholder="Time played: type /played in game and paste the line here" value="${playedMin ? fmtPlayed(playedMin) : ""}"><button class="btn sm">Save</button></form>`;
       pEl.querySelector("form").onsubmit = e => { e.preventDefault(); const m = parsePlayed(e.target.p.value);
         if (m == null) { e.target.p.setCustomValidity("Couldn't find days, hours or minutes in that"); e.target.p.reportValidity(); return; }
