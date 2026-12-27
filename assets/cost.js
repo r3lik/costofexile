@@ -253,7 +253,7 @@
     },
 
     chrome(active) {
-      const pages = [["index.html", "Import"], ["character.html", "Characters"], ["market.html", "Market"], ["graveyard.html", '<span class="the">The </span>Graveyard<span class="hc-tag" title="Hardcore characters">HC</span>']];
+      const pages = [["index.html", "Import"], ["character.html", "Characters"], ["market.html", "Market"], ["graveyard.html", 'Graveyard<span class="hc-tag" title="Hardcore characters">HC</span>']];
       const bar = document.createElement("header");
       bar.className = "bar";
       bar.innerHTML = `<div class="wrap">

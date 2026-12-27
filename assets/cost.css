@@ -236,7 +236,6 @@ h2:hover>.sec-link,h3:hover>.sec-link,.sec-link:focus-visible,.sec-link.ok{opaci
 .nav .gy-nav{white-space:nowrap}
 .nav .gy-nav .hc-tag{display:none;margin-left:5px;padding:1px 4px;font:700 .62rem/1.2 var(--f-body);letter-spacing:.04em;color:var(--hc);border:1px solid color-mix(in srgb,var(--hc) 55%,transparent);vertical-align:2px}
 .nav .gy-nav.sc-view .hc-tag{display:inline-block}
-@media (max-width:860px){.nav .gy-nav .the{display:none}}
 
 /* the testing site's banner (beta. and dev.costofexile.com) */
 .betabar{background:#1a1608;border-bottom:1px solid #5d4d17;color:var(--ink-2);font-size:.92rem;padding:7px 0}
@@ -255,7 +254,7 @@ h2:hover>.sec-link,h3:hover>.sec-link,.sec-link:focus-visible,.sec-link.ok{opaci
   .unit .lab{display:none}}
 @media (max-width:1100px) and (min-width:861px){.bar .wrap{gap:14px}.nav a{padding:8px 9px}}
 @media (max-width:860px){.betanav{min-height:30px;align-self:center}}
-@media (max-width:920px) and (min-width:861px){.bar .wrap{gap:8px}.nav .gy-nav .the{display:none}.wm{font-size:1.5rem}.brand svg{width:28px;height:28px}}
+@media (max-width:920px) and (min-width:861px){.bar .wrap{gap:8px}.wm{font-size:1.5rem}.brand svg{width:28px;height:28px}}
 /* Feedback form (opened from the footer) */
 .fbdlg{width:min(520px,calc(100vw - 32px));padding:0;border:1px solid var(--rule-hi);background:var(--panel);color:var(--ink)}
 .fbdlg::backdrop{background:rgba(0,0,0,.7)}
