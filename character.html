@@ -27,7 +27,7 @@
 #cname .ap-ren{font:400 .95rem/1 var(--f-body);letter-spacing:0;vertical-align:.9em;margin-left:12px;color:var(--ink-3);text-transform:none}
 .ap-rf2{display:flex;gap:8px;align-items:center}.ap-rf2 input{font:1.3rem var(--f-body);max-width:16em}
 .build{display:flex;align-items:center;gap:14px;margin-top:10px;font-family:var(--f-poe);color:var(--ink)}
-.build .lvl{display:inline-flex;align-items:baseline;gap:7px;padding:4px 12px 5px;border:1px solid #3b3e45;background:linear-gradient(#1a1b1e,#0e0f11);box-shadow:inset 0 1px 0 #ffffff12,inset 0 -2px 0 #0009}
+.build .lvl{display:inline-flex;align-items:baseline;gap:7px;padding:4px 12px 5px;border:1px solid var(--rule);background:linear-gradient(#1a1b1e,#0e0f11);box-shadow:inset 0 1px 0 #ffffff12,inset 0 -2px 0 #0009}
 .build .lvl small{font-size:.95rem;color:var(--ink-2)}.build .lvl b{font-weight:400;font-size:1.55rem;line-height:1;color:#d9d6cf}
 .build .cl{font-size:1.55rem;line-height:1.1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.build .cl small{font-size:1.05rem;color:var(--ink-3)}
 @media (max-width:700px){.build{gap:10px}.build .lvl b,.build .cl{font-size:1.25rem}}
@@ -144,7 +144,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .upar{color:var(--ok);font-size:.8em;margin-right:2px}
 .stab .newpill{margin-left:6px;padding:0 5px;font:700 .6rem/1.5 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:#0c0c0e;background:var(--ok);vertical-align:3px}
 .stab.fresh{color:var(--ink-2)}
-.stab .betapill{margin-left:6px;padding:0 5px;font:700 .6rem/1.5 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 55%,transparent);vertical-align:3px}
+.stab .betapill{margin-left:6px;padding:0 5px;font:700 .6rem/1.5 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);vertical-align:3px}
 .stab.fresh::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-left:6px;vertical-align:4px;animation:uppulse 1.8s ease-in-out infinite}
 @keyframes uppulse{50%{opacity:.25}}
 .btn.upgo{border-color:color-mix(in srgb,var(--ok) 60%,transparent)}.btn.upgo .upar{font-size:.9em}.btn.upgo .betapill{margin-left:6px;padding:0 4px;font:700 .56rem/1.5 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 55%,transparent)}
@@ -152,14 +152,14 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .upnext{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;column-gap:8px;align-items:center;width:100%;margin-top:14px;padding:11px 12px;border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 7%,transparent);color:var(--ink)}
 .upnext small{grid-column:2;color:var(--ink-3);font-size:.8rem}.upnext .chev{grid-row:1/span 2;grid-column:3;color:var(--ok);font-size:1.2rem}
 .upnext .upar{grid-row:1/span 2}.upnext:hover{background:color-mix(in srgb,var(--ok) 13%,transparent)}
-/* two real tabs on a rule: the open one is a lit box with the league colour under it, the other lights up on hover */
-.sect.stabs{display:flex;gap:8px;align-items:stretch;justify-content:flex-start;border-bottom:1px solid var(--rule-hi);padding-bottom:0}.stabs h2{margin:0;display:flex;flex:1 1 0;max-width:50%;min-width:0}.stabs h2[hidden]{display:none}
-/* the two main views of the page: big, boxed and side by side, so neither is missed */
-.stab{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex:1;align-items:center;justify-content:center;min-height:54px;padding:10px 14px 8px;margin-bottom:-1px;font-size:1.12em;color:var(--ink);background:var(--panel-2);border:1px solid var(--rule-hi);border-bottom:3px solid transparent;transition:background .12s,color .12s,border-color .12s}
-@media(max-width:520px){.sect.stabs{gap:6px}.stab{font-size:.92em;padding:8px 4px 6px;min-width:0}.stab .cnt{margin-left:6px;padding:1px 5px;font-size:.68rem}.stab .betapill{margin-left:4px}}
-.stab:hover{background:var(--panel);border-color:var(--ink-3);border-bottom-color:transparent}
-.stab.on,.stab.on:hover{color:var(--ink);background:var(--panel);border-color:var(--ink-3);border-bottom-color:var(--acc,var(--ink));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc,var(--ink)) 22%,transparent)}.stab:focus-visible{outline:2px solid var(--ink-3);outline-offset:-2px}
-.stab .cnt{margin-left:9px;padding:1px 7px;font:600 .74rem/1.5 var(--f-body);color:var(--ink-2);border:1px solid var(--rule-hi);white-space:nowrap}.stab .cnt.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
+/* two big tabs on one dark rule, no boxes: the open one is a dark slab with the league colour under it, the other is
+   plain dimmed text that lights up on hover */
+.sect.stabs{display:flex;gap:0;align-items:stretch;justify-content:flex-start;border-bottom:1px solid var(--rule);padding-bottom:0}.stabs h2{margin:0;display:flex;flex:1 1 0;max-width:50%;min-width:0}.stabs h2[hidden]{display:none}
+.stab{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex:1;align-items:center;justify-content:center;min-height:54px;padding:10px 14px 8px;margin-bottom:-1px;font-size:1.12em;color:var(--ink-4);border-bottom:3px solid transparent;transition:background .12s,color .12s,border-color .12s}
+@media(max-width:520px){.stab{font-size:.92em;padding:8px 4px 6px;min-width:0}.stab .cnt{margin-left:6px;padding:1px 5px;font-size:.68rem}.stab .betapill{margin-left:4px}}
+.stab:hover{color:var(--ink);background:var(--cell);border-bottom-color:var(--rule-hi)}
+.stab.on,.stab.on:hover{color:var(--ink);background:linear-gradient(to top,color-mix(in srgb,var(--acc,var(--ink)) 13%,var(--panel)),var(--panel) 70%);border-bottom-color:var(--acc,var(--ink))}.stab:focus-visible{outline:2px solid var(--ink-3);outline-offset:-2px}
+.stab .cnt{margin-left:9px;padding:1px 7px;font:600 .74rem/1.5 var(--f-body);color:var(--ink-2);background:var(--panel-2);white-space:nowrap}.stab .cnt.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
 .ap-overall{margin:8px 0 2px;font-size:.98rem}.ap-heavy{margin-top:12px}.ap-heavy ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
 .ap-heavy li{display:flex;align-items:center;gap:10px;min-width:0}.ap-heavy .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--f-poe);color:inherit}
 .ap-heavy .kd{margin-left:8px;font-family:var(--f-body);font-size:.88rem;color:var(--ink-3)}
@@ -752,7 +752,7 @@ Cost.boot("character.html", async T => {
       ${hcTwin && !C.diedInHC && C.source !== "paste" && !RO ? `<label class="ap-chk" title="Hardcore characters that die move to the softcore league. Tick this when yours has: it is then shown and priced in softcore, and you can compare SC and HC prices and add the date and killer.">${T.skull()}<input type="checkbox" id="died" ${died ? "checked" : ""}> ${died ? "Died in HC" : "Mark as dead"}</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
         <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
-      <div class="pick">${C.items.length ? `<button class="btn sm sharebtn" id="share" title="Copy a link to this character (shows a preview card in Discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"/></svg> Share</button>` : ""}${!RO && C.source !== "paste" ? `<button class="btn sm" id="updchar" title="Leveled up or changed gear? Paste a new PoB code into this character: its value history, notes and share link carry over.">Update</button>` : ""}${!RO && T.savedChars().length > 1 ? `<span class="swchar"><button class="btn sm" id="swchar">Switch character <span class="car" aria-hidden="true">▾</span></button></span>` : `<a class="btn sm" href="./#import">Import ${RO ? "yours" : "another"}</a>`}</div>
+      <div class="pick">${C.items.length ? `<button class="btn sm primary sharebtn" id="share" title="Copy a link to this character (shows a preview card in Discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"/></svg> Share</button>` : ""}${!RO && C.source !== "paste" ? `<button class="btn sm" id="updchar" title="Leveled up or changed gear? Paste a new PoB code into this character: its value history, notes and share link carry over.">Update</button>` : ""}${!RO && T.savedChars().length > 1 ? `<span class="swchar"><button class="btn sm" id="swchar">Switch character <span class="car" aria-hidden="true">▾</span></button></span>` : `<a class="btn sm" href="./#import">Import ${RO ? "yours" : "another"}</a>`}</div>
     </div>`;
   { const sw = document.querySelector("#swchar"); if (sw) T.charMenu(sw, key); }
   // only explain the price league for a dead character; a live one switched with the nav keeps the page identical
@@ -1021,7 +1021,7 @@ Cost.boot("character.html", async T => {
   const go = RUN.active ? `<button class="btn" disabled><span class="spin">⧗</span><span class="l">Pricing ${runDone} of ${RUN.total}…</span><span class="s">${runDone}/${RUN.total}</span></button>`
     : !apiOK ? (unpriced.length ? `<span class="warn">Pricing service unreachable: use “check trade” on each item</span>` : "")
     : unpriced.length ? `<button class="btn primary" id="autoprice">${T.mark()}<span class="l">Price ${unpriced.length} item${unpriced.length > 1 ? "s" : ""} automatically</span><span class="s">Price ${unpriced.length}</span></button>`
-    : `${live.length ? `<button class="btn" id="repriceall" title="Search the trade site again for every rare and magic item">${T.mark()}<span class="l">Re-price all ${live.length}</span><span class="s">Re-price</span></button>` : ""}${!RO && T.beta ? `<button class="btn primary upgo" data-goup title="Find better items for each slot within your budget"><span class="upar">▲</span><span class="l">Find upgrades</span><span class="s">Upgrades</span><span class="betapill sm">Beta</span></button>` : ""}`;
+    : `${live.length ? `<button class="btn primary" id="repriceall" title="Search the trade site again for every rare and magic item">${T.mark()}<span class="l">Re-price all ${live.length}</span><span class="s">Re-price</span></button>` : ""}${!RO && T.beta ? `<button class="btn primary upgo" data-goup title="Find better items for each slot within your budget"><span class="upar">▲</span><span class="l">Find upgrades</span><span class="s">Upgrades</span><span class="betapill sm">Beta</span></button>` : ""}`;
   const when = oldest ? `<span class="pstamp" title="Rare prices come from trade searches; uniques and currency from poe.ninja, refreshed hourly">Rares priced ${T.ago(oldest)}${liveAt.length > 1 && Math.max(...liveAt) - oldest > 3600e3 ? ` – ${T.ago(Math.max(...liveAt))}` : ""}${unpriced.length && canRun && live.some(x => x.p.it._live.price) ? ` · <button class="lnk" id="repriceall">re-price all</button>` : ""}</span>` : "";
   const dB = B && total ? (B.total - total) / total * 100 : 0;
   document.querySelector("#band").innerHTML = `<div class="wrap">
