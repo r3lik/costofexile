@@ -325,7 +325,6 @@
         await this.load(); this.paintLeague(); this.emit();
       };
       // The Graveyard lists Hardcore deaths; it shows in both navs, with a small HC tag while Softcore is selected
-      document.querySelectorAll(".nav .gy-nav").forEach(a => a.classList.toggle("sc-view", !this.hc));
       // the live league's name (the softcore id; the HC league is the same name with "HC " in front)
       const lgName = this.snap.league.replace(/^HC /, "");
       const ln = document.querySelector("#lgname"); ln.textContent = lgName; ln.title = lgName;
