@@ -801,7 +801,16 @@ Cost.boot("character.html", async T => {
   sayCopied();
   if (sh) sh.onclick = async () => {
     const payload = buildPayload();
-    const packed = await CostPoB.encodeShare(payload), page = new URL("character.html", location.href).href;
+    // with Beta on, the link also carries the last upgrade scan (the best few per slot), and opens on it when that is
+    // the tab being shared. A link holds 24 000 characters: fewer per slot if it runs over, none if it still does.
+    const onUp = document.querySelector('.stab.on')?.dataset.tab === "up";
+    let packed = null;
+    for (const per of RO ? [0] : T.beta ? [6, 3, 0] : [0]) {
+      const up = RO ? SHARED?.up : per ? CostUpgrades.forShare(key, T.snap.league, per) : null;
+      packed = await CostPoB.encodeShare({ ...payload, up: up || undefined, tab: up && onUp ? "up" : undefined });
+      if (packed.length <= 23500 || !up) break;
+    }
+    const page = new URL("character.html", location.href).href;
     let url = page + "#share=" + packed;   // fallback: everything in the link
     try {
       const r = await fetch(`${T.live.api}/v1/share`, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -1115,16 +1124,20 @@ Cost.boot("character.html", async T => {
   document.querySelector("#repriceall2")?.addEventListener("click", repriceAll);
   // right-hand column: "Prices" | "Upgrades" (remembered in this browser)
   // Upgrades is a beta feature: without Beta switched on there is only the Prices tab
-  const tab = T.beta && localStorage.getItem("cost.sidetab") === "up" ? "up" : "todo";
-  document.querySelector("#h-up").parentElement.hidden = !T.beta;
+  // A share link can carry its sharer's last upgrade scan: a visitor sees that (read-only) whether or not Beta is on,
+  // and lands on it when the sharer was looking at it.
+  const upShared = RO && SHARED?.up && SHARED.league === T.snap.league ? SHARED.up : null;
+  const tabPick = upShared ? sessionStorage.getItem("cost.sharetab") || (SHARED.tab === "up" ? "up" : "todo") : localStorage.getItem("cost.sidetab");
+  const tab = (T.beta || upShared) && tabPick === "up" ? "up" : "todo";
+  document.querySelector("#h-up").parentElement.hidden = !(T.beta || upShared);
   document.querySelectorAll(".stab").forEach(b => { b.classList.toggle("on", b.dataset.tab === tab); b.setAttribute("aria-selected", b.dataset.tab === tab);
-    b.onclick = () => { localStorage.setItem("cost.sidetab", b.dataset.tab); Cost.emit?.(); }; });
+    b.onclick = () => { upShared ? sessionStorage.setItem("cost.sharetab", b.dataset.tab) : localStorage.setItem("cost.sidetab", b.dataset.tab); Cost.emit?.(); }; });
   document.querySelectorAll(".tpane").forEach(p => p.hidden = p.dataset.pane !== tab);
   document.querySelectorAll("[data-goup]").forEach(b => b.onclick = () => { localStorage.setItem("cost.sidetab", "up"); localStorage.setItem("cost.upseen", "1"); Cost.emit?.();
     requestAnimationFrame(() => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth", block: "start" })); });
   document.querySelector("#h-up")?.classList.toggle("fresh", !localStorage.getItem("cost.upseen"));
   if (tab === "up") localStorage.setItem("cost.upseen", "1");
-  if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { T, key, league: T.snap.league, RO, level: lvlCap, stats: C.stats || null, paste: C.source === "paste", total,
+  if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { T, key, league: T.snap.league, RO, shared: upShared, level: lvlCap, stats: C.stats || null, paste: C.source === "paste", total,
     items: priced.map(p => p.it) });
   else document.querySelectorAll("#dollbox .upmark").forEach(e => e.remove());
   // "check trade": with the helper the search opens by id with every filter; otherwise the long link

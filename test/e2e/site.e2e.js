@@ -521,6 +521,27 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   assert.match(cards, /Trade/);
   assert.doesNotMatch(cards, /NaN|undefined|\[object/);
   assert.doesNotMatch(await page.textContent("#upg"), /per div|pts\b/);           // no made-up units
+  // Share, from the Upgrades tab: the link carries the scan, and a visitor without Beta or the helper lands on it
+  const mine = await page.$$eval("#upg .urow", (l) => l.map((x) => x.querySelector(".us").textContent + "|" + (x.querySelector(".ubest")?.textContent || "")));
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.click("#share");
+  await page.waitForFunction(() => /Link copied/.test(document.querySelector("#share")?.textContent || ""));
+  assert.ok(F.SHARES.last.length <= 24000, "the link fits: " + F.SHARES.last.length);
+  const sent = JSON.parse(require("node:zlib").inflateRawSync(Buffer.from(F.SHARES.last, "base64url")));
+  assert.ok(sent.tab === "up" && Object.keys(sent.up.res).length >= 4 && !JSON.stringify(sent.up).includes('"query"'), "the scan is in the link, without its searches");
+  const v = await open();
+  await v.page.goto(server.url + "/character.html#s=TESTshr1");
+  await v.page.waitForSelector("#upg .urow.has");
+  assert.equal(await v.page.getAttribute("#h-up", "aria-selected"), "true");
+  assert.deepEqual(await v.page.$$eval("#upg .urow", (l) => l.map((x) => x.querySelector(".us").textContent + "|" + (x.querySelector(".ubest")?.textContent || ""))), mine);
+  assert.match(await v.page.textContent("#upg .ushared"), /Scanned (just now|\d+ min ago)\. Listings sell/);
+  assert.equal(await v.page.locator("#uscan, #upg .ugo, #upg .uset, #upg [data-goal]").count(), 0);   // read-only: nothing to search or change
+  await v.page.click("#upg .urow.has .uhead");
+  assert.match(await v.page.textContent("#upg .ucards"), /Trade/);
+  await v.page.click("#h-todo");                                                 // the Prices tab still works, and sticks
+  await v.page.waitForFunction(() => document.querySelector("#h-todo").getAttribute("aria-selected") === "true");
+  assert.deepEqual(v.errors, []);
+  await v.ctx.close();
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -34,14 +34,39 @@
   const UP = { busy: false, open: null, sort: "value" };
 
   window.CostUpgrades = {
+    /* The last scan, cut down to travel in a share link: per slot, the `per` best buys for the chosen goal (name,
+       price, mods, what each adds) and the search they came from. null when there is nothing to show. */
+    forShare(key, league, per = 6) {
+      let st = null; try { st = JSON.parse(localStorage.getItem("cost.up." + key) || "null"); } catch {}
+      if (!st || !st.res) return null;
+      const goal = st.goal || "all", res = {}, cut = (m) => (m || []).slice(0, 8).map((x) => String(x).slice(0, 110));
+      const worth = (x) => x.s.gain / Math.max(x.l.div ?? 1e9, (st.budget || 5) / 100);
+      for (const [k, r] of Object.entries(st.res)) {
+        const i = k.indexOf("|"), slot = k.slice(0, i);
+        if (k.slice(i + 1) !== league || !r || r.goal !== goal || !GEAR.includes(slot)) continue;
+        const top = (r.scores || []).map((s, n) => ({ s, l: (r.listings || [])[n] }))
+          .filter((x) => x.l && x.s.gain > 0 && !(st.nouniq && x.l.frame === 3) && (!st.budget || (x.l.div != null && x.l.div <= st.budget)))
+          .sort((a, b) => worth(b) - worth(a)).slice(0, per);
+        res[slot] = { goal, at: r.at, total: r.total, searchId: r.searchId, now: r.now, cfg: r.cfg, mode: r.mode, err: r.err || undefined,
+          listings: top.map(({ l }) => ({ name: l.name, base: l.base, frame: l.frame, div: l.div, amount: l.amount, currency: l.currency, ilvl: l.ilvl, iid: l.iid,
+            mods: { i: cut(l.mods?.i), e: cut(l.mods?.e), f: cut(l.mods?.f), d: cut(l.mods?.d), r: cut(l.mods?.r) } })),
+          scores: top.map(({ s }) => ({ gain: s.gain, pct: s.pct, diff: s.diff })) };
+      }
+      const all = Object.values(res);
+      if (!all.some((r) => r.listings.length)) return null;
+      return { goal, gain: st.gain, budget: st.budget, keep: st.keep, nouniq: st.nouniq || undefined, safe: st.safe, at: Math.min(...all.map((r) => r.at || Date.now())), res };
+    },
     /* ctx: {T, key, items (equipped gear), league, RO, rerender()} */
     render(box, ctx) {
       const { T, key, league } = ctx;
       const SK = "cost.up." + key;
       // a first budget in line with what the character wears: 5 div per slot is no use to a 2 div character
       const worthAll = ctx.total || 0, firstBudget = worthAll <= 0 ? 5 : worthAll < 1.5 ? 0.2 : worthAll < 12 ? 1 : worthAll < 80 ? 5 : 20;
-      const st = Object.assign({ goal: "all", gain: 0.05, budget: firstBudget, keep: true, res: {} }, JSON.parse(localStorage.getItem(SK) || "{}"));
-      const save = () => localStorage.setItem(SK, JSON.stringify(st));
+      // SH: a scan that came with a share link (see forShare). Shown as it was, read-only: nothing is saved or searched.
+      const SH = ctx.shared || null;
+      const st = Object.assign({ goal: "all", gain: 0.05, budget: firstBudget, keep: true, res: {} },
+        SH ? { ...SH, res: Object.fromEntries(Object.entries(SH.res || {}).map(([s, r]) => [s + "|" + league, r])) } : JSON.parse(localStorage.getItem(SK) || "{}"));
+      const save = () => { if (!SH) localStorage.setItem(SK, JSON.stringify(st)); };
       const items = ctx.items.filter((it) => GEAR.includes(it.slot));
       const hv = T.live.helper.version, ok = hv && parseFloat(hv) >= 1;
       const R = (slot) => st.res[slot + "|" + league];
@@ -104,7 +129,7 @@
           ${losses ? `<div class="uloss">${losses}</div>` : ""}
           ${you ? `<div class="uyou">${you}</div>` : ""}
           <div class="ufoot"><details class="umods"><summary>${T.esc(l.base)} · mods</summary><ul>${mods.map((m) => `<li>${T.esc(plain(m))}</li>`).join("")}</ul></details>
-            <span class="${l.online ? "on" : "off"}" title="${l.online ? "Seller online" : "Seller offline"}">${l.online ? "●" : "○"}</span>
+            ${SH ? "" : `<span class="${l.online ? "on" : "off"}" title="${l.online ? "Seller online" : "Seller offline"}">${l.online ? "●" : "○"}</span>`}
             <a class="btn sm utr" href="https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}/${encodeURIComponent(R(it.slot).searchId)}" target="_blank" rel="noopener" data-one="${T.esc(it.slot)}" data-iid="${T.esc(l.iid || "")}">Trade ↗</a></div>
         </li>`;
       };
@@ -151,7 +176,10 @@
       const keeps = [items.some((it) => it.slot === "boots") && "movement speed on boots",
         items.some((it) => (R(it.slot)?.now?.spirit || 0) > 0 || [...(it.mods || []), ...(it.imp || [])].some((m) => /to Spirit/i.test(m))) && "spirit",
         items.some((it) => (it.mods || []).some((m) => /to Level of/i.test(m))) && "+skill levels"].filter(Boolean);
-      box.innerHTML = `
+      box.innerHTML = SH ? `
+        <p class="unote ushared"><b>${T.esc(summary)}</b><br>Scanned ${T.ago(SH.at)}. Listings sell, so check each one on the trade site before buying.</p>
+        ${buysHtml}
+        <ul class="urows">${rows.map(row).join("") || `<li class="empty">No upgrades were found.</li>`}</ul>` : `
         <div class="ugoal seg" role="group" aria-label="Goal">${seg}</div>
         <label class="ugoalsel"><span class="ul">Goal</span><select id="ugoalsel">${GOALS.map(([g, full]) => `<option value="${g}"${st.goal === g ? " selected" : ""}>${full}</option>`).join("")}</select></label>
         <details class="uset"${UP.setOpen ? " open" : ""}><summary><span>${T.esc(summary)}</span><span class="uedit">Change</span></summary>
