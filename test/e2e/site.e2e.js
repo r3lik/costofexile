@@ -367,6 +367,7 @@ test("'Characters' lists the saved characters to switch between, once there are 
   for (const [w, h] of [[1300, 900], [390, 800]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.reload(); await page.waitForSelector("#cname");
+    await page.evaluate(() => document.fonts.ready);                             // widths are measured in the site's own fonts
     assert.equal(await page.isVisible("#charmenu"), false);
     await page.click("#navchars");
     assert.equal(await page.isVisible("#charmenu"), true);
