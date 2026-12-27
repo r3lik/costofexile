@@ -771,7 +771,9 @@ Cost.boot("character.html", async T => {
   const nx = document.querySelector("#updnoteclose");
   if (nx) nx.onclick = () => { sessionStorage.removeItem("cost.updnote"); nx.closest(".ap-shared").remove(); };
   // imported under the wrong league (build codes don't say which): the note about the mismatch offers the fix
-  document.querySelector("#movelg")?.addEventListener("click", () => { CostPoB.setLeague(key, T.snap.league); location.reload(); });
+  document.querySelector("#movelg")?.addEventListener("click", () => { CostPoB.setLeague(key, T.snap.league);
+    sessionStorage.setItem("cost.fresh", JSON.stringify({ id: key, at: Date.now() }));     // price what has no price in this league yet, as after an import
+    location.reload(); });
   const ux = document.querySelector("#updclose");
   if (ux) ux.onclick = () => { sessionStorage.removeItem("cost.updated"); T.emit(); };
   if (UPD) addEventListener("pagehide", () => sessionStorage.removeItem("cost.updated"), { once: true });

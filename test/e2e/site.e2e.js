@@ -282,6 +282,21 @@ test("'Characters' lists the saved characters to switch between, once there are 
   await ctx.close();
 });
 
+test("moving a character to the other league prices it there straight away", async () => {
+  const { ctx, page, errors } = await open({ helper: true });
+  await importPob(page);
+  await page.waitForFunction(() => (window.__helperJobs || []).length >= 5, null, { timeout: 15000 });
+  await page.waitForSelector("#repriceall");
+  await page.evaluate(() => { const i = Cost.index.leagues.findIndex((l) => l.id === "HC Conquerors of Wraeclast"); document.querySelector(`#seg-league button[data-i="${i}"]`).click(); });
+  await page.waitForSelector("#movelg");
+  await Promise.all([page.waitForEvent("load"), page.click("#movelg")]);
+  await page.waitForFunction(() => (window.__helperJobs || []).some((j) => j.league === "HC Conquerors of Wraeclast"), null, { timeout: 15000 });
+  const jobs = await page.evaluate(() => window.__helperJobs.map((j) => [j.league, !!j.force]));
+  assert.ok(jobs.every(([lg, force]) => lg === "HC Conquerors of Wraeclast" && !force), JSON.stringify(jobs));   // only what has no price there
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("crafting spend is one line until opened", async () => {
   const { ctx, page, errors } = await open();
   await importPob(page);
