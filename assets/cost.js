@@ -257,7 +257,7 @@
         const lg = this.snap?.league;
         menu.innerHTML = this.savedChars().map((c) => { let last = null; try { last = (JSON.parse(localStorage.getItem("cost.last." + c.id) || "null") || {})[lg] || null; } catch {}
           const hc = (c.league || "").startsWith("HC ");
-          return `<a href="character.html?c=${encodeURIComponent(c.id)}"${c.id === here ? ' aria-current="true"' : ""}><span class="cm-n">${this.esc(c.name || "Unnamed")}</span><span class="cm-v">${last && last.priced ? this.price(last.div) : ""}</span>
+          return `<a href="character.html?c=${encodeURIComponent(c.id)}"${c.id === here ? ' aria-current="true"' : ""}><span class="cm-n">${(col => col ? `<i class="cm-dot" style="background:${col}" title="${this.esc(c.cls || "")}"></i>` : "")(this.clsColor(c.cls, c.asc))}${this.esc(c.name || "Unnamed")}</span><span class="cm-v">${last && last.priced ? this.price(last.div) : ""}</span>
             <small>${[c.level ? "Lv " + c.level : "", c.asc && c.asc !== "—" ? c.asc : c.cls].filter(Boolean).map((x) => this.esc(x)).concat(c.league ? [`<b class="${hc ? "hc" : "sc"}">${hc ? "HC" : "SC"}</b>`] : []).join(" · ")}</small></a>`; }).join("")
           + `<a class="cm-add" href="./#import">+ Import another</a>`;
         menu.style.right = "0px"; menu.hidden = false; btn.setAttribute("aria-expanded", "true");

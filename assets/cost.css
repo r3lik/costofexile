@@ -70,6 +70,7 @@ img{max-width:100%}
 .charmenu a:last-child{border-bottom:0}.charmenu a:hover,.charmenu a:focus-visible{background:rgba(255,255,255,.05)}
 .charmenu a[aria-current]{box-shadow:inset 2px 0 0 var(--blood)}
 .charmenu .cm-n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.charmenu .cm-v{white-space:nowrap}
+.charmenu .cm-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:.08em}
 .charmenu small{grid-column:1/-1;color:var(--ink-3);font-size:.84rem}.charmenu small b.hc{color:var(--hc)}.charmenu small b.sc{color:var(--sc)}
 .charmenu a.cm-add{display:block;color:var(--ink-2);font-weight:500}
 .lg,.unit{display:flex;gap:10px;align-items:center}

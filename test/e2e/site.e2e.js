@@ -474,6 +474,7 @@ test("'Switch character' on the character page lists the saved characters, once 
     assert.equal(await page.isVisible("#charmenu"), true);
     assert.deepEqual(await page.$$eval("#charmenu .cm-n", (els) => els.map((x) => x.textContent)), ["Test Exile", "Second Exile"]);
     assert.equal(await page.$eval("#charmenu a[aria-current]", (a) => a.querySelector(".cm-n").textContent), "Test Exile");
+    assert.equal(await page.$eval("#charmenu a[aria-current] .cm-dot", (d) => getComputedStyle(d).backgroundColor + " " + d.offsetWidth), "rgb(150, 175, 200) 8");   // a dot in the class's colour
     assert.match(await page.textContent("#charmenu a:last-child"), /Import another/);
     const box = await page.evaluate(() => { const r = document.querySelector("#charmenu").getBoundingClientRect(), n = document.querySelector("#cname").getBoundingClientRect(), b = document.querySelector(".bar").getBoundingClientRect();
       return { l: r.left, r: r.right, iw: innerWidth, sw: document.documentElement.scrollWidth, overName: r.top < n.bottom && r.bottom > n.top && r.left < n.right && r.right > n.left, overBar: r.top < b.bottom }; });
