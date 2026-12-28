@@ -1,0 +1,32 @@
+# CostofExile
+
+> CostofExile (costofexile.com) prices a Path of Exile 2 character's gear at today's trade-market prices. A player pastes a Path of Building code or a pobb.in link; every equipped item gets a price in Divine, Chaos and Exalted Orbs, with a confidence rating for each price.
+
+Prices are estimates from what sellers are asking on the official trade site and from poe.ninja. They are not sale prices. Each price comes with a confidence rating (good, fair or low) that says how much evidence is behind it.
+
+## Reading a shared character
+
+A share link looks like `https://s.costofexile.com/<id>`. In a browser it forwards to the character page, which is drawn by scripts.
+
+To read a shared character without running scripts, add `?text=1`:
+
+    https://s.costofexile.com/<id>?text=1
+
+That page lists, in plain HTML: level, class and ascendancy, league, total gear value, overall price confidence, life / energy shield / resistances, and every item with its mods, runes, implicits and price.
+
+A share link is a snapshot. Its prices are the ones found on the date the page states, in the league it states.
+
+## Pages
+
+- [Import](https://costofexile.com/): paste a build code to price a character
+- [How pricing works](https://costofexile.com/pricing): the rules behind each price
+- [Price confidence](https://costofexile.com/confidence): what good, fair and low mean
+- [Market](https://costofexile.com/market): currency rates and costliest uniques
+- [Graveyard](https://costofexile.com/graveyard): Hardcore characters and what their gear was worth when they died
+- [Privacy](https://costofexile.com/privacy): characters are stored in the visitor's browser; share links are unlisted
+
+## Notes
+
+- Hardcore (HC) and Softcore (SC) leagues have separate prices.
+- Rare items are priced by searching the trade site for similar items, through a browser extension on the visitor's own computer.
+- The site is not affiliated with Grinding Gear Games.
