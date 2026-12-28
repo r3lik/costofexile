@@ -85,7 +85,7 @@
       })());
       const answers = await batches.get(id);
       if (!answers) return null;
-      FAIR = answers.some((a) => a && a.fair);
+      FAIR = answers.some((a) => a && a.agree) ? "agree" : answers.some((a) => a && a.fair);
       return answers.map((a) => {
         const m = mine(league, a.key);
         // the evidence behind the price, for the confidence rating: total = listings the search matched, wall =
@@ -219,7 +219,10 @@
   // the market (half the median or more), otherwise the median. Same as cheap_end in the API's cache.py.
   let FAIR = false;
   function CoeCheapEnd(a, fair = FAIR) { let s = [...a].filter((x) => x > 0).sort((x, y) => x - y); if (!s.length) return null;
-    if (fair) { const m = s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; return s.length < 3 || s[0] >= 0.5 * m || s[1] <= 1.5 * s[0] ? s[0] : m; }   // two that agree are a market
+    if (fair) { const m = s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; if (s.length < 3 || s[0] >= 0.5 * m || s[1] <= 1.5 * s[0]) return s[0];   // two that agree are a market
+      // trial "agree" (testing sites): past a lone lowball, the first price a second listing agrees with, never above the median
+      if (fair === "agree") for (let i = 1; i < s.length - 1; i++) if (s[i + 1] <= 1.5 * s[i]) return Math.min(s[i], m);
+      return m; }
     if (s.length >= 3 && s[0] < 0.4 * s[1]) s = s.slice(1);
     return s[0]; }
   // The order a character's rares are searched in. The trade site allows only so many searches a minute, so a

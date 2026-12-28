@@ -71,6 +71,10 @@ test("trial price rule: the cheapest when it sits within the market, the median 
   assert.equal(CoeCheapEnd([1, 1.2, 6, 9, 10], true), 1);        // two agreeing cheap listings are the market
   assert.equal(CoeCheapEnd([1, 1.6, 6, 9, 10], true), 6);
   assert.equal(CoeCheapEnd([0.03, 1, 1.1, 6, 9], true), 1.1);
+  // trial "agree": the same cases as the API's test_agree_rule_takes_the_first_price_two_listings_share
+  for (const [p, fair, agree] of [[[1, 2, 2, 6, 7, 9, 9, 10], 6.5, 2], [[6, 10, 10, 12, 13, 19, 19, 20, 20, 20], 16, 10], [[0.4155, 0.6784, 0.6784, 1, 1, 1.3569, 2, 2, 3], 1, 0.6784],
+    [[0.0346, 1, 6, 9], 3.5, 3.5], [[1, 2, 4, 8, 8], 4, 4], [[1, 1.2, 6, 9, 10], 1, 1], [[2, 2.5, 3], 2, 2], [[0.1, 1], 0.1, 0.1]]) {
+    assert.equal(CoeCheapEnd(p, true), fair, "fair " + p); assert.equal(CoeCheapEnd(p, "agree"), agree, "agree " + p); }
 });
 
 test("a character's rares are searched most valuable first, flasks and charms last", () => {
