@@ -149,6 +149,11 @@
 
   T.bars = (s) => (s >= 75 ? 4 : s >= 50 ? 3 : s >= 25 ? 2 : s > 0 ? 1 : 0);
   T.confWord = (s) => ["none", "low", "fair", "good", "high"][T.bars(s)];
+  /* The word for a whole character, from its value-weighted score and the shares of value rated good / fair / low
+     (fractions of the total). More than half the value on low-confidence prices is "low" whatever the score, and it
+     is only "good" or "high" when at least half the value is rated good: a score that just clears 50 on mostly
+     fair prices reads "fair". */
+  T.overallWord = (score, good, low) => { const w = T.confWord(score); return low > 0.5 ? "low" : (w === "good" || w === "high") && good < 0.5 ? "fair" : w; };
   T.confHtml = (r) => {
     const on = T.bars(r.score), tip = `Confidence ${r.score}/100 (${T.confWord(r.score)})\n` + r.why.map(([t, d]) => (d > 0 ? "+ " : d < 0 ? "− " : "· ") + t).join("\n");
     return `<span class="conf l${on}${r.flag === "outlier" ? " warn" : ""}" title="${T.esc(tip)}" tabindex="0">${[0, 1, 2, 3].map((i) => `<i class="${i < on ? "on" : ""}"></i>`).join("")}${r.flag === "outlier" ? T.skull("flag") : ""}</span>`;

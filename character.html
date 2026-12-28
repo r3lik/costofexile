@@ -810,7 +810,7 @@ Cost.boot("character.html", async T => {
       // overall price confidence, for the preview card: score, word, and the share of value that is good / fair / low
       conf: (() => { if (!total) return undefined; const band = (a, b) => priced.filter(p => p.conf.score >= a && p.conf.score < b).reduce((s, p) => s + (p.div || 0), 0) / total;
         const score = Math.round(priced.reduce((s, p) => s + (p.div || 0) * p.conf.score, 0) / total), mix = [band(50, 101), band(25, 50), band(0, 25)].map(x => Math.round(x * 1000) / 10);
-        return { score, word: mix[2] > 50 ? "low" : T.confWord(score), mix }; })(),
+        return { score, word: T.overallWord(score, mix[0] / 100, mix[2] / 100), mix }; })(),
       played: playedMin || undefined, died: died || undefined, rip: rip || undefined });
   const sh = document.querySelector("#share");
   const shareLabel = sh ? sh.innerHTML : "";
@@ -1219,7 +1219,7 @@ Cost.boot("character.html", async T => {
     <ul>${heavy.map(p => `<li class="r-${p.it.rarity}"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}${kind(p.it) ? `<span class="kd">${kind(p.it)}</span>` : ""}</a><span class="hv">${T.price(p.div)}</span>${T.confHtml(p.conf)}</li>`).join("")}</ul></div>` : "";
   document.querySelector("#confbox").innerHTML = `<div class="lab2"><span class="badge ${tag(T.snap.league).toLowerCase()}">${tag(T.snap.league)}</span> Total ${T.price(total)} at ${T.esc(T.snap.league)} prices</div>
     <div class="ap-range">Likely between ${T.price(lo)} and ${T.price(hi)}</div>
-    ${total ? `<div class="ap-overall">Overall: ${(w => `<b style="color:var(--${w === "low" ? "neg" : w === "fair" ? "div" : "ok"})">${w}</b>`)(total && Lw / total > 0.5 ? "low" : T.confWord(wScore))} <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
+    ${total ? `<div class="ap-overall">Overall: ${(w => `<b style="color:var(--${w === "low" ? "neg" : w === "fair" ? "div" : "ok"})">${w}</b>`)(total ? T.overallWord(wScore, H / total, Lw / total) : T.confWord(wScore))} <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
     <div class="ap-mix" title="Share of gear value by price confidence"><span style="flex:${H};background:var(--ok)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
     <div class="small muted" id="mixkey">By value: ${[["ok", "good", H, 50, 101], ["div", "fair", F, 25, 50], ["neg", "low", Lw, 0, 25]].map(([c, w, v, a, b]) => { const n = priced.filter(p => p.div > 0 && p.conf.score >= a && p.conf.score < b).length;
       return `<span class="mixe"${c === "ok" ? ' title="good or high confidence"' : ""}><span style="color:var(--${c})">■</span> ${w} ${T.fmtN(total ? v / total * 100 : 0)}% <span class="mixn">(${n} item${n === 1 ? "" : "s"})</span></span>`; }).join(" &nbsp; ")}</div>
