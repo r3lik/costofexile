@@ -315,10 +315,6 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .vl .empty.allp{color:var(--ink-2);line-height:1.5}.vl .empty.allp .ok{color:var(--ok);font-weight:700;margin-right:4px}.vl .empty.allp .lnk{font:inherit}
 .rule-more{margin-left:auto;font-size:.88rem;color:var(--ink-3);text-decoration:none;font-weight:400}.rule-more:hover{color:var(--ink)}
 .vot{margin:34px 0 8px}.vot-box{padding:16px 18px 12px;color:var(--ink-2)}
-.vot-lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.84rem;color:var(--ink-3);margin-bottom:8px}
-.vot-lg i{display:inline-block;width:12px;height:10px;margin-right:6px;vertical-align:-1px}
-.vot-lg .u{background:#c9a85a}.vot-lg .r{background:#7f8ea8}.vot-lg .h{background:repeating-linear-gradient(45deg,#7f8ea8 0 2px,transparent 2px 5px)}
-.vot-lg .pt,.vot-lg .pf{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink-2)}.vot-lg .pt{background:var(--ink-2)}
 .vot-read{min-height:1.5em;margin:6px 0 0;font-size:.92rem;color:var(--ink-3)}.vot-read b{color:var(--ink)}
 .vot-sum .up,#vot-sum .up{color:var(--ok)}#vot-sum .down{color:var(--neg)}
 .store-btns{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 6px}
@@ -352,7 +348,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
     </div>
     <section class="items" aria-labelledby="h-priced"><div class="sect"><h2 id="h-priced">Priced</h2><span class="grp-h" id="g-priced"></span></div><div id="priced"></div></section>
     <section class="vot" id="vot" aria-labelledby="h-vot" hidden><div class="sect"><h2 id="h-vot">Value over time</h2><span class="grp-h" id="vot-sum"></span></div>
-      <div class="panel vot-box"><div class="vot-lg"><span><i class="u"></i>Uniques</span><span><i class="r"></i>Rares</span><span><i class="h"></i>Rares not re-priced for 3+ days</span><span><i class="pt"></i>Opened that day</span><span><i class="pf"></i>Filled in from daily prices</span></div>
+      <div class="panel vot-box">
         <div id="vot-chart"></div><p class="vot-read" id="vot-read"></p><div class="vot-log" id="vot-log" hidden></div></div></section>
     <div class="below">
       <section><div class="rule"><b>Paid vs market</b> what you logged <a class="rule-more" href="ledger.html">Edit what I paid ›</a></div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
@@ -677,7 +673,7 @@ Cost.boot("character.html", async T => {
         const packed = await CostPoB.encodeShare(buildPayload());
         if (localStorage.getItem("cost.sharepk." + key) === CostPoB.hash(packed) && localStorage.getItem("cost.share." + key)) return;
         const r = await fetch(`${T.live.api}/v1/share`, { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ payload: packed }), signal: AbortSignal.timeout(6000) });
+          body: JSON.stringify({ payload: packed, prev: (!SHARED && key && localStorage.getItem("cost.share." + key)) || undefined }), signal: AbortSignal.timeout(6000) });   // prev: the view count carries on
         if (!r.ok) return;
         const id = (await r.json()).id;
         localStorage.setItem(viewedKey(id), "1");
@@ -834,7 +830,7 @@ Cost.boot("character.html", async T => {
     let url = page + "#share=" + packed;   // fallback: everything in the link
     try {
       const r = await fetch(`${T.live.api}/v1/share`, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payload: packed }), signal: AbortSignal.timeout(6000) });
+        body: JSON.stringify({ payload: packed, prev: (!SHARED && key && localStorage.getItem("cost.share." + key)) || undefined }), signal: AbortSignal.timeout(6000) });   // prev: the view count carries on
       // live site: the short preview link (s.costofexile.com/<id>, shows a card in Discord etc.); local dev: the page link
       if (r.ok) { const id = (await r.json()).id; url = /api\.costofexile\.com/.test(T.live.api) ? "https://s.costofexile.com/" + id : page + "#s=" + id;
         localStorage.setItem(viewedKey(id), "1");                  // your own opens don't count
@@ -1222,7 +1218,7 @@ Cost.boot("character.html", async T => {
     <ul>${heavy.map(p => `<li class="r-${p.it.rarity}"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}${kind(p.it) ? `<span class="kd">${kind(p.it)}</span>` : ""}</a><span class="hv">${T.price(p.div)}</span>${T.confHtml(p.conf)}</li>`).join("")}</ul></div>` : "";
   document.querySelector("#confbox").innerHTML = `<div class="lab2"><span class="badge ${tag(T.snap.league).toLowerCase()}">${tag(T.snap.league)}</span> Total ${T.price(total)} at ${T.esc(T.snap.league)} prices</div>
     <div class="ap-range">Likely between ${T.price(lo)} and ${T.price(hi)}</div>
-    ${total ? `<div class="ap-overall">Overall: <b>${total && Lw / total > 0.5 ? "low" : T.confWord(wScore)}</b> <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
+    ${total ? `<div class="ap-overall">Overall: ${(w => `<b style="color:var(--${w === "low" ? "neg" : w === "fair" ? "div" : "ok"})">${w}</b>`)(total && Lw / total > 0.5 ? "low" : T.confWord(wScore))} <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
     <div class="ap-mix" title="Share of gear value by price confidence"><span style="flex:${H};background:var(--ok)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
     <div class="small muted" id="mixkey">By value: ${[["ok", "good", H, 50, 101], ["div", "fair", F, 25, 50], ["neg", "low", Lw, 0, 25]].map(([c, w, v, a, b]) => { const n = priced.filter(p => p.div > 0 && p.conf.score >= a && p.conf.score < b).length;
       return `<span class="mixe"${c === "ok" ? ' title="good or high confidence"' : ""}><span style="color:var(--${c})">■</span> ${w} ${T.fmtN(total ? v / total * 100 : 0)}% <span class="mixn">(${n} item${n === 1 ? "" : "s"})</span></span>`; }).join(" &nbsp; ")}</div>

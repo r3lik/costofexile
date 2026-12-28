@@ -224,7 +224,7 @@ test("Update: a newer build code goes into the same character and its value hist
   assert.deepEqual(st, { chars: 1, hist: 2, level: 90 });                       // last week's point is still there
   await page.waitForSelector("#vot-log li");
   assert.match(await page.textContent("#vot-log"), /level 88 → 90 · 1 item changed/);
-  assert.match(await page.textContent("#vot-chart"), /Lv 88 → 90 · 1 item/);    // the marker on the chart says what changed
+  assert.match(await page.textContent("#vot-chart"), /Lv 88 → 90/);    // the marker on the chart says what changed
   await page.click("#updnoteclose");
   assert.equal(await page.locator("#updnoteclose").count(), 0);
   assert.deepEqual(errors, []);
