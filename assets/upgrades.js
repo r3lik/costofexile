@@ -206,7 +206,7 @@
           </ul>
         </details>
         ${ctx.RO ? `<p class="unote">Upgrades search with your own trade login: import the character to use them.</p>`
-          : !hv ? `<p class="unote">Needs the CostofExile.com Helper: <a href="${T.stores.chrome}" target="_blank" rel="noopener">Add to Chrome ↗</a> · <a href="pricing#helper">other browsers</a></p>`
+          : !hv ? `<p class="unote">${T.helperNeed()}</p>`
           : !ok ? `<p class="unote">Upgrades need helper 1.0 (you have ${T.esc(hv)}). Your browser updates it on its own within a day, or reinstall it from the store.</p>`
           : UP.busy ? `<p class="ubusy"><span class="spin">⧗</span> ${T.esc(UP.msg || "Searching…")} <button class="lnk" id="ustop">Stop</button></p>`
           : `<div class="uscanrow"><button class="btn${todo.length ? " primary" : ""}" id="uscan">${todo.length ? `Scan ${n} slot${n === 1 ? "" : "s"}` : "Scan again"}</button><span class="muted">${olds && todo.length ? "settings changed · " : ""}about ${Math.max(1, Math.round(n * 8 / 60))} min</span></div>`}

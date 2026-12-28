@@ -322,6 +322,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .vot-read{min-height:1.5em;margin:6px 0 0;font-size:.92rem;color:var(--ink-3)}.vot-read b{color:var(--ink)}
 .vot-sum .up,#vot-sum .up{color:var(--ok)}#vot-sum .down{color:var(--neg)}
 .store-btns{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 6px}
+.noext-only{display:none}.noext .noext-only{display:block}.noext .opt.rec{display:none}
 .ripdlg{max-width:520px;width:calc(100vw - 32px);padding:22px 24px;border:1px solid var(--rule-hi);background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #000a}
 .ripdlg::backdrop{background:#000a}
 .ripdlg h2{display:flex;align-items:center;gap:10px;font-size:1.25rem;margin:0 0 14px}.ripdlg h2 .sk svg{color:var(--hc);width:20px;height:20px}
@@ -389,7 +390,10 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
       <p>A small browser extension, <a href="https://github.com/r3lik/costofexile-helper" target="_blank" rel="noopener">open source on GitHub</a>. Click “Price” and it searches the trade site for each item and fills in the prices, about a minute for a whole character.</p>
       <ul><li>Can only reach the trade site's search, nothing else</li><li>Runs only when you import a character or click Price</li><li>Never sees or sends your account details</li></ul>
       <p class="store-btns"><a class="btn sm" href="https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf" target="_blank" rel="noopener">Add to Chrome ↗</a><a class="btn sm" href="https://addons.mozilla.org/firefox/addon/costofexile-helper/" target="_blank" rel="noopener">Firefox add-on ↗</a></p>
-      <p class="small muted">Chrome also covers Brave, Edge, Opera and Vivaldi. The Firefox listing goes live once Mozilla's review finishes; until then, <a href="pricing#helper-firefox">install it from the zip</a>.</p></section>
+      <p class="small muted">Chrome also covers Brave, Edge, Opera and Vivaldi.</p></section>
+    <section class="opt noext-only"><h3>Use a computer for rare prices</h3>
+      <p>Rares are searched by the CostofExile.com Helper, a browser extension. Phone and tablet browsers can't run extensions (on iPhone and iPad that includes Chrome), so there is nothing to install here.</p>
+      <p>Open this page on a computer with Chrome, Brave, Edge or Firefox. Once it's priced there, open the character's share link here to see the prices.</p></section>
     <section class="opt"><h3>Check each item yourself</h3>
       <p>Each unpriced item has a “check trade ↗” link that opens the exact search on the trade site.</p></section>
   </div>

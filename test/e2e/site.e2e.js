@@ -17,8 +17,8 @@ before(async () => {
 after(async () => { await browser?.close(); server?.close(); });
 
 // a fresh browser profile with our API mocked; helper = pretend the extension is installed
-async function open({ helper = false, width = 1300, height = 900 } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height } });
+async function open({ helper = false, width = 1300, height = 900, ua } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, ...(ua ? { userAgent: ua } : {}) });
   const errors = [], calls = [];
   if (helper) await ctx.addInitScript(F.HELPER);
   await ctx.route("**/*", (route) => {
@@ -421,6 +421,23 @@ test("a pobb.in link imports like a build code; a dead link and another site's l
   await page.waitForURL(/character\.html\?c=pob-/);
   await page.waitForSelector("#cname");
   assert.match(await page.textContent("#head"), /Linked Exile.*Level\s*88/s);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("on an iPhone the helper is explained, not offered: no store buttons, no reload after a store visit", async () => {
+  const { ctx, page, errors } = await open({ width: 390, height: 800, ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1" });
+  await importPob(page);
+  await page.waitForSelector("#autoprice");
+  await page.click("#autoprice");
+  await page.waitForSelector("dialog[open] .noext-only");
+  assert.equal(await page.isVisible("dialog[open] .noext-only"), true);
+  assert.equal(await page.locator('dialog[open] a[href*="chromewebstore"]:visible, dialog[open] a[href*="addons.mozilla"]:visible').count(), 0);
+  assert.match(await page.innerText("dialog[open]"), /Use a computer for rare prices/);
+  // a store link elsewhere (the pricing page) doesn't arm the reload either
+  await page.goto(server.url + "/pricing.html");
+  await page.evaluate(() => { const a = document.querySelector('a[href*="chromewebstore"]'); a.addEventListener("click", (e) => e.preventDefault()); a.click(); });
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("cost.await")), null);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

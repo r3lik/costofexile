@@ -222,6 +222,12 @@
       return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league || this.snap.league)}?q=${encodeURIComponent(JSON.stringify(q))}`;
     },
     // helper extension store pages (Firefox: listed once Mozilla's review finishes)
+    /* Browsers that can't run the helper: every iPhone and iPad browser (Apple allows no extensions there, Chrome
+       included), and Android ones other than Firefox. They are told so, with no store buttons to tap in vain. */
+    noExt: (() => { const u = navigator.userAgent || ""; return /iPhone|iPad|iPod/.test(u) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || (/Android/.test(u) && !/Firefox/.test(u)); })(),
+    // what to show where the helper is needed and missing
+    helperNeed() { return this.noExt ? `Needs the CostofExile.com Helper, which runs on desktop browsers (not on this phone or tablet). Open this page on a computer.`
+      : `Needs the CostofExile.com Helper: <a href="${this.stores.chrome}" target="_blank" rel="noopener">Add to Chrome ↗</a> · <a href="pricing#helper">other browsers</a>`; },
     stores: { chrome: "https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf", firefox: "https://addons.mozilla.org/firefox/addon/costofexile-helper/" },
     esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); },
 
@@ -396,7 +402,7 @@ if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && /\/(graveyard|marke
   const get = () => { try { return JSON.parse(sessionStorage.getItem(K)); } catch { return null; } };
   document.addEventListener("click", (e) => {
     const a = e.target.closest?.('a[href*="chromewebstore.google.com"], a[href*="addons.mozilla.org"]');
-    if (a && !has()) sessionStorage.setItem(K, JSON.stringify({ at: Date.now(), n: 0 }));
+    if (a && !has() && !window.Cost?.noExt) sessionStorage.setItem(K, JSON.stringify({ at: Date.now(), n: 0 }));
   }, true);
   const back = () => {
     const w = get();
@@ -408,5 +414,6 @@ if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && /\/(graveyard|marke
   };
   document.addEventListener("visibilitychange", back);
   window.addEventListener("focus", back);
-  if (has()) sessionStorage.removeItem(K);
+  if (has() || window.Cost?.noExt) sessionStorage.removeItem(K);
+  if (window.Cost?.noExt) document.documentElement.classList.add("noext");
 })();
