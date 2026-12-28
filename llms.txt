@@ -6,13 +6,11 @@ Prices are estimates from what sellers are asking on the official trade site and
 
 ## Reading a shared character
 
-A share link looks like `https://s.costofexile.com/<id>`. In a browser it forwards to the character page, which is drawn by scripts.
+A share link looks like `https://s.costofexile.com/<id>`.
 
-To read a shared character without running scripts, add `?text=1`:
+Fetch it as it is. The page lists, in plain HTML: level, class and ascendancy, league, total gear value, overall price confidence, life / energy shield / resistances, and every item with its mods, runes, implicits and price.
 
-    https://s.costofexile.com/<id>?text=1
-
-That page lists, in plain HTML: level, class and ascendancy, league, total gear value, overall price confidence, life / energy shield / resistances, and every item with its mods, runes, implicits and price.
+A script on that page forwards browsers to the full character page, which is drawn by scripts. If your fetcher runs scripts and ends up there with no gear, add `?text=1` to the share link for a copy that stays put.
 
 A share link is a snapshot. Its prices are the ones found on the date the page states, in the league it states.
 
