@@ -39,7 +39,7 @@
     <tr><td><span id="b4"></span> High</td><td>A deep, steady market. Expect to sell close to this.</td><td>A popular unique with hundreds of listings and a steady price.</td></tr>
     <tr><td><span id="b3"></span> Good</td><td>A real market, a little room either way.</td><td>A unique with dozens of listings, or a rare with many similar listings that agree.</td></tr>
     <tr><td><span id="b2"></span> Fair</td><td>A reasonable guess. Check the listings before you buy or sell.</td><td>A rare with a handful of similar listings, or a unique whose price moved a lot this week.</td></tr>
-    <tr><td><span id="b1"></span> Low</td><td>A rough guess.</td><td>Fewer than 6 listings to go on, prices that disagree, or a possibly price-fixed unique.</td></tr>
+    <tr><td><span id="b1"></span> Low</td><td>A rough guess.</td><td>Fewer than 6 listings that don't agree, prices that disagree, or a possibly price-fixed unique.</td></tr>
   </table>
   <p class="small">Behind the bars is a score out of 100: 75+ is four bars, 50–74 three, 25–49 two, below 25 one. Rare items never get four bars, because they're priced from similar items, not your exact one.</p>
 
@@ -55,13 +55,13 @@
   <h2 id="rares">Rare and magic items</h2>
   <p>Priced from similar listings on the official trade site (see <a href="pricing#rares">how rares are searched</a>). What moves the score:</p>
   <div class="sig">
-    <span class="up">+</span><span><b>How many listings match.</b> Thousands of similar items is a real market; under 5 is thin.</span>
+    <span class="up">+</span><span><b>How many listings match.</b> Thousands of similar items is a real market; under 5 is thin. Hardcore is a much smaller market, so it is read on its own scale: 60 matching listings count as deep there (200 in Softcore), and under 3 as thin.</span>
     <span class="up">+</span><span><b>How many stand at the price.</b> Four or more listings within 1.5× of the cheapest is a price the market agrees on. One lone cheap listing is a seller's guess.</span>
     <span class="up">+</span><span><b>How close the comparables are.</b> If the cheapest similar items have less life and resistance than yours, the price is likely low.</span>
     <span class="up">+</span><span><b>What an item at least as good costs.</b> For an item worth half a divine or more, a second search finds the cheapest listing that matches yours on every searched mod. Close to the price means a tight range; far above means a wide one. Needs helper 1.0.4.</span>
     <span class="up">+</span><span><b>Listings that left.</b> When a search runs again and similar listings near this price are gone, someone probably paid about that.</span>
     <span class="up">+</span><span><b>At the price floor.</b> Dozens of similar items at a few exalted: whatever the exact number, it's cheap for sure.</span>
-    <span class="down">−</span><span><b>Fewer than 6 listings to go on.</b> Confidence is capped at one bar.</span>
+    <span class="down">−</span><span><b>Fewer than 6 listings to go on.</b> Confidence is capped at one bar, unless the listings agree: three at about the same price (two in Hardcore) is a price, and rates up to two bars. Fewer than 3 listings is always one bar.</span>
     <span class="up">+</span><span><b>Shared by several players.</b> A price found by more players' searches counts a little more than one search.</span>
     <span class="down">−</span><span><b>Age.</b> A search more than 12 hours old counts for less; prices move. <b>Re-price</b> refreshes it.</span>
   </div>

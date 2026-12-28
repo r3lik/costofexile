@@ -45,7 +45,7 @@ test("similar listings that left near the price raise confidence; ones that left
 test("at the price floor with a deep market it's cheap for sure, even with few listings fetched", () => {
   const r = s({ div: 2 / 320, total: 7000, listings: 7000, seen: 3, wall: 3, close: 0.4 });
   assert.ok(r.score >= 66 && r.flag === null); assert.ok(says(r, /price floor/));
-  assert.equal(T.bars(s({ div: 2 / 320, total: 4, listings: 4, seen: 3 }).score), 1);       // a thin market at the floor is still a guess
+  assert.equal(T.bars(s({ div: 2 / 320, total: 4, listings: 4, seen: 3, wall: 1 }).score), 1);       // a thin market at the floor is still a guess
 });
 
 test("widest search and old searches are capped or marked down; shared prices without evidence still score", () => {
@@ -67,4 +67,25 @@ test("a shared link rates a price as its owner's page did", () => {
   assert.ok(!T.scoreLive(linked).why.some((w) => /trade search/.test(w[0])));       // and doesn't say whose search it was
   const cached = { source: "shared", contributors: 1, div: 1, listings: 20, total: 20, wall: 3, seen: 10, at: Date.now() };
   assert.equal(T.scoreLive({ ...cached, by: "shared" }).score, T.scoreLive(cached).score);   // a price the owner got from other players keeps its discount
+});
+
+
+test("few listings that agree on the price rate fair, not a rough guess; one or two listings never do", () => {
+  const few = { seen: 4, prices: [4, 4, 4.2, 6], total: 4, listings: 4, div: 4 };
+  const three = s({ ...few, wall: 3 });
+  assert.equal(T.confWord(three.score), "fair"); assert.equal(three.flag, null); assert.ok(says(three, /Only 4 listings to go on, but 3 of them agree/));
+  assert.equal(T.bars(s({ ...few, wall: 2 }).score), 1);                                    // Softcore: two agreeing isn't enough
+  assert.equal(T.bars(s({ ...few, wall: 3, seen: 2, prices: [4, 4] }).score), 1);          // under 3 listings: always a rough guess
+  assert.ok(three.score <= 49);
+});
+
+test("Hardcore is read on its own scale: a smaller market counts as deep, and two sellers agreeing is a price", () => {
+  const hc = (o) => T.scoreLive({ ...base, ...o }, true), sc = (o) => T.scoreLive({ ...base, ...o }, false);
+  assert.ok(hc({ total: 20, listings: 20, wall: 3 }).score > sc({ total: 20, listings: 20, wall: 3 }).score + 5);
+  assert.ok(says(hc({ total: 60, listings: 60 }), /deep market for Hardcore/) && !says(sc({ total: 60, listings: 60 }), /deep market/));
+  assert.equal(hc({}).score, sc({}).score);                                                 // a deep market is as sure in either
+  const few = { seen: 5, prices: [1, 1, 6, 9, 9], total: 6, listings: 6, wall: 2, close: undefined };
+  assert.equal(T.confWord(hc(few).score), "fair"); assert.equal(T.confWord(sc(few).score), "low");
+  assert.ok(says(hc({ total: 4, listings: 4 }), /4 matching listings on the trade site$/) && says(sc({ total: 4, listings: 4 }), /thin market/));
+  assert.equal(T.scoreLive({ ...base, hc: true, total: 60, listings: 60 }).score, hc({ total: 60, listings: 60 }).score);   // a price can carry its league
 });

@@ -83,16 +83,21 @@
        left    similar listings that recently left the market near this price: someone paid about that
      An item at the price floor with a deep market is a sure thing too: sure to be cheap. */
   const ptxt = (d) => { const u = T.pickUnit(d); return `${T.fmtN(T.toUnits(d)[u])} ${{ ex: "exalted", chaos: "chaos", div: "divine" }[u]}`; };
-  const FEW = 6; // fewer priced listings than this: confidence capped at low (1 bar)
-  T.scoreLive = (p) => {
+  /* Few listings to go on (under FEW) is a rough guess, unless they agree: three sellers at about the same price is
+     a price, however small the market, and rates up to fair. Hardcore is its own, much smaller market, so it is read
+     on its own scale: a market counts as deep from 60 listings (200 in Softcore), thin under 3 (5), and two sellers
+     agreeing already lift a few-listings price to fair. Under 3 listings is a rough guess in any league. */
+  const FEW = 6;
+  T.scoreLive = (p, hc = p.hc ?? (T.snap?.league || "").startsWith("HC ")) => {
+    const DEEP = hc ? 60 : 200, THIN = hc ? 3 : 5, AGREE = hc ? 2 : 3;
     const why = [], priced = p.seen ?? p.prices?.length ?? p.listings ?? 0;
     // p.by: on a shared link, where the sharer's price came from. The sharer's own search rates the same for a visitor as it did for them.
     const own = p.source === "you" || p.by === "you";
     const total = p.total ?? (own ? p.listings : null), n = total ?? p.listings ?? 0;
     // (a shared link says nothing about whose search it was: that isn't the visitor's question)
     if (p.source === "you" || !p.by) why.push([p.source === "you" ? "From your own trade search" : `Shared by ${p.contributors || 1} player${(p.contributors || 1) === 1 ? "" : "s"}' trade searches`, 1]);
-    if (total != null) why.push([`${T.fmtN(total)}${total >= 10000 ? "+" : ""} matching listing${total === 1 ? "" : "s"} on the trade site${total >= 200 ? ": a deep market" : total < 5 ? ": a thin market" : ""}`, total >= 30 ? 1 : total < 5 ? -1 : 0]);
-    const L = clamp(Math.log10(Math.max(n, 1)) / Math.log10(200));
+    if (total != null) why.push([`${T.fmtN(total)}${total >= 10000 ? "+" : ""} matching listing${total === 1 ? "" : "s"} on the trade site${total >= DEEP ? `: a deep market${hc ? " for Hardcore" : ""}` : total < THIN ? ": a thin market" : ""}`, total >= (hc ? 10 : 30) ? 1 : total < THIN ? -1 : 0]);
+    const L = clamp(Math.log10(Math.max(n, 1)) / Math.log10(DEEP));
     let f = 0.45 + 0.55 * L;
     if (p.wall != null && priced > 1) {
       why.push([p.wall >= 4 ? `${p.wall} listings at about this price` : p.wall >= 2 ? `${p.wall} listings at about this price, the rest cost more` : "Only one listing this cheap: the next costs a good deal more", p.wall >= 4 ? 1 : p.wall >= 2 ? 0 : -1]);
@@ -129,11 +134,15 @@
       why.unshift(["Few close matches: priced from items that share only its key mods", -1]);
       score = Math.min(score, 49);
     }
-    if (priced < FEW && !floor) {
+    const few = priced < FEW && !floor, agreed = few && priced >= 3 && (p.wall || 0) >= AGREE;
+    if (agreed) {
+      why.unshift([`Only ${priced} listings to go on, but ${p.wall} of them agree on the price`, 0]);
+      score = Math.min(score, 49);
+    } else if (few) {
       why.unshift([`Only ${priced} listing${priced === 1 ? "" : "s"} to go on: a rough guess`, -1]);
       score = Math.min(score, 24);
     }
-    return { score, why, flag: priced < FEW && !floor ? "weak" : null };
+    return { score, why, flag: few && !agreed ? "weak" : null };
   };
 
   T.scorePaid = () => ({ score: 100, why: [["You logged what you paid: the real price", 1]] });
