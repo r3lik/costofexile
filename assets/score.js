@@ -86,10 +86,14 @@
   /* Few listings to go on (under FEW) is a rough guess, unless they agree: three sellers at about the same price is
      a price, however small the market, and rates up to fair. Hardcore is its own, much smaller market, so it is read
      on its own scale: a market counts as deep from 60 listings (200 in Softcore), thin under 3 (5), and two sellers
-     agreeing already lift a few-listings price to fair. Under 3 listings is a rough guess in any league. */
+     agreeing already lift a few-listings price to fair. Under 3 listings is a rough guess in any league.
+     Jewels (jewel = true) are the hardest thing to price: no base or defences to anchor on, a value that depends on
+     the build, often one mod carrying it all. So a jewel never rates better than fair, needs three agreeing sellers
+     in any league, and is a rough guess when its search had to drop one of its mods (mode other than "strict").
+     The exception is a jewel at the price floor of a deep market: that is cheap for sure. */
   const FEW = 6;
-  T.scoreLive = (p, hc = p.hc ?? (T.snap?.league || "").startsWith("HC ")) => {
-    const DEEP = hc ? 60 : 200, THIN = hc ? 3 : 5, AGREE = hc ? 2 : 3;
+  T.scoreLive = (p, hc = p.hc ?? (T.snap?.league || "").startsWith("HC "), jewel = !!p.jewel) => {
+    const DEEP = hc ? 60 : 200, THIN = hc ? 3 : 5, AGREE = hc && !jewel ? 2 : 3;
     const why = [], priced = p.seen ?? p.prices?.length ?? p.listings ?? 0;
     // p.by: on a shared link, where the sharer's price came from. The sharer's own search rates the same for a visitor as it did for them.
     const own = p.source === "you" || p.by === "you";
@@ -142,7 +146,10 @@
       why.unshift([`Only ${priced} listing${priced === 1 ? "" : "s"} to go on: a rough guess`, -1]);
       score = Math.min(score, 24);
     }
-    return { score, why, flag: few && !agreed ? "weak" : null };
+    const missed = jewel && !floor && p.mode && p.mode !== "strict";
+    if (missed) { why.unshift(["Priced from jewels that lack one of its mods: that mod may be the valuable one", -1]); score = Math.min(score, 24); }
+    else if (jewel && !floor && score > 49) { why.push(["A jewel's value depends on the build: never better than fair", 0]); score = 49; }
+    return { score, why, flag: (few && !agreed) || missed ? "weak" : null };
   };
 
   T.scorePaid = () => ({ score: 100, why: [["You logged what you paid: the real price", 1]] });
@@ -167,7 +174,7 @@
       const u = T.unique(it.name, it.base), r = T.scoreUnique(u);
       return { div: u?.primaryValue ?? null, src: "ninja", n: u?.listingCount, conf: r, u };
     }
-    if (it._live?.price) return { div: it._live.price.div, src: "live", n: it._live.price.listings, conf: T.scoreLive(it._live.price) };
+    if (it._live?.price) return { div: it._live.price.div, src: "live", n: it._live.price.listings, conf: T.scoreLive(it._live.price, undefined, /^jewel/.test(it.slot || "")) };
     if (!it.est && !(it.comps || []).length) return { div: null, src: "none", n: 0,
       conf: { score: 0, why: [[`${it.rarity === "magic" ? "Magic" : it.rarity === "normal" ? "Normal" : "Rare"} items are priced from trade listings: no search has been run for this one yet`, -1]] } };
     const c = (it.comps || []).map((f) => f * it.est), r = T.scoreComps({ ...it, comps: c });

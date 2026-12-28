@@ -98,3 +98,17 @@ test("a character's overall word: mostly-low value is low, and good needs half t
   assert.equal(T.overallWord(60, 0.45, 0.51), "low");
   assert.equal(T.overallWord(37, 0.2, 0.3), "fair"); assert.equal(T.overallWord(10, 0, 0.4), "low");
 });
+
+
+test("jewels: never better than fair, three sellers must agree even in Hardcore, and a search that dropped a mod is a rough guess", () => {
+  const j = (o, hc = false) => T.scoreLive({ ...base, mode: "strict", ...o }, hc, true);
+  assert.equal(j({}).score, 49); assert.ok(says(j({}), /never better than fair/));          // a deep, agreeing market: still fair
+  assert.equal(s({ mode: "strict" }).score, 74);                                             // gear with the same evidence
+  const few = { seen: 5, total: 6, listings: 6, wall: 2, close: undefined };
+  assert.equal(T.confWord(j(few, true).score), "low");                                       // two agreeing isn't enough for a jewel
+  assert.equal(T.confWord(j({ ...few, wall: 3 }, true).score), "fair");
+  const loose = j({ mode: "loose" });
+  assert.equal(T.bars(loose.score), 1); assert.equal(loose.flag, "weak"); assert.ok(says(loose, /lack one of its mods/));
+  assert.ok(j({ div: 2 / 320, total: 7000, listings: 7000, mode: "loose" }).score >= 66);    // at the floor of a deep market: cheap for sure
+  assert.equal(T.scoreLive({ ...base, jewel: true }).score, 49);
+});
