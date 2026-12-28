@@ -955,7 +955,7 @@ Cost.boot("character.html", async T => {
   else if (!RO && died && grave && T.hc && (Math.abs((grave.total ?? -1) - total) > 0.005 || grave.n !== nPriced) && Date.now() - (grave.at || 0) > 20000)
     gyPublish().catch(() => {});
   if (rEl && died && !RO) {
-    rEl.insertAdjacentHTML("beforeend", `<span class="gy-st" id="gyst">${grave ? `· <a href="graveyard">In the Graveyard</a> <button class="lnk" id="gyrm">remove</button>`
+    rEl.insertAdjacentHTML("beforeend", `<span class="gy-st" id="gyst">${grave ? `· <a href="graveyard${grave.id ? "#" + encodeURIComponent(grave.id) : ""}">In the Graveyard</a> <button class="lnk" id="gyrm">remove</button>`
       : T.hc ? `· <button class="lnk" id="gyadd">Add to the Graveyard</button>` : ""}</span>`);
     // what the Graveyard lists it at: an item's price there is fixed when first listed, so it can differ from this page
     if (grave && hcTwin) {

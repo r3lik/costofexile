@@ -92,6 +92,8 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
 .ld tr.row[aria-expanded=true] td{background:#18191d;border-bottom-color:transparent}
 .ld tr.feat td{background:linear-gradient(90deg,color-mix(in srgb,var(--hc) 16%,#0f1012),#0f1012 60%)}
 .ld tr.feat td:first-child{box-shadow:inset 3px 0 0 var(--hc)}
+.ld tr.row.linked td{background:#1f2025}.ld tr.row.linked td:first-child{box-shadow:inset 3px 0 0 var(--ink)}
+.lst a.r.linked{box-shadow:inset 3px 0 0 var(--ink);background:#1f2025}
 .ld .ftag{display:inline-block;margin-left:6px;font:700 .66rem/1.5 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--hc);border:1px solid color-mix(in srgb,var(--hc) 55%,transparent);padding:0 5px;vertical-align:middle;white-space:nowrap}
 .ld tr.det td{background:#18191d;padding:4px 14px 18px 40px;border-bottom:1px solid var(--rule-hi)}
 .det .g{display:grid;grid-template-columns:1.1fr 1.4fr auto;gap:16px 34px;align-items:start}
@@ -293,10 +295,11 @@ function details(r) { const t = dt(r.h); return `<tr class="det" id="det-${r.ran
     ${r.td != null && r.v ? `<div class="today">Worth today <span class="gv">${div(r.td)}</span> ${Math.abs(r.td - r.v) / r.v < 0.005 ? `<span class="muted">unchanged</span>` : `<span class="${r.td >= r.v ? "up" : "dn"}">${r.td >= r.v ? "+" : "−"}${fmtN(Math.abs((r.td - r.v) / r.v * 100))}%</span>`}<small>uniques at today's prices, rares as at death</small></div>` : ""}</div>
   <div><h4>Most valuable items</h4><ol>${r.it.map(([n, rar, v, b]) => `<li><span class="inm ${rar === "u" ? "iu" : "ir"}">${esc(n)}${b ? ` <small class="ity">${esc(b)}</small>` : ""}</span><span class="gv">${div(v)}</span></li>`).join("")}</ol></div>
   <div class="acts"><a class="btn sm" href="character.html#s=${r.id}">Open character ›</a>
+    <button class="btn sm" data-link="${esc(r.gid || r.id)}" title="Copy a link that opens the Graveyard at this entry">Copy link</button>
 </div>
   </div></td></tr>`; }
 function row(r, feat, i = 0) { const o = open.has(r.rank);
-  return `<tr class="row${feat ? " feat" : ""}${i % 2 ? " alt" : ""}" tabindex="0" data-r="${r.rank}" aria-expanded="${o}" aria-controls="det-${r.rank}">
+  return `<tr class="row${feat ? " feat" : ""}${i % 2 ? " alt" : ""}${st.linked === r.gid ? " linked" : ""}" tabindex="0" data-r="${r.rank}" aria-expanded="${o}" aria-controls="det-${r.rank}">
     <td class="c-x"><span class="chev">▶</span></td>${rowCells(r, feat ? `<span class="ftag">Costliest this week</span>` : "")}</tr>${o ? details(r) : ""}`; }
 function render() { renderB(); renderC(); }
 function renderB() {
@@ -316,7 +319,9 @@ Cost.boot("graveyard.html", T => {
   document.querySelector("#q").addEventListener("input", e => { st.q = e.target.value; st.shown = STEP; render(); });
   document.querySelector("#cls").addEventListener("change", e => { st.cls = e.target.value; st.shown = STEP; render(); });
   const tb = document.querySelector("#tb");
-  tb.addEventListener("click", e => { if (e.target.closest("a")) return; const tr = e.target.closest("tr.row"); if (tr) toggle(tr); });
+  tb.addEventListener("click", e => { const b = e.target.closest("[data-link]");
+    if (b) { const u = location.origin + "/graveyard#" + b.dataset.link; (navigator.clipboard?.writeText(u) || Promise.reject()).then(() => { b.textContent = "Link copied"; }, () => { prompt("Copy this link", u); }); return; }
+    if (e.target.closest("a")) return; const tr = e.target.closest("tr.row"); if (tr) toggle(tr); });
   tb.addEventListener("keydown", e => { const tr = e.target.closest("tr.row"); if (tr && (e.key == "Enter" || e.key == " ")) { e.preventDefault(); toggle(tr); } });
   wireC(); wireSort(st, render);
 });
@@ -329,7 +334,7 @@ async function load(T) {
   let g;
   try { const r = await fetch(`${T.live.api}/v1/graveyard?league=${encodeURIComponent(lg)}`); g = r.ok ? await r.json() : null; } catch { g = null; }
   if (!g) { note.textContent = "Couldn't reach the Graveyard right now. Try again in a minute."; return; }
-  DATA = g.entries.map(e => ({ id: e.share, n: e.name || e.asc || e.cls, l: e.level || 0, a: e.asc || e.cls || "", c: e.asc ? e.cls : "",
+  DATA = g.entries.map(e => ({ id: e.share, gid: e.id, n: e.name || e.asc || e.cls, l: e.level || 0, a: e.asc || e.cls || "", c: e.asc ? e.cls : "",
     v: e.value || 0, k: e.killer || "unknown", h: Math.max(0, (NOW - new Date(e.died + "T12:00:00")) / 3600e3), p: Math.round((e.played || 0) / 60), e: e.epitaph, it: e.items || [], np: e.priced, ni: e.nitems, td: e.today, lag: e.lag || 0 }));
   DATA.sort((a, b) => b.l - a.l || b.p - a.p).forEach((r, i) => r.rank = i + 1);
   FEAT = DATA.filter(r => r.h <= 168 && r.v > 0).sort((a, b) => b.v - a.v)[0] || null;
@@ -341,13 +346,27 @@ async function load(T) {
   note.textContent = DATA.length ? "" : "No one has fallen yet this league. May it stay that way.";
   if (FEAT) open.add(FEAT.rank);
   render();
+  linked(); addEventListener("hashchange", linked);
+}
+/* costofexile.com/graveyard#<entry id>: that entry is opened, marked and scrolled to. The id is the entry's own
+   (it stays when the entry is re-priced); the character's share id works too. */
+function linked() {
+  const want = decodeURIComponent(location.hash.slice(1)); if (!want) return;
+  const r = DATA.find(x => x.gid === want || x.id === want), note = document.querySelector("#note");
+  if (!r) { if (DATA.length) note.textContent = "That entry isn't in this league's Graveyard. It may have been removed."; return; }
+  st.q = ""; st.cls = ""; document.querySelector("#q").value = ""; document.querySelector("#cls").value = "";
+  open.add(r.rank); st.linked = r.gid;
+  st.shown = Math.max(st.shown, Math.ceil((DATA.slice().sort(SORT[st.tab]).indexOf(r) + 1) / STEP) * STEP);
+  render();
+  const el = [...document.querySelectorAll(".linked")].find(e => e.offsetParent);
+  if (el) el.scrollIntoView({ block: "center" });
 }
 
 
 const STEP = 15;
 const SORT = {recent: (a, b) => a.h - b.h, value: (a, b) => b.v - a.v, level: (a, b) => b.l - a.l || b.p - a.p, played: (a, b) => b.p - a.p};
 const grpOf = h => h <= 24 ? "Last 24 hours" : h <= 168 ? "This week" : "Earlier this league";
-function item(r, i) { return `<a class="r${st.tab == "value" && i < 3 ? " hot" : ""}" href="character.html#s=${r.id}" title="Open ${esc(r.n)} as it died">
+function item(r, i) { return `<a class="r${st.tab == "value" && i < 3 ? " hot" : ""}${st.linked === r.gid ? " linked" : ""}" href="character.html#s=${r.id}" title="Open ${esc(r.n)} as it died">
   <span class="rk">${i + 1}</span>
   <span><span class="l1"><span class="nm">${esc(r.n)}</span>${lv(r.l)}<span class="as">${esc(r.a)} <span class="cls">${r.c}</span></span></span>
     <span class="l2">Killed&nbsp;by&nbsp;<span class="kb">${esc(r.k)}</span><span class="dot">·</span><span class="nw" title="${full(r.h)}">${ago(r.h)}</span><span class="dot">·</span><span class="nw">${r.p} h played</span></span></span>

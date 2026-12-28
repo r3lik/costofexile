@@ -388,6 +388,23 @@ test("the Graveyard names each top item's type (nobody knows what an 'Empyrean S
   await ctx.close();
 });
 
+test("a Graveyard link can point at one entry: it is opened and marked, and each entry offers its link", async () => {
+  const { ctx, page, errors } = await open();
+  await page.goto(server.url + "/graveyard#g1");
+  await page.waitForSelector("#tb tr.row.linked");
+  assert.match(await page.textContent("#tb tr.row.linked"), /Fallen Exile/);
+  assert.equal(await page.getAttribute("#tb tr.row.linked", "aria-expanded"), "true");
+  assert.equal(await page.getAttribute("#tb tr.det [data-link]", "data-link"), "g1");
+  await page.goto(server.url + "/graveyard#TESTgrave"); await page.reload();          // the character's share id works too
+  await page.waitForSelector("#tb tr.row.linked");
+  await page.goto(server.url + "/graveyard#nothere"); await page.reload();
+  await page.waitForSelector("#tb tr.row");
+  assert.match(await page.textContent("#note"), /isn't in this league's Graveyard/);
+  assert.equal(await page.locator("#tb tr.row.linked").count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("back from the extension store without the helper running in this tab, the page reloads by itself", async () => {
   const { ctx, page, errors } = await open();
   await ctx.route(/chromewebstore\.google\.com|addons\.mozilla\.org/, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "store" }));
