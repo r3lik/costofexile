@@ -395,6 +395,15 @@ test("a Graveyard link can point at one entry: it is opened and marked, and each
   assert.match(await page.textContent("#tb tr.row.linked"), /Fallen Exile/);
   assert.equal(await page.getAttribute("#tb tr.row.linked", "aria-expanded"), "true");
   assert.equal(await page.getAttribute("#tb tr.det [data-link]", "data-link"), "g1");
+  // switching SC / HC shows the same Hardcore list: no "Loading…" flash, no second fetch
+  await page.evaluate(() => { window.__notes = []; new MutationObserver(() => window.__notes.push(document.querySelector("#note").textContent)).observe(document.querySelector("#note"), { childList: true, characterData: true, subtree: true }); });
+  const before = await page.evaluate(() => performance.getEntriesByType("resource").filter((r) => r.name.includes("/v1/graveyard")).length);
+  const wasHC = await page.evaluate(() => Cost.hc);
+  await page.click('button[data-i][aria-pressed="false"]');
+  await page.waitForFunction((w) => Cost.hc !== w, wasHC);
+  await page.waitForTimeout(400);
+  assert.deepEqual(await page.evaluate(() => window.__notes), []);
+  assert.equal(await page.evaluate(() => performance.getEntriesByType("resource").filter((r) => r.name.includes("/v1/graveyard")).length), before);
   await page.goto(server.url + "/graveyard#TESTgrave"); await page.reload();          // the character's share id works too
   await page.waitForSelector("#tb tr.row.linked");
   await page.goto(server.url + "/graveyard#nothere"); await page.reload();

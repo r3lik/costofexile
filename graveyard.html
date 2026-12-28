@@ -330,10 +330,13 @@ async function load(T) {
   // always the Hardcore league (the HC twin of whichever league the top bar shows); values in HC prices
   const lg = T.snap.league.startsWith("HC ") ? T.snap.league : (T.index.leagues.find(l => l.hardcore && l.id === "HC " + T.snap.league) || T.index.leagues.find(l => l.hardcore) || {}).id || "HC " + T.snap.league;
   const note = document.querySelector("#note");
-  note.textContent = "Loading…";
+  // the SC/HC switch re-runs this, and both sides show the same Hardcore list: nothing to fetch or redraw
+  if (load.lg === lg && DATA.length) return;
+  if (!DATA.length) note.textContent = "Loading…";
   let g;
   try { const r = await fetch(`${T.live.api}/v1/graveyard?league=${encodeURIComponent(lg)}`); g = r.ok ? await r.json() : null; } catch { g = null; }
   if (!g) { note.textContent = "Couldn't reach the Graveyard right now. Try again in a minute."; return; }
+  load.lg = lg;
   DATA = g.entries.map(e => ({ id: e.share, gid: e.id, n: e.name || e.asc || e.cls, l: e.level || 0, a: e.asc || e.cls || "", c: e.asc ? e.cls : "",
     v: e.value || 0, k: e.killer || "unknown", h: Math.max(0, (NOW - new Date(e.died + "T12:00:00")) / 3600e3), p: Math.round((e.played || 0) / 60), e: e.epitaph, it: e.items || [], np: e.priced, ni: e.nitems, td: e.today, lag: e.lag || 0 }));
   DATA.sort((a, b) => b.l - a.l || b.p - a.p).forEach((r, i) => r.rank = i + 1);
