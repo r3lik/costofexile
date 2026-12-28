@@ -222,6 +222,16 @@
       return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league || this.snap.league)}?q=${encodeURIComponent(JSON.stringify(q))}`;
     },
     // helper extension store pages (Firefox: listed once Mozilla's review finishes)
+    /* A class's colour, shared by its ascendancies, as poe2db.tw colours them (poe2db.tw/us/Ascendancy_class):
+       strength red-brown, dexterity green, intelligence pale blue, and the three hybrids. "" when unknown. */
+    clsColor(cls, asc) {
+      const C = { Marauder: "#af5a32", Warrior: "#af5a32", Ranger: "#7cb376", Huntress: "#7cb376", Witch: "#9ac3c9", Sorceress: "#9ac3c9",
+        Duelist: "#96afc8", Mercenary: "#96afc8", Templar: "#cfbd8a", Druid: "#cfbd8a", Shadow: "#72818d", Monk: "#72818d" };
+      const OF = { Deadeye: "Ranger", Pathfinder: "Ranger", Amazon: "Huntress", "Spirit Walker": "Huntress", Ritualist: "Huntress", Assassin: "Shadow", Infiltrator: "Shadow",
+        "Martial Artist": "Monk", Invoker: "Monk", "Acolyte of Chayula": "Monk", Infernalist: "Witch", "Blood Mage": "Witch", Lich: "Witch", "Abyssal Lich": "Witch",
+        Stormweaver: "Sorceress", Chronomancer: "Sorceress", "Disciple of Varashta": "Sorceress", Titan: "Warrior", Warbringer: "Warrior", "Smith of Kitava": "Warrior",
+        "Master at Arms": "Duelist", Knight: "Duelist", Tactician: "Mercenary", Witchhunter: "Mercenary", "Gemling Legionnaire": "Mercenary", Oracle: "Druid", Shaman: "Druid" };
+      return C[OF[asc] || cls] || C[asc] || ""; },
     /* Browsers that can't run the helper: every iPhone and iPad browser (Apple allows no extensions there, Chrome
        included), and Android ones other than Firefox. They are told so, with no store buttons to tap in vain. */
     noExt: (() => { const u = navigator.userAgent || ""; return /iPhone|iPad|iPod/.test(u) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || (/Android/.test(u) && !/Firefox/.test(u)); })(),
