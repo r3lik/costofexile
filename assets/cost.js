@@ -56,7 +56,7 @@
   (document.body || document.documentElement).appendChild(frame);
 })();
 (() => {
-  const LS = { league: "cost.league", unit: "cost.unit" };
+  const LS = { league: "cost.league", unit: "cost.unit", pick: "cost.league.pick" };
   // skull: one filled path, eyes/nose/teeth cut out with evenodd so it works on any background
   const SKULL_D = "M32 5C18.5 5 9 14.6 9 27.2c0 7.3 3.2 12.6 7.6 15.8v6.3c0 1.9 1.4 3.2 3.2 3.2H23v-5.2h3.4v5.2h3.9v-5.2h3.4v5.2h3.9v-5.2H41v5.2h3.2c1.8 0 3.2-1.3 3.2-3.2V43c4.4-3.2 7.6-8.5 7.6-15.8C55 14.6 45.5 5 32 5Z" +
     "M17.5 27.5 30 30.5 28.2 37.4 20 36.4Z M46.5 27.5 34 30.5 35.8 37.4 44 36.4Z M32 38.6 29 44.6h6Z";
@@ -132,7 +132,9 @@
       return `<svg class="spark ${cls}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-label="7-day trend ${(chg > 0 ? "+" : "") + chg.toFixed(1)}%"><path d="${d}"/><circle cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="1.6"/></svg>`;
     },
     unit: localStorage.getItem(LS.unit) || "auto",
-    // League choice lasts for this visit only (sessionStorage): every new visit starts on Hardcore.
+    /* The league shown: what this tab is on (sessionStorage, also set by pages that open a character in its own
+       league), else the league the visitor last picked with the SC / HC switch (localStorage "cost.league.pick",
+       kept by name so a new league list can't point it at the wrong one), else Softcore, where most players are. */
     leagueIdx: (localStorage.removeItem(LS.league), sessionStorage.getItem(LS.league) == null ? null : +sessionStorage.getItem(LS.league)),
     listeners: [],
     onChange(fn) { this.listeners.push(fn); },
@@ -141,8 +143,11 @@
 
     async load() {
       this.index = await (await fetch("data/index.json", { cache: "no-cache" })).json();
-      // new visit: Hardcore; within a visit, whatever the visitor last picked
-      if (this.leagueIdx == null || this.leagueIdx >= this.index.leagues.length) this.leagueIdx = Math.max(0, this.index.leagues.findIndex((l) => l.hardcore));
+      if (this.leagueIdx == null || this.leagueIdx >= this.index.leagues.length) {
+        let pick = null; try { pick = localStorage.getItem(LS.pick); } catch {}
+        const mine = this.index.leagues.findIndex((l) => l.id === pick);
+        this.leagueIdx = mine >= 0 ? mine : Math.max(0, this.index.leagues.findIndex((l) => !l.hardcore));
+      }
       this.snap = await (await fetch(this.index.leagues[this.leagueIdx].file, { cache: "no-cache" })).json();
       document.body.classList.toggle("hc", this.hc); document.body.classList.toggle("sc", !this.hc);
       this.byName = this.nameIndex(this.snap);
@@ -340,6 +345,7 @@
       seg.onclick = async (e) => {
         const b = e.target.closest("button"); if (!b) return;
         this.leagueIdx = +b.dataset.i; sessionStorage.setItem(LS.league, this.leagueIdx);
+        try { localStorage.setItem(LS.pick, this.index.leagues[this.leagueIdx].id); } catch {}   // remembered for the next visit
         await this.load(); this.paintLeague(); this.emit();
       };
       // The Graveyard lists Hardcore deaths; it shows in both navs, with a small HC tag while Softcore is selected

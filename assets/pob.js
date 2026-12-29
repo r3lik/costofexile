@@ -197,8 +197,11 @@
   const itemSig = (it) => [it.name, it.base, (it.mods || []).join("|")].join("~");
   function diffChars(old, now) {
     const a = new Map((old.items || []).map(i => [i.slot, itemSig(i)])), b = new Map((now.items || []).map(i => [i.slot, itemSig(i)]));
-    let items = 0; for (const s of new Set([...a.keys(), ...b.keys()])) if (a.get(s) !== b.get(s)) items++;
-    return { lv: [old.level || null, now.level || null], asc: NOASC(old) === NOASC(now) && old.asc === now.asc ? null : [NOASC(old) ? null : old.asc, NOASC(now) ? null : now.asc], items };
+    // sw: which slots changed and what was worn before and after (names only), for the chart's "what changed" line
+    const nm = (list, s) => { const i = (list || []).find(x => x.slot === s); return i ? String(i.name || i.base || "").slice(0, 40) : ""; };
+    let items = 0; const sw = [];
+    for (const s of new Set([...a.keys(), ...b.keys()])) if (a.get(s) !== b.get(s)) { items++; if (sw.length < 20) sw.push({ s, a: nm(old.items, s), b: nm(now.items, s) }); }
+    return { sw, lv: [old.level || null, now.level || null], asc: NOASC(old) === NOASC(now) && old.asc === now.asc ? null : [NOASC(old) ? null : old.asc, NOASC(now) ? null : now.asc], items };
   }
   function logChange(id, old, now) {
     const c = diffChars(old, now);

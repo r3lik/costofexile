@@ -216,7 +216,7 @@ Cost.boot("index.html", async T => {
         location.href = "character.html?c=" + id; }
     } catch (x) { err.textContent = x.message; err.hidden = false; }
   };
-  // an imported character opens at its own league's prices (a new visit otherwise starts on Hardcore)
+  // an imported character opens at its own league's prices (a new visit otherwise starts on the visitor's last pick, or Softcore)
   const showLeague = (id) => { const i = (window.Cost?.index?.leagues || []).findIndex(l => l.id === id); if (i >= 0) sessionStorage.setItem("cost.league", i); };
   document.querySelector("#pobform").onsubmit = async e => {
     e.preventDefault();

@@ -149,7 +149,7 @@ test("the Feedback form sends the message, the page and the setup; errors are sh
   assert.equal(sent[1].contact, "player@example.com");
   assert.equal(sent[1].page, "/market");
   assert.equal(sent[1].website, "");
-  assert.match(sent[1].context, /HC Conquerors of Wraeclast · helper none · beta off · \d+x\d+/);
+  assert.match(sent[1].context, /^Conquerors of Wraeclast · helper none · beta off · \d+x\d+/);
   await page.click("#fbdlg button[value=cancel]");
   await page.waitForSelector("#fbdlg", { state: "detached", timeout: 3000 }).catch(() => assert.fail("Close didn't remove the form"));
   assert.deepEqual(errors, []);
@@ -223,9 +223,11 @@ test("Update: a newer build code goes into the same character and its value hist
   const st = await page.evaluate((id) => ({ chars: Object.keys(localStorage).filter((k) => k.startsWith("cost.char.")).length,
     hist: Object.values(JSON.parse(localStorage.getItem("cost.hist." + id)))[0].map((p) => p.d).length, level: JSON.parse(localStorage.getItem("cost.char." + id)).level }), id);
   assert.deepEqual(st, { chars: 1, hist: 2, level: 90 });                       // last week's point is still there
-  await page.waitForSelector("#vot-log li");
-  assert.match(await page.textContent("#vot-log"), /level 88 → 90 · 1 item changed/);
+  assert.equal(await page.locator("#vot-log").count(), 0);                     // no separate Updates list: the chart's step says it
+  await page.waitForSelector("#vot-chart text[data-upd]");
   assert.match(await page.textContent("#vot-chart"), /Lv 88 → 90/);    // the marker on the chart says what changed
+  await page.click("#vot-chart text[data-upd]");                               // ...and pointing at it names the slot and both items
+  assert.match(await page.textContent("#vot-read"), /Updated: level 88 → 90 · gear value .+ → .+ · \S[^·]*: .+ → .+/);
   await page.click("#updnoteclose");
   assert.equal(await page.locator("#updnoteclose").count(), 0);
   assert.deepEqual(errors, []);
@@ -384,6 +386,26 @@ test("the Graveyard names each top item's type (nobody knows what an 'Empyrean S
   await page.waitForSelector("#tb tr.det li");                                 // the week's costliest opens by itself
   assert.deepEqual(await page.$$eval("#tb tr.det li .inm", (l) => l.map((x) => x.textContent.replace(/\s+/g, " ").trim())),
     ["Empyrean Strap Fine Belt", "Soul Grasp Unset Ring", "Seething Ultimate Life Flask"]);   // no type where the name already says it
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("a first visit starts on Softcore; the league picked with the switch is remembered on the next visit", async () => {
+  const { ctx, page, errors } = await open();
+  await page.goto(server.url + "/");
+  await page.waitForSelector("#seg-league button");
+  assert.equal(await page.evaluate(() => Cost.hc), false);
+  assert.equal(await page.getAttribute('#seg-league button[aria-pressed="true"]', "title"), "Conquerors of Wraeclast");
+  await page.click("#seg-league button.hc");
+  await page.waitForFunction(() => Cost.hc === true);
+  assert.equal(await page.evaluate(() => localStorage.getItem("cost.league.pick")), "HC Conquerors of Wraeclast");
+  const again = await ctx.newPage();                                              // a new tab is a new visit: no tab state
+  await again.goto(server.url + "/market.html");
+  await again.waitForSelector("#seg-league button");
+  assert.equal(await again.evaluate(() => [Cost.hc, sessionStorage.getItem("cost.league")].join()), "true,");
+  await again.evaluate(() => localStorage.setItem("cost.league.pick", "A league that ended"));   // a pick that no longer exists: Softcore
+  await again.reload(); await again.waitForSelector("#seg-league button");
+  assert.equal(await again.evaluate(() => Cost.hc), false);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

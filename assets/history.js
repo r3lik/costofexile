@@ -71,6 +71,18 @@
       return out.join(" · ") || "updated";
     },
 
+    /* A day's updates read as one: first level to last, the gear value before the first, and per slot what was worn
+       before the first update and after the last. sw is null when any of the updates predates the per-slot record. */
+    dayChange(cs, league) {
+      if (!cs || !cs.length) return null;
+      const a = cs.find(c => c.lv && c.lv[0])?.lv[0], b = [...cs].reverse().find(c => c.lv && c.lv[1])?.lv[1];
+      const was = cs.find(c => c.was?.[league] != null)?.was[league];
+      let sw = new Map();
+      for (const c of cs) { if (!c.sw) { sw = null; break; } for (const x of c.sw) sw.set(x.s, { s: x.s, a: sw.has(x.s) ? sw.get(x.s).a : x.a, b: x.b }); }
+      const list = sw && [...sw.values()];
+      return { lv: a && b && a !== b ? [a, b] : null, was, sw: list, items: list ? list.length : cs.reduce((n, c) => n + (c.items || 0), 0) };
+    },
+
     /* One line of total gear value with a soft fill, one dot a day. An update is a step (the old gear's value, then
        straight to the new gear's) with a short label beside it. No key: uniques / rares, filled-in days and stale
        rare prices are said in the line under the chart when a dot is pointed at. */
@@ -104,11 +116,12 @@
         s += `<path d="${path}" fill="none" stroke="${GOLD}" stroke-width="2" stroke-linejoin="round"/>`;
         pts.forEach((p, i) => { if (!i || !(day[p.d] || (p.g && pts[i - 1].g && p.g !== pts[i - 1].g))) return;
           const x = X(p.d), end = x > W - 110, y = Math.max(Tp - 8, Math.min(Y(p.t), Y(top(p))) - 10);
-          s += `<text data-upd x="${end ? x - 8 : x + 8}" y="${y}" text-anchor="${end ? "end" : "start"}" font-size="11.5" fill="currentColor" fill-opacity=".8">${label(p.d)}</text>`; });
+          s += `<text data-upd data-i="${i}" style="cursor:pointer" x="${end ? x - 8 : x + 8}" y="${y}" text-anchor="${end ? "end" : "start"}" font-size="11.5" fill="currentColor" fill-opacity=".8">${label(p.d)}</text>`; });
       }
       pts.forEach((p, i) => { s += `<circle data-i="${i}" cx="${X(p.d)}" cy="${Y(p.t)}" r="4.5" fill="${GOLD}" stroke="var(--panel,#111)" stroke-width="2" style="cursor:pointer"/>`; });
       el.innerHTML = s + "</svg>";
-      el.querySelectorAll("circle").forEach(c => { const f = () => onPoint && onPoint(pts[+c.dataset.i], ageD(pts[+c.dataset.i]));
+      // a dot or a step's label tells its day; a day with updates also gets what changed
+      el.querySelectorAll("circle, text[data-upd]").forEach(c => { const f = () => { const p = pts[+c.dataset.i]; onPoint && onPoint(p, ageD(p), this.dayChange(day[p.d], league)); };
         c.addEventListener("mouseenter", f); c.addEventListener("click", f); });
     },
   };
