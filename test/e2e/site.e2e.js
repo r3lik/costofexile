@@ -406,6 +406,10 @@ test("a first visit starts on Softcore; the league picked with the switch is rem
   await page.waitForFunction(() => Cost.hc === true);
   assert.equal(await page.evaluate(() => localStorage.getItem("cost.league.pick")), "HC Conquerors of Wraeclast");
   const again = await ctx.newPage();                                              // a new tab is a new visit: no tab state
+  await again.route("**/data/index.json", (r) => setTimeout(() => r.continue(), 700));   // hold the league list back: the page must already be in Hardcore red
+  await again.goto(server.url + "/market.html", { waitUntil: "domcontentloaded" });
+  assert.equal(await again.evaluate(() => [document.documentElement.className.match(/lg-\w+/)[0], getComputedStyle(document.body).getPropertyValue("--acc").trim(), !!window.Cost?.snap].join()), "lg-hc,#e0303c,false");
+  await again.unroute("**/data/index.json");
   await again.goto(server.url + "/market.html");
   await again.waitForSelector("#seg-league button");
   assert.equal(await again.evaluate(() => [Cost.hc, sessionStorage.getItem("cost.league")].join()), "true,");

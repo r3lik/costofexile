@@ -32,7 +32,7 @@
 }
 /* league tone: every accent follows the SC/HC toggle. HC = blood (default, before the snapshot loads), SC = green */
 body{--t-rule:#5a1016;--t-dim:#8e1d26;--t-mid:#b3262f;--t-text:#e0575e;--blood:#e0303c;--acc:#e0303c;--acc-dim:var(--t-dim);--lg:var(--hc)}
-body.sc{--t-rule:#16492f;--t-dim:#1f7a4b;--t-mid:#2fa765;--t-text:#5fd39a;--blood:#3cc27a;--acc:#3cc27a;--lg:var(--sc)}
+body.sc,html.lg-sc body:not(.hc){--t-rule:#16492f;--t-dim:#1f7a4b;--t-mid:#2fa765;--t-text:#5fd39a;--blood:#3cc27a;--acc:#3cc27a;--lg:var(--sc)}
 body *{transition:color .35s ease,border-color .35s ease,background-color .35s ease}
 
 *{box-sizing:border-box}

@@ -61,16 +61,15 @@
   const SKULL_D = "M32 5C18.5 5 9 14.6 9 27.2c0 7.3 3.2 12.6 7.6 15.8v6.3c0 1.9 1.4 3.2 3.2 3.2H23v-5.2h3.4v5.2h3.9v-5.2h3.4v5.2h3.9v-5.2H41v5.2h3.2c1.8 0 3.2-1.3 3.2-3.2V43c4.4-3.2 7.6-8.5 7.6-15.8C55 14.6 45.5 5 32 5Z" +
     "M17.5 27.5 30 30.5 28.2 37.4 20 36.4Z M46.5 27.5 34 30.5 35.8 37.4 44 36.4Z M32 38.6 29 44.6h6Z";
   const skull = (cls = "") => `<svg class="skull ${cls}" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${SKULL_D}"/></svg>`;
-  /* Softcore gets a respawn mark instead of the skull: a circular "try again" arrow around a spare life.
+  /* Softcore gets an ankh instead of the skull: the sign of life, since death isn't the end there.
      Drawn in the same 64x64 box as the skull so either fits wherever the skull goes. */
-  const RESPAWN = `<path d="M14.7 22A20 20 0 1 1 14.7 42" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
-    <path d="M7.6 34.6 19.9 39 9.5 47.2Z" fill="currentColor"/>
-    <path d="M32 41.5 23.6 33.2A4.9 4.9 0 0 1 32 26.4 4.9 4.9 0 0 1 40.4 33.2Z" fill="currentColor"/>`;
-  const markInner = (hc) => hc ? `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="${SKULL_D}"/>` : RESPAWN;
+  const ANKH = `<path d="M32 31C19 27 21 7 32 7s13 20 0 24Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M32 31V58M15 38H49" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/>`;
+  const markInner = (hc) => hc ? `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="${SKULL_D}"/>` : ANKH;
   const sigil = (hc) => `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
     <circle cx="20" cy="20" r="18.5"/><circle cx="20" cy="20" r="15.5" stroke-dasharray="1 2.2"/>
     <g transform="translate(8.6 8.2) scale(.36)" stroke="none">${markInner(hc)}</g></svg>`;
-  const SIGIL = sigil(true);
+  const SIGIL = sigil(document.documentElement.classList.contains("lg-hc"));   // theme.js's guess, corrected in paintLeague
   // Beta features (Upgrades, for now) are still being tested. On costofexile.com they stay hidden until a
   // visitor switches them on: the footer switch, or ?beta=1 / ?beta=0 on any address (remembered in this
   // browser). On the testing sites, beta. and dev.costofexile.com, they are always on.
@@ -150,6 +149,8 @@
       }
       this.snap = await (await fetch(this.index.leagues[this.leagueIdx].file, { cache: "no-cache" })).json();
       document.body.classList.toggle("hc", this.hc); document.body.classList.toggle("sc", !this.hc);
+      document.documentElement.classList.toggle("lg-hc", this.hc); document.documentElement.classList.toggle("lg-sc", !this.hc);
+      try { localStorage.setItem("cost.lgmap", JSON.stringify(this.index.leagues.map((l) => !!l.hardcore))); } catch {}   // for theme.js on the next page
       this.byName = this.nameIndex(this.snap);
       return this;
     },
@@ -311,9 +312,9 @@
         this.emit();
       });
     },
-    /* The league mark as an inline icon: skull on Hardcore, respawn arrow on Softcore. */
+    /* The league mark as an inline icon: skull on Hardcore, ankh on Softcore. */
     mark(hc = this.hc) { return `<svg class="skull" viewBox="0 0 64 64" aria-hidden="true">${markInner(hc)}</svg>`; },
-    /* Wax seal for a league: scalloped disc, skull + HC (red) or respawn mark + SC (green). */
+    /* Wax seal for a league: scalloped disc, skull + HC (red) or ankh + SC (green). */
     seal(hc, size) {
       const n = 22, c = 50, pts = [];
       for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2, r = i % 2 ? 44 : 48; pts.push(`${(c + r * Math.cos(a)).toFixed(1)} ${(c + r * Math.sin(a)).toFixed(1)}`); }
@@ -352,10 +353,10 @@
       // the live league's name (the softcore id; the HC league is the same name with "HC " in front)
       const lgName = this.snap.league.replace(/^HC /, "");
       const ln = document.querySelector("#lgname"); ln.textContent = lgName; ln.title = lgName;
-      // the logo follows the league: skull for Hardcore, respawn arrow for Softcore
+      // the logo follows the league: skull for Hardcore, ankh for Softcore
       const brand = document.querySelector(".brand");
       brand.querySelector("svg").outerHTML = sigil(this.hc);
-      brand.title = this.hc ? "Hardcore: one life" : "Softcore: respawns included";
+      brand.title = this.hc ? "Hardcore: one life" : "Softcore: death is not the end";
       document.querySelectorAll("[data-mark]").forEach((g) => { g.innerHTML = markInner(this.hc); });
       document.querySelectorAll("[data-seal]").forEach((s) => { s.innerHTML = this.seal(s.dataset.seal === "league" ? this.hc : s.dataset.seal === "hc", +s.dataset.size || 0); });
       const r = this.snap.rates;
