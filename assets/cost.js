@@ -314,11 +314,11 @@
     },
     /* The league mark as an inline icon: skull on Hardcore, ankh on Softcore. */
     mark(hc = this.hc) { return `<svg class="skull" viewBox="0 0 64 64" aria-hidden="true">${markInner(hc)}</svg>`; },
-    /* Wax seal for a league: scalloped disc, skull + HC (red) or ankh + SC (steel blue). */
+    /* Wax seal for a league: scalloped disc, skull + HC (red) or ankh + SC (amethyst). */
     seal(hc, size) {
       const n = 22, c = 50, pts = [];
       for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2, r = i % 2 ? 44 : 48; pts.push(`${(c + r * Math.cos(a)).toFixed(1)} ${(c + r * Math.sin(a)).toFixed(1)}`); }
-      const [fill, rim] = hc ? ["#6e1219", "#a8242e"] : ["#27313d", "#465669"], id = "sg" + (hc ? "h" : "s");
+      const [fill, rim] = hc ? ["#6e1219", "#a8242e"] : ["#2e2740", "#564878"], id = "sg" + (hc ? "h" : "s");
       return `<span class="seal ${hc ? "hc" : "sc"}" role="img" aria-label="${hc ? "Hardcore" : "Softcore"}"${size ? ` style="--s:${size}px"` : ""}><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${id}" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="${rim}"/><stop offset="1" stop-color="${fill}"/></radialGradient></defs>
         <path d="M${pts.join(" L")}Z" fill="url(#${id})"/><circle cx="50" cy="50" r="35" fill="none" stroke="#00000055" stroke-width="2"/><circle cx="50" cy="50" r="38" fill="none" stroke="#ffffff22" stroke-width="1"/></svg>
         <span class="t"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true">${markInner(hc)}</svg>${hc ? "HC" : "SC"}</span></span>`;
