@@ -837,8 +837,8 @@ Cost.boot("character.html", async T => {
         localStorage.setItem(viewedKey(id), "1");                  // your own opens don't count
         if (!SHARED) { localStorage.setItem("cost.share." + key, id); loadMyViews(id); putShareInAddress(id); } }
     } catch {}
-    const text = `${C.name}: ${T.price(total)} of gear in ${T.snap.league}`;
-    if (navigator.share && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ title: "CostofExile", text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    // the share sheet gets the link alone: apps paste any text in front of it, and the preview card already says the rest
+    if (navigator.share && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ url }); return; } catch (e) { if (e.name === "AbortError") return; } }
     // Copy the link and say so on the button. Only when the browser refuses to copy: a small panel with the link to copy by hand.
     document.querySelector(".sharepop")?.remove();
     // (the header is redrawn when the view count arrives, so the confirmation is kept by time, not on this one button)

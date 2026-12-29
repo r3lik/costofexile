@@ -388,6 +388,24 @@ test("the Graveyard names each top item's type (nobody knows what an 'Empyrean S
   await ctx.close();
 });
 
+test("on a phone the share sheet is handed the link alone: no text, no markup in front of it", async () => {
+  const { ctx, page, errors } = await open();
+  await page.addInitScript(() => {
+    const mm = window.matchMedia.bind(window);
+    window.matchMedia = (q) => (/pointer:\s*coarse/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : mm(q));
+    navigator.share = async (d) => { window.__shared = d; };
+  });
+  await importPob(page);
+  await page.waitForFunction(() => /#s=TESTshare/.test(location.hash), null, { timeout: 10000 });
+  await page.click("#share");
+  await page.waitForFunction(() => window.__shared);
+  const d = await page.evaluate(() => window.__shared);
+  assert.deepEqual(Object.keys(d), ["url"]);
+  assert.match(d.url, /^https?:\/\/[^\s<]+$/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("a Graveyard link can point at one entry: it is opened and marked, and each entry offers its link", async () => {
   const { ctx, page, errors } = await open();
   await page.goto(server.url + "/graveyard#g1");
