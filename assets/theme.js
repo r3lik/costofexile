@@ -4,7 +4,7 @@
   // always use HTTPS on the live site (the price API only answers https://costofexile.com)
   if (location.protocol === "http:" && /costofexile\.com$/.test(location.hostname)) { location.replace("https://" + location.host + location.pathname + location.search + location.hash); return; }
   document.documentElement.dataset.theme = "obsidian";
-  /* The league's colours before the first paint, so a page doesn't flash red and then turn green (or the reverse):
+  /* The league's colours before the first paint, so a page doesn't flash red and then turn bone (or the reverse):
      the league this tab is on, else the visitor's last pick, else Softcore. cost.js keeps "cost.lgmap" (which league
      numbers are Hardcore) and corrects the class once the league list has loaded. */
   try {
