@@ -356,7 +356,6 @@
       // the logo follows the league: skull for Hardcore, ankh for Softcore
       const brand = document.querySelector(".brand");
       brand.querySelector("svg").outerHTML = sigil(this.hc);
-      brand.title = this.hc ? "Hardcore: one life" : "Softcore: death is not the end";
       document.querySelectorAll("[data-mark]").forEach((g) => { g.innerHTML = markInner(this.hc); });
       document.querySelectorAll("[data-seal]").forEach((s) => { s.innerHTML = this.seal(s.dataset.seal === "league" ? this.hc : s.dataset.seal === "hc", +s.dataset.size || 0); });
       const r = this.snap.rates;
