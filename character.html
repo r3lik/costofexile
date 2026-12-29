@@ -677,9 +677,9 @@ Cost.boot("character.html", async T => {
   }
   const RO = !!SHARED && !SHARED.mine;   // someone else's character: no editing
   if (RO && shortId && !countView.done) { countView.done = true; countView(shortId); }
-  const myShareId = !SHARED && key ? localStorage.getItem("cost.share." + key) : null;
+  const myShareId = !SHARED && !SHARE_ERR && key ? localStorage.getItem("cost.share." + key) : null;
   // keep the address bar shareable: "?c=<id>#s=<share id>" opens the shared copy for anyone else
-  const putShareInAddress = id => { if (id && !SHARED && key && location.hash !== "#s=" + id)
+  const putShareInAddress = id => { if (id && !SHARED && !SHARE_ERR && key && location.hash !== "#s=" + id)
     history.replaceState(null, "", "character.html?c=" + encodeURIComponent(key) + "#s=" + id); };
   putShareInAddress(myShareId);
   // Every character's address works as a link: a copy is kept on our server, as Share does (privacy.html says so).

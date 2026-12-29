@@ -77,6 +77,7 @@ function api(route, calls) {
     return { iid: l.iid, value: life, gain: life - 120, pct: Math.round((life - 120) / 120 * 100), per_div: l.div ? (life - 120) / l.div : null, diff: { life: life - 120, res: res - 75, fire: res - 38, lightning: l.iid === "id13" ? -37 : -10, all: life - 120 + res - 75 }, defs: { ev: 700 + life } }; }) });
   if (url.pathname === "/v1/share") { SHARES.last = body.payload; return json({ id: "TESTshare" }); }
   if (url.pathname === "/v1/feedback") return body.message.includes("FAIL") ? json({ detail: "That doesn't look like an email address. Leave it empty if you don't want a reply." }, 400) : json({ ok: true });
+  if (url.pathname === "/v1/share/TESTgone") return json({ detail: "No such share." }, 404);
   if (url.pathname.startsWith("/v1/share/")) return json({ views: 3, payload: SHARES.last || undefined });   // the view count redraws the header; a visitor gets the character
   if (url.pathname === "/v1/market") return json({ stored: body.listings.length, gone: 0 });
   if (url.pathname === "/v1/prices") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*" } });

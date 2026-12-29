@@ -683,6 +683,17 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   await ctx.close();
 });
 
+test("a share link that no longer exists says so and leaves the address alone", async () => {
+  const { ctx, page, errors } = await open();
+  await importPob(page);                                                    // this browser has a character of its own, already shared
+  await page.waitForFunction(() => /#s=TESTshare/.test(location.hash), null, { timeout: 10000 });
+  await page.goto(server.url + "/character.html#s=TESTgone");
+  await page.waitForFunction(() => /share link is broken/.test(document.querySelector("h1")?.textContent || ""), null, { timeout: 8000 });
+  await page.waitForTimeout(400);
+  assert.match(page.url(), /character(\.html)?#s=TESTgone$/);                // not rewritten to the visitor's own character
+  await ctx.close();
+});
+
 const PAGES = ["/", "/market", "/graveyard", "/pricing", "/confidence", "/privacy", "/ledger.html", "/character.html", "/item.html", "/no-such-page"];
 for (const [w, h] of [[1300, 900], [1000, 800], [861, 800], [390, 800]]) {   // 861-1100: the top bar is at its tightest
   test(`every page loads without script errors or sideways scrolling at ${w}px`, async () => {
