@@ -5,12 +5,13 @@
    rare prices were.
 
    localStorage "cost.hist.<character id>" = { "<league>": [point, ...] }, oldest first, at most 400 per league.
-   point = { d: "YYYY-MM-DD" (UTC, same days as the API), t: total div, u: uniques+currency div, r: rares div,
+   point = { d: "YYYY-MM-DD" (the visitor's own calendar day; points saved before 29 Dec 2026 used UTC days), t: total div, u: uniques+currency div, r: rares div,
              ra: oldest rare price time (ms) or null, n: priced items, m: unpriced items, g: gear signature,
              k: ["u:<name>|<base>", ...] unique keys, only when the gear signature changed (for backfill) }   */
 (() => {
   const PREFIX = "cost.hist.", MAX = 400;
-  const day = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 10);
+  // the visitor's own calendar day, so an evening update lands on the date their clock shows
+  const day = (ms = Date.now()) => { const d = new Date(ms), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
   // short stable hash of what's equipped (slot + name + base + mods): a re-import with new gear changes it
   const sig = (items) => { let h = 2166136261; const s = items.map(it => [it.slot, it.name, it.base, (it.mods || []).join("|")].join("~")).sort().join("\n");
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
@@ -28,7 +29,8 @@
       const rare = have.filter(p => p.src !== "ninja");
       const ats = rare.map(p => p.it._live?.price?.at).filter(Boolean).map(a => typeof a === "number" ? a : Date.parse(a));
       const g = sig(priced.map(p => p.it));
-      const all = read(id), list = all[league] || [];
+      const all = read(id);
+      const today = day(now), list = (all[league] || []).filter(p => p.d <= today);   // an old UTC-dated point can sit a day ahead of the local date: today's replaces it
       const pt = { d: day(now), t: r3(u + rare.reduce((a, p) => a + p.div, 0)), u: r3(u), r: r3(rare.reduce((a, p) => a + p.div, 0)),
         ra: ats.length ? Math.min(...ats) : null, n: have.length, m: priced.length - have.length, g };
       const prevG = [...list].reverse().find(p => p.d !== pt.d)?.g;
@@ -46,7 +48,7 @@
     fill(points, hist) {
       if (!points.length) return [];
       const first = points[0].d, byDay = new Map(points.map(p => [p.d, p])), out = [];
-      const days = [...new Set([...points.map(p => p.d), ...((hist && hist.days) || []).filter(d => d >= first)])].sort();
+      const days = [...new Set([...points.map(p => p.d), ...((hist && hist.days) || []).filter(d => d >= first && d <= day())])].sort();   // the API's days are UTC: none past the visitor's today
       let last = null, keys = points[0].k || [];
       for (const d of days) {
         const p = byDay.get(d);
@@ -87,6 +89,8 @@
        straight to the new gear's) with a short label beside it. No key: uniques / rares, filled-in days and stale
        rare prices are said in the line under the chart when a dot is pointed at. */
     chart(el, pts, T, { onPoint, changes = [], league } = {}) {
+      // an update's day is read from its time, in the visitor's zone (c.d was written as a UTC day by older versions)
+      changes = changes.map(c => c.at ? { ...c, d: this.day(c.at) } : c);
       const day = {}; for (const c of changes) (day[c.d] = day[c.d] || []).push(c);
       // the value the old gear had just before the day's first update
       const pre = {}; for (const c of changes) if (c.was?.[league] != null && !(c.d in pre)) pre[c.d] = c.was[league];

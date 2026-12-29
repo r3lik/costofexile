@@ -208,7 +208,7 @@
     if (!c.items && c.lv[0] === c.lv[1] && !c.asc) return null;           // the same code again: nothing to note
     let was = {};
     try { const h = JSON.parse(localStorage.getItem("cost.hist." + id) || "{}") || {}; for (const lg in h) if (h[lg].length) was[lg] = h[lg].at(-1).t; } catch {}
-    const e = { at: Date.now(), d: new Date().toISOString().slice(0, 10), ...c, was };
+    const e = { at: Date.now(), d: typeof CostHistory !== "undefined" ? CostHistory.day() : new Date().toISOString().slice(0, 10), ...c, was };
     try { const k = "cost.changes." + id, list = JSON.parse(localStorage.getItem(k) || "[]"); list.push(e); localStorage.setItem(k, JSON.stringify(list.slice(-60))); } catch {}
     return e;
   }

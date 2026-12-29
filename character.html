@@ -992,7 +992,7 @@ Cost.boot("character.html", async T => {
     const f = dlg.querySelector("form");
     dlg.querySelector(".sk").innerHTML = T.skull();
     dlg.querySelector("#ripdlg-t").textContent = `${C.name} has fallen`;
-    f.d.value = rip?.date || new Date().toISOString().slice(0, 10); f.d.max = new Date().toISOString().slice(0, 10);
+    f.d.value = rip?.date || CostHistory.day(); f.d.max = CostHistory.day();   // the visitor's own date, not UTC's
     f.c.value = rip?.cause || ""; f.e.value = rip?.epitaph || "";
     f.pub.checked = T.hc; f.pub.disabled = false;
     const unp = priced.filter(p => p.div == null).length;
