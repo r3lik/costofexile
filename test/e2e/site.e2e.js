@@ -710,6 +710,21 @@ test("switching league while rares are being priced: the other league shows no p
   await ctx.close();
 });
 
+test("Update prices in the character's own league, whichever league is on screen", async () => {
+  const { ctx, page, errors } = await open();
+  await importPob(page, "HC Conquerors of Wraeclast");
+  await page.click('#seg-league button[aria-pressed="false"]');               // look at Softcore prices
+  await page.waitForFunction(() => !/^HC /.test(Cost.snap.league));
+  await page.click("#updchar");
+  await page.waitForSelector("#upddlg[open]");
+  await page.fill("#upddlg textarea", F.POB_CODE_LATER);
+  await page.click("#upddlg button[value=go]");
+  await page.waitForFunction(() => /Updated/.test(document.querySelector("#notes")?.textContent || "") && /^HC /.test(Cost.snap.league), null, { timeout: 10000 });
+  assert.match(await page.textContent("#band"), /Gear value · HC/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 const PAGES = ["/", "/market", "/graveyard", "/pricing", "/confidence", "/privacy", "/ledger.html", "/character.html", "/item.html", "/no-such-page"];
 for (const [w, h] of [[1300, 900], [1000, 800], [861, 800], [390, 800]]) {   // 861-1100: the top bar is at its tightest
   test(`every page loads without script errors or sideways scrolling at ${w}px`, async () => {
