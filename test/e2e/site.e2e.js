@@ -227,7 +227,13 @@ test("Update: a newer build code goes into the same character and its value hist
   await page.waitForSelector("#vot-chart text[data-upd]");
   assert.match(await page.textContent("#vot-chart"), /Lv 88 → 90/);    // the marker on the chart says what changed
   await page.click("#vot-chart text[data-upd]");                               // ...and pointing at it names the slot and both items
-  assert.match(await page.textContent("#vot-read"), /Updated: level 88 → 90 · gear value .+ → .+ · \S[^·]*: .+ → .+/);
+  await page.waitForSelector("#vot-tip:not([hidden])");                        // in a box at the point, not in a line below
+  assert.match(await page.textContent("#vot-tip"), /Updated · level 88 → 90 · .+ → .+Charm.+ → .+uniques/s);
+  const tb = await page.evaluate(() => { const t = document.querySelector("#vot-tip").getBoundingClientRect(), b = document.querySelector(".vot-box").getBoundingClientRect(); return t.left >= b.left && t.right <= b.right; });
+  assert.equal(tb, true);                                                       // the box stays inside the chart panel
+  assert.doesNotMatch(await page.textContent("#vot-read"), /Updated/);
+  await page.click("#h-vot");                                                   // a tap elsewhere puts it away
+  assert.equal(await page.isHidden("#vot-tip"), true);
   await page.click("#updnoteclose");
   assert.equal(await page.locator("#updnoteclose").count(), 0);
   assert.deepEqual(errors, []);

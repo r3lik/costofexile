@@ -91,6 +91,8 @@
     chart(el, pts, T, { onPoint, changes = [], league } = {}) {
       // an update's day is read from its time, in the visitor's zone (c.d was written as a UTC day by older versions)
       changes = changes.map(c => c.at ? { ...c, d: this.day(c.at) } : c);
+      // ...and belongs to the first point on or after it (the day it was priced; older points can be dated a day off)
+      changes = changes.map(c => ({ ...c, d: (pts.find(p => p.d >= c.d) || pts.at(-1)).d }));
       const day = {}; for (const c of changes) (day[c.d] = day[c.d] || []).push(c);
       // the value the old gear had just before the day's first update
       const pre = {}; for (const c of changes) if (c.was?.[league] != null && !(c.d in pre)) pre[c.d] = c.was[league];
@@ -123,9 +125,12 @@
           s += `<text data-upd data-i="${i}" style="cursor:pointer" x="${end ? x - 8 : x + 8}" y="${y}" text-anchor="${end ? "end" : "start"}" font-size="11.5" fill="currentColor" fill-opacity=".8">${label(p.d)}</text>`; });
       }
       pts.forEach((p, i) => { s += `<circle data-i="${i}" cx="${X(p.d)}" cy="${Y(p.t)}" r="4.5" fill="${GOLD}" stroke="var(--panel,#111)" stroke-width="2" style="cursor:pointer"/>`; });
+      // a larger unseen target over each dot, so it's easy to point at or tap
+      pts.forEach((p, i) => { s += `<circle data-i="${i}" data-hit cx="${X(p.d)}" cy="${Y(p.t)}" r="${Math.max(7, Math.min(13, (W - L - R) / pts.length / 2.2))}" fill="transparent" style="cursor:pointer"/>`; });
       el.innerHTML = s + "</svg>";
       // a dot or a step's label tells its day; a day with updates also gets what changed
-      el.querySelectorAll("circle, text[data-upd]").forEach(c => { const f = () => { const p = pts[+c.dataset.i]; onPoint && onPoint(p, ageD(p), this.dayChange(day[p.d], league)); };
+      el.querySelectorAll("circle, text[data-upd]").forEach(c => { const f = () => { const p = pts[+c.dataset.i]; onPoint && onPoint(p, ageD(p), this.dayChange(day[p.d], league), c); };
+        c.addEventListener("mouseleave", () => onPoint && onPoint(null));
         c.addEventListener("mouseenter", f); c.addEventListener("click", f); });
     },
   };

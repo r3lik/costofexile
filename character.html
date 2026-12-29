@@ -313,7 +313,9 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .band .alt .v .price+.price,.tip .k .price+.price{margin-left:10px}
 .vl .empty.allp{color:var(--ink-2);line-height:1.5}.vl .empty.allp .ok{color:var(--ok);font-weight:700;margin-right:4px}.vl .empty.allp .lnk{font:inherit}
 .rule-more{margin-left:auto;font-size:.88rem;color:var(--ink-3);text-decoration:none;font-weight:400}.rule-more:hover{color:var(--ink)}
-.vot{margin:34px 0 8px}.vot-box{padding:16px 18px 12px;color:var(--ink-2)}
+.vot{margin:34px 0 8px}.vot-box{padding:16px 18px 12px;color:var(--ink-2);position:relative}
+.vot-tip{position:absolute;z-index:5;pointer-events:none;max-width:min(320px,calc(100% - 12px));background:var(--tip-bg);box-shadow:0 8px 24px #000a;border-radius:6px;padding:8px 11px;font-size:.88rem;line-height:1.45;color:var(--ink-2)}
+.vot-tip b{color:var(--ink)}.vot-tip .vt-d{font-size:.95rem}.vot-tip .vt-upd{margin-top:4px}.vot-tip .k{color:var(--ink-3)}.vot-tip .vt-s{margin-top:4px;color:var(--ink-3);font-size:.82rem}
 .vot-read{min-height:1.5em;margin:6px 0 0;font-size:.92rem;color:var(--ink-3)}.vot-read b{color:var(--ink)}
 .vot-sum .up,#vot-sum .up{color:var(--ok)}#vot-sum .down{color:var(--neg)}
 .store-btns{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 6px}
@@ -348,7 +350,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
     <section class="items" aria-labelledby="h-priced"><div class="sect"><h2 id="h-priced">Priced</h2><span class="grp-h" id="g-priced"></span></div><div id="priced"></div></section>
     <section class="vot" id="vot" aria-labelledby="h-vot" hidden><div class="sect"><h2 id="h-vot">Value over time</h2><span class="grp-h" id="vot-sum"></span></div>
       <div class="panel vot-box">
-        <div id="vot-chart"></div><p class="vot-read" id="vot-read"></p></div></section>
+        <div id="vot-chart"></div><div class="vot-tip" id="vot-tip" hidden></div><p class="vot-read" id="vot-read"></p></div></section>
     <div class="below">
       <section><div class="rule"><b>Paid vs market</b> what you logged <a class="rule-more" href="ledger.html">Edit what I paid ›</a></div><table><thead><tr><th>Item</th><th class="r">Paid</th><th class="r">Now</th><th class="r">Δ</th></tr></thead><tbody id="paid"></tbody></table>
         <p class="ap-note">Paid prices are converted at the Divine rate on the day you bought, so a 15 ex boot bought when 1 div = 290 ex stays 15 ex of that day's money.</p></section>
@@ -435,16 +437,28 @@ async function drawHistory(T, id, league) {
     ? `tracking started ${new Date(a.d).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })}`
     : `<span class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : "−"}${T.price(Math.abs(d))} (${d >= 0 ? "+" : "−"}${T.fmtN(Math.abs(pct))}%)</span> since ${new Date(a.d).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })}`;
   const read = document.querySelector("#vot-read");
-  // a day with updates: level, the gear value before → after, and which slots changed (up to four named)
+  /* Pointing at a dot or a step's label shows a small box at that point: the day and its value, on an update day
+     what changed (level, value before → after, up to four slots named), then the uniques / rares split. */
+  const tip = document.querySelector("#vot-tip"), boxEl = document.querySelector(".vot-box");
   const what = (p, ch) => { if (!ch) return "";
-    const out = [];
-    if (ch.lv) out.push(`level ${ch.lv[0]} → ${ch.lv[1]}`);
-    if (ch.was != null) out.push(`gear value ${T.price(ch.was)} → ${T.price(p.t)}`);
-    if (ch.sw && ch.sw.length) { out.push(...ch.sw.slice(0, 4).map(x => `${T.esc(LABEL[x.s] || x.s)}: ${x.a && x.a === x.b ? `${T.esc(x.a)} changed` : x.a && x.b ? `${T.esc(x.a)} → ${T.esc(x.b)}` : x.b ? `added ${T.esc(x.b)}` : `removed ${T.esc(x.a)}`}`));
-      if (ch.sw.length > 4) out.push(`${ch.sw.length - 4} more`); }
-    else if (ch.items) out.push(`${ch.items} item${ch.items === 1 ? "" : "s"} changed`);
-    return out.length ? `<br><span class="vot-what"><b>Updated:</b> ${out.join(" · ")}</span>` : ""; };
-  const say = (p, age, ch) => { read.innerHTML = `<b>${new Date(p.d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}: ${T.price(p.t)}</b> · uniques ${T.price(p.u)} · rares ${T.price(p.r)}${p.seen ? "" : " · filled in from daily prices"}${p.r && age > 1 ? ` · rare prices ${Math.round(age)} days old` : ""}${what(p, ch)}`; };
+    const head = [];
+    if (ch.lv) head.push(`level ${ch.lv[0]} → ${ch.lv[1]}`);
+    if (ch.was != null) head.push(`${T.price(ch.was)} → ${T.price(p.t)}`);
+    let rows = "";
+    if (ch.sw && ch.sw.length) { rows = ch.sw.slice(0, 4).map(x => `<div><span class="k">${T.esc(LABEL[x.s] || x.s)}</span> ${x.a && x.a === x.b ? `${T.esc(x.a)} changed` : x.a && x.b ? `${T.esc(x.a)} → ${T.esc(x.b)}` : x.b ? `added ${T.esc(x.b)}` : `removed ${T.esc(x.a)}`}</div>`).join("");
+      if (ch.sw.length > 4) rows += `<div class="k">${ch.sw.length - 4} more</div>`; }
+    else if (ch.items) head.push(`${ch.items} item${ch.items === 1 ? "" : "s"} changed`);
+    return `<div class="vt-upd"><b>Updated</b>${head.length ? " · " + head.join(" · ") : ""}</div>${rows}`; };
+  const say = (p, age, ch, at) => {
+    if (!p || !at) { tip.hidden = true; return; }
+    tip.innerHTML = `<div class="vt-d"><b>${new Date(p.d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</b> ${T.price(p.t)}</div>${what(p, ch)}<div class="vt-s">uniques ${T.price(p.u)} · rares ${T.price(p.r)}${p.seen ? "" : " · filled in from daily prices"}${p.r && age > 1 ? ` · rare prices ${Math.round(age)} days old` : ""}</div>`;
+    tip.hidden = false;
+    const b = boxEl.getBoundingClientRect(), r = at.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const x = Math.max(6, Math.min(b.width - w - 6, r.left + r.width / 2 - b.left - w / 2));
+    let y = r.top - b.top - h - 10; if (y < 4) y = r.bottom - b.top + 10;   // above the point; below when there's no room
+    tip.style.left = x + "px"; tip.style.top = y + "px"; };
+  if (!drawHistory.away) { drawHistory.away = true;   // a tap anywhere else puts the box away
+    document.addEventListener("click", (e) => { if (!e.target.closest("#vot-chart circle, #vot-chart text[data-upd]")) document.querySelector("#vot-tip").hidden = true; }); }
   const changes = CostPoB.changes(id);
   const draw = () => CostHistory.chart(document.querySelector("#vot-chart"), pts, T, { onPoint: say, changes, league });
   draw();
