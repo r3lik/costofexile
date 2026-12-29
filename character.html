@@ -1045,13 +1045,16 @@ Cost.boot("character.html", async T => {
   const top = p => { const c = p.it?._live?.price?.ceil?.div; return c && p.src === "live" ? Math.max(p.div, Math.min(c, p.div * 3)) : (p.div || 0) * (1 + err(p)); };
   const range = list => [list.reduce((a, p) => a + (p.div || 0) * (1 - err(p)), 0), list.reduce((a, p) => a + top(p), 0)];
   const [lo, hi] = range(priced);
-  const unpriced = priced.filter((p, i) => p.div == null && RUN.state[i] !== "none");
+  // a run belongs to the league it was started in: with the other league on screen its progress marks would sit on
+  // items that are getting no price here (reported as "9 of 13 priced, but every item still shows ?")
+  const HERE = !RUN.league || RUN.league === T.snap.league, ST = HERE ? RUN.state : {}, RUNNING = RUN.active && HERE;
+  const unpriced = priced.filter((p, i) => p.div == null && ST[i] !== "none");
   const runDone = Object.values(RUN.state).filter(v => v === "done" || v === "none").length;
   const live = priced.map((p, i) => ({ p, i })).filter(x => x.p.it._live && x.p.it.rarity !== "unique");
   const liveAt = live.map(x => x.p.it._live.price?.at).filter(Boolean);
   const oldest = liveAt.length ? Math.min(...liveAt) : null;
   const canRun = apiOK && !RUN.active;
-  const go = RUN.active ? `<button class="btn" disabled><span class="spin">⧗</span><span class="l">Pricing ${runDone} of ${RUN.total}…</span><span class="s">${runDone}/${RUN.total}</span></button>`
+  const go = RUN.active ? `<button class="btn" disabled><span class="spin">⧗</span><span class="l">Pricing ${runDone} of ${RUN.total}${HERE ? "" : (RUN.league.startsWith("HC ") ? " in HC" : " in SC")}…</span><span class="s">${runDone}/${RUN.total}</span></button>`
     : !apiOK ? (unpriced.length ? `<span class="warn">Pricing service unreachable: use “check trade” on each item</span>` : "")
     : unpriced.length ? `<button class="btn primary" id="autoprice">${T.mark()}<span class="l">Price ${unpriced.length} item${unpriced.length > 1 ? "s" : ""} automatically</span><span class="s">Price ${unpriced.length}</span></button>`
     : `${live.length ? `<button class="btn primary" id="repriceall" title="Search the trade site again for every rare and magic item">${T.mark()}<span class="l">Re-price all ${live.length}</span><span class="s">Re-price</span></button>` : ""}${!RO && T.beta ? `<button class="btn primary upgo" data-goup title="Find better items for each slot within your budget"><span class="upar">▲</span><span class="l">Find upgrades</span><span class="s">Upgrades</span><span class="betapill sm">Beta</span></button>` : ""}`;
@@ -1062,7 +1065,7 @@ Cost.boot("character.html", async T => {
     ${B ? `<div class="cell alt"><span class="lab">At ${B.lab} prices</span><span class="v">${B.fmt(B.total)} <span class="${dB >= 0 ? "up" : "down"}">${dB >= 0 ? "+" : ""}${T.fmtN(dB)}%</span></span></div>`
       : `<div class="cell alt"><span class="lab">Same in</span><span class="num v">${["div", "chaos", "ex"].filter(k => k !== T.pickUnit(total)).map(k => T.price(total, k)).join(" ")}</span></div>`}
     <div class="cell rng"><span class="lab">Likely range, priced items</span><span class="v">${T.price(lo)} – ${T.price(hi)}</span></div>
-    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} <span class="pw">items </span>priced</span>${when ? `<span class="psub">${when}</span>` : ""}<span class="ticks" title="One box per item: filled when it has a price, empty when it doesn't yet">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : RUN.state[i] === "searching" ? "run" : ""}" title="${T.esc(p.it.name || p.it.base || "item")}: ${p.div != null ? "priced" : RUN.state[i] === "searching" ? "searching" : "no price yet"}"></i>`).join("")}</span></div>
+    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} <span class="pw">items </span>priced</span>${when ? `<span class="psub">${when}</span>` : ""}<span class="ticks" title="One box per item: filled when it has a price, empty when it doesn't yet">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : ST[i] === "searching" ? "run" : ""}" title="${T.esc(p.it.name || p.it.base || "item")}: ${p.div != null ? "priced" : ST[i] === "searching" ? "searching" : "no price yet"}"></i>`).join("")}</span></div>
     ${go ? `<div class="cell go">${go}</div>` : ""}
   </div>`;
   bandStuck();
@@ -1084,13 +1087,13 @@ Cost.boot("character.html", async T => {
     if (T.live.helper.version) { tipHide(); startPricing(T, T.snap.league, jobs, names); }
     else document.querySelector("#setup").showModal();
   };
-  const priceAll = () => runJobs(priced.map((p, i) => ({ p, i })).filter(x => x.p.div == null && x.p.it._live && RUN.state[x.i] !== "none"), false);
+  const priceAll = () => runJobs(priced.map((p, i) => ({ p, i })).filter(x => x.p.div == null && x.p.it._live && ST[x.i] !== "none"), false);
   // a character just imported starts pricing by itself when the helper is installed (once; the import was the click)
   try { const fr = JSON.parse(sessionStorage.getItem("cost.fresh") || "null");
     if (fr && (fr.id !== key || Date.now() - fr.at > 20000)) sessionStorage.removeItem("cost.fresh");
     else if (fr && T.live.helper.version && apiOK && !RUN.active && !RO) {
       sessionStorage.removeItem("cost.fresh");
-      if (priced.some((p, i) => p.div == null && p.it._live && RUN.state[i] !== "none")) setTimeout(priceAll, 300);
+      if (priced.some((p, i) => p.div == null && p.it._live && ST[i] !== "none")) setTimeout(priceAll, 300);
       else if (sessionStorage.getItem(gyPend)) setTimeout(() => T.emit(), 0);      // nothing to price: send the waiting Graveyard entry now
     } } catch {}
   const repriceAll = () => runJobs(live, true);
@@ -1111,8 +1114,8 @@ Cost.boot("character.html", async T => {
   const bySlot = s => priced.findIndex(x => x.it.slot === s);
   const tagHtml = (p, i) => {
     // being priced right now (also a re-price): a searching mark instead of the old price; queued: dimmed
-    if (RUN.active && RUN.state[i] === "searching") return `<span class="tag q run" aria-hidden="true"><span class="spin">⧗</span></span>`;
-    if (p.div == null) return `<span class="tag q${RUN.active && RUN.state[i] === "queued" ? " qd" : ""}" aria-hidden="true">?</span>`;
+    if (RUNNING && ST[i] === "searching") return `<span class="tag q run" aria-hidden="true"><span class="spin">⧗</span></span>`;
+    if (p.div == null) return `<span class="tag q${RUNNING && ST[i] === "queued" ? " qd" : ""}" aria-hidden="true">?</span>`;
     const unit = T.pickUnit(p.div), [a, b] = T.fmtN(T.toUnits(p.div)[unit]).split(".");
     // phones drop the decimals to fit, except below 1 (0.4 ex must not read as 0)
     return `<span class="tag">${a}${b ? `<span class="${/^-?0$/.test(a) ? "" : "dec"}">.${b}</span>` : ""}<span class="u ${unit}">${{ ex: "ex", chaos: "c", div: "div" }[unit]}</span></span>`;
@@ -1145,8 +1148,8 @@ Cost.boot("character.html", async T => {
   const card = i => { const p = priced[i];
     return `<li class="r-${p.it.rarity}" data-slot="${T.esc(p.it.slot)}">${CostIcons.cell(p.it, T)}
       <a class="nm" href="${href(p)}" title="${T.esc(p.it.name)}">${T.esc(p.it.name)}</a>
-      <span class="px">${RUN.active && RUN.state[i] === "searching" ? `<span class="srch"><span class="spin">⧗</span> searching…</span>`
-        : RUN.active && RUN.state[i] === "queued" ? `<span class="srch">queued</span>` : `${T.price(p.div)}${B ? `<span class="px2">${B.lab} ${B.fmt(B.r[i].div)}</span>` : ""}`}</span>
+      <span class="px">${RUNNING && ST[i] === "searching" ? `<span class="srch"><span class="spin">⧗</span> searching…</span>`
+        : RUNNING && ST[i] === "queued" ? `<span class="srch">queued</span>` : `${T.price(p.div)}${B ? `<span class="px2">${B.lab} ${B.fmt(B.r[i].div)}</span>` : ""}`}</span>
       <span class="sub" title="${T.esc(LABEL[p.it.slot] + " · " + p.it.base)}">${LABEL[p.it.slot]} · ${T.esc(p.it.base)}${p.it.paid ? ' · <span class="paid">paid ✓</span>' : ""}</span>
       <span class="meta" title="${T.esc(srcLabel(p))}">${T.confHtml(p.conf)}${p.n != null ? ` <span class="num">${p.n}</span> listings` : ` ${srcLabel(p)}`}</span>
       <span class="vbar" aria-hidden="true"><span style="width:${Math.max(1, p.div / max * 100)}%"></span></span></li>`; };
@@ -1155,7 +1158,7 @@ Cost.boot("character.html", async T => {
   document.querySelector("#priced").innerHTML = groups.map(({ g, ids }) =>
     `${groups.length > 1 ? `<h3 class="ig-h">${T.esc(g)} <span class="num">${ids.length} · ${T.price(ids.reduce((s, i) => s + priced[i].div, 0))}</span></h3>` : ""}<ul class="vl cards">${ids.map(card).join("")}</ul>`).join("")
     || `<ul class="vl"><li class="empty">Nothing priced yet.</li></ul>`;
-  document.querySelector("#todo").innerHTML = todo.map(i => { const p = priced[i], st = RUN.state[i];
+  document.querySelector("#todo").innerHTML = todo.map(i => { const p = priced[i], st = ST[i];
     return `<li class="r-${p.it.rarity}" data-slot="${T.esc(p.it.slot)}">${CostIcons.cell(p.it, T)}
       <span class="who"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}</a><span class="sub">${LABEL[p.it.slot]} · ${T.esc(p.it.base)}${st ? ` · <span class="st">${st === "searching" ? '<span class="spin">⧗</span> searching…' : st === "queued" ? "queued" : st === "none" ? "no listings found" : ""}</span>` : ""}${B && B.r[i].div != null ? ` · ${B.lab} ${B.fmt(B.r[i].div)}` : ""}</span></span>
       <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("") || `<li class="empty allp"><span class="ok">✓</span> Every item on this character has a price.${live.length ? ` Rares priced ${T.ago(oldest)}.` : ""}${live.length && apiOK && !RUN.active ? ` <button class="lnk" id="repriceall2">Re-price all</button>` : ""}${!RO ? `<button class="upnext" data-goup><span class="upar">▲</span> <b>Next: find upgrades</b><small>better gear for each slot, best deals first</small><span class="chev">›</span></button>` : ""}</li>`;

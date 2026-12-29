@@ -694,6 +694,22 @@ test("a share link that no longer exists says so and leaves the address alone", 
   await ctx.close();
 });
 
+test("switching league while rares are being priced: the other league shows no progress marks from that run", async () => {
+  const keep = F.HELPER; F.HELPER = keep.replace("setTimeout(r, 30));\n        // the second", "setTimeout(r, 500));\n        // the second");
+  const { ctx, page, errors } = await open({ helper: true }); F.HELPER = keep;
+  await importPob(page);
+  await page.waitForFunction(() => /Pricing \d of/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 10000 });
+  await page.click('#seg-league button[aria-pressed="false"]');               // to Hardcore, mid-run
+  await page.waitForFunction(() => /^HC /.test(Cost.snap.league) && /in SC/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 8000 });
+  const hc = await page.evaluate(() => ({ marks: document.querySelectorAll("#todo .st, .tag.q.run, .tag.q.qd").length, todo: document.querySelectorAll("#todo li").length }));
+  assert.equal(hc.marks, 0, "no searching / queued marks on items the run is not pricing in this league");
+  assert.equal(hc.todo, 5);
+  await page.click('#seg-league button[aria-pressed="false"]');               // back to Softcore: the run's prices are there
+  await page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 const PAGES = ["/", "/market", "/graveyard", "/pricing", "/confidence", "/privacy", "/ledger.html", "/character.html", "/item.html", "/no-such-page"];
 for (const [w, h] of [[1300, 900], [1000, 800], [861, 800], [390, 800]]) {   // 861-1100: the top bar is at its tightest
   test(`every page loads without script errors or sideways scrolling at ${w}px`, async () => {
