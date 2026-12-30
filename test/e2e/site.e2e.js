@@ -725,24 +725,6 @@ test("Update prices in the character's own league, whichever league is on screen
   await ctx.close();
 });
 
-test("admin: recent imports need the token, and the list carries no names", async () => {
-  const { ctx, page, errors } = await open();
-  await page.goto(server.url + "/admin.html");
-  await page.waitForSelector("#tokform:not([hidden])");
-  await page.fill("#tokform input", "wrong");
-  await page.click("#tokform button");
-  await page.waitForFunction(() => /wasn't accepted/.test(document.querySelector("#note").textContent));
-  assert.equal(await page.evaluate(() => localStorage.getItem("cost.admin")), null);
-  await page.fill("#tokform input", "TESTtoken");
-  await page.click("#tokform button");
-  await page.waitForSelector("#out:not([hidden])");
-  const t = (await page.textContent("#out")).replace(/\s+/g, " ");
-  assert.match(t, /2characters/); assert.match(t, /Witchhunter Mercenary/); assert.match(t, /15 of 16/); assert.match(t, /9\.9 div/);
-  assert.equal(await page.getAttribute("#tb a", "href"), "character.html#s=TESTshr1");
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
-
 const PAGES = ["/", "/market", "/graveyard", "/pricing", "/confidence", "/privacy", "/ledger.html", "/character.html", "/item.html", "/no-such-page"];
 for (const [w, h] of [[1300, 900], [1000, 800], [861, 800], [390, 800]]) {   // 861-1100: the top bar is at its tightest
   test(`every page loads without script errors or sideways scrolling at ${w}px`, async () => {

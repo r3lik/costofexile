@@ -4,6 +4,5 @@ Allow: /
 Disallow: /character.html
 Disallow: /item.html
 Disallow: /ledger.html
-Disallow: /admin.html
 
 Sitemap: https://costofexile.com/sitemap.xml
