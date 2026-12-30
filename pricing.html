@@ -29,70 +29,57 @@
 <body>
 <main class="wrap fade"><article class="pw">
   <h1>How pricing works</h1>
-  <p>Every price on CostofExile comes from real listings in the league you picked. Where it comes from depends on the item.</p>
+  <p>Every price comes from real listings in the league you picked.</p>
 
   <h2 id="uniques">Currency and unique items</h2>
-  <p>From <a href="https://poe.ninja/poe2/economy">poe.ninja</a>, refreshed every hour. A unique is the same item for everyone, so one market price fits.</p>
+  <p>Market prices from <a href="https://poe.ninja/poe2/economy">poe.ninja</a>, refreshed through the day. A unique is the same item for everyone, so one price fits.</p>
 
   <h2 id="rares">Rare and magic items</h2>
-  <p>Every rare is different, so we look for similar items for sale right now: the same kind of item (any crossbow, not just your exact base), its strongest mods at about 80% of its rolls, both instant-buyout and in-person listings. Resistances, life, mana and attributes are searched as totals, so an item with the same total split differently still counts. Armour pieces are compared within their own armour type: an evasion helmet with evasion helmets, never with energy shield or armour ones, which other builds buy. An item is compared with similar items of any level requirement. (Until 26 Dec 2026, gear below level 70 was compared only with items wearable at its level, which often left too few to price from.) Weapons are searched by <b>physical DPS</b> (base, damage mods and quality together), so a top-tier base isn't compared with a cheap one. Mods that decide an item's worth are always required: skill levels, like +4 to Level of all Projectile Skills, movement speed on boots, and spirit. They are matched closely, not just "at least": a +2 skill level is compared with +2 only, and 25% movement speed with 25-28%, because a much better roll is a different item (35% boots sell for many times what 25% boots do). With 3 or more other mods a listing may miss one of them; if that finds fewer than 3, a wider search needs about half of them (weapons: 75% of the DPS). If that still finds fewer than 3, the widest search keeps only what makes the item valuable: its skill-level mod plus any one of its two strongest mods (or, without one, two of its three strongest), and the price is marked as a rougher guess. Mods that barely move a price, like life per enemy killed or deflection, aren't searched.</p>
-  <p><b>How the search is tuned.</b> Search changes are tried on <a href="https://beta.costofexile.com">beta.costofexile.com</a> first and move to costofexile.com after being compared on real characters. These seven apply everywhere since 27 December 2026; nothing is on trial right now:</p>
+  <p>Every rare is different, so the price comes from <b>similar items for sale right now</b> on the official trade site.</p>
   <ul>
-    <li><b>Too many matches.</b> When the main search matches 300 or more listings, the item has many look-alikes and the cheapest of them is usually junk. The helper (1.0.4 or newer) runs one tighter search, every mod required at 90% of its roll, and prices from that.</li>
-<li><b>Too few matches.</b> When the main search matches fewer than 8, the helper (1.0.5 or newer) tries one that may miss one more mod, never half of them, and uses it when it finds 3 to 300 listings. Mods that define an item, like movement speed or skill levels, stay required. For items with four or more searched mods.</li>
-    <li><b>Jewels match every mod.</b> A jewel is its exact combination of mods, so the main search requires all of them, the wider one may miss one, and nothing wider is tried. (A jewel whose close matches asked 1 to 9 div was priced at 2 c from jewels sharing half its mods.)</li>
-    <li><b>A cheapest listing far below the rest isn't the price.</b> The price is the cheapest listing when it sits within the market: at half the median of the listings read or more, or when a second listing agrees with it (within 1.5×). A lone listing far below the rest is a steal that will be gone, and the median is used.</li>
-    <li><b>Armour is searched by its defences.</b> The search asks for 85% or more of the item's armour, evasion or energy shield (as the trade site lists it, at 20% quality), the way weapons are searched by physical DPS, and its defence mods drop out of the mod filters. Before, only the armour type was asked for, so a 1 500 energy shield coat was compared with 300 energy shield ones that shared its other mods.</li>
-    <li><b>Past a lone lowball, the price is one two listings share.</b> When the cheapest listing is far below the rest, the price is the first one that a second listing agrees with (within 1.5 times), and never above the median. The median alone ran high: matches at 1, 2, 2, 6, 7 and 9 div were priced 6.5 div with two near-identical items on sale at 2.</li>
-    <li><b>Flasks and charms keep a price for a week.</b> One that anyone priced in the last 7 days isn't searched again (other items: one day). They are worth little and their prices move slowly, and each search skipped shortens the wait on the trade site's search limit.</li>
+    <li><b>What counts as similar:</b> the same kind of item with your strongest mods at about 80% of their rolls. Life, resistances and attributes are compared as totals.</li>
+    <li><b>Weapons and armour:</b> weapons are matched on physical DPS, armour on its defences and armour type.</li>
+    <li><b>Mods that decide the price</b> (skill levels, movement speed, spirit) must match closely. Mods that barely matter are left out.</li>
+    <li><b>Too few or too many matches:</b> the search widens or tightens by itself. A wide search is marked as a rougher guess.</li>
+    <li><b>The price is the cheapest real listing.</b> A lone listing far below the rest is skipped as bait: the price is then the cheapest one a second seller agrees with.</li>
+    <li><b>Price range:</b> for items worth half a divine or more, a second search finds the cheapest item at least as good as yours. That is the top of the range.</li>
   </ul>
-  <p>The price is the <b>cheapest real listing</b>: what a buyer would pay, and what you'd have to beat to sell. One listing far below the rest (under 40% of the next) is skipped as bait or already sold. With fewer than 6 listings the price is shown with low confidence. For an item worth half a divine or more, the helper (1.0.4 or newer) runs one more search, for items <b>at least as good as yours</b> on every searched mod: the cheapest of those is the top of the item's <b>price range</b>, and if nothing that good is listed the page says the price is a floor. Each item page lists the asking prices it came from, links to the exact search, and says when it was priced; <b>Re-price</b> searches again.</p>
+  <p>Each item page shows the listings its price came from, links to the exact search and says when it was priced. <b>Re-price</b> searches again.</p>
   <aside class="pw-key">
     <h3 id="login">Why you need to be logged in to pathofexile.com</h3>
-    <p><b>Grinding Gear Games has no public API for trade.</b> Their developer API covers characters, stashes and leagues, but not trade listings. The official trade site is only for signed-in players, and it blocks servers like ours.</p>
-    <p>So CostofExile can't look up rare prices on its own. The search has to run in <b>your</b> browser, signed in to <b>your</b> account: the CostofExile.com Helper does that when you click <b>Price</b>, the same search you'd make by hand on the trade site. CostofExile never sees your login.</p>
-    <p><b>What about "Sign in with Path of Exile"?</b> GGG's account sign-in for apps is closed to new apps right now. Once it reopens, CostofExile will use it to import your characters straight from your account, no Path of Building code needed. That sign-in doesn't include trade searches, so rare prices will still come through the helper.</p>
-    <p class="small">No helper? Every rare still has a “check trade ↗” link to the exact search, and prices other players found in the last 24 hours show up automatically.</p>
+    <p>The trade site only answers signed-in players and blocks servers like ours. So the search runs in <b>your</b> browser, with <b>your</b> login, through the CostofExile.com Helper. CostofExile never sees your login.</p>
+    <p class="small">No helper? Every rare has a “check trade ↗” link to the exact search, and prices other players found in the last day show up by themselves.</p>
   </aside>
 
-  <h2 id="shared">What's shared</h2>
-  <p>When your helper prices an item, the asking prices it saw (in Divine Orbs) and a fingerprint of the item (base type, which mods, rolls rounded to about 10%) are sent to CostofExile. The next player with a similar item sees that price without searching. Shared prices expire after 24 hours, and the confidence bars drop a little once a price is more than half a day old.</p>
-  <p>Never shared with a price: your account name, login or IP address, or which character the item was on. Contributors are counted with a scrambled code so one person can't outvote everyone, and the shared price is the middle value across contributors, so one bad submission can't drag it far.</p>
-
-  <h2 id="learning">Searches that learn</h2>
-  <p>Every helper search also brings back the listings it found: their mods and asking prices. Within one search the items are alike, so comparing listings with and without a mod shows roughly what that mod adds to the price. Over many searches by many players this tells us, per kind of item, which mods decide the price (always searched), which barely matter (left out, so they don't narrow the search to a handful of listings) and which to try first. We also count which kinds of mods the gear sent for pricing has (mod types only, nothing about the character), and compare that with what's for sale: a mod far more common on gear players wear than on gear they're selling is one they look for, so it's searched first. Until a mod has been seen often enough, a hand-made list decides. More players means more searches, which means better searches for everyone. Only the items and prices are kept, never the sellers; see <a href="privacy#market-data">privacy</a>.</p>
-
-  <h2 id="upgrades">Upgrades (beta)</h2>
-  <p><b>Upgrades is still being tested, so it's hidden until you switch it on:</b> click <b>Beta features</b> at the bottom of any page. Results can be off; tell us what looks wrong.</p>
-  <p>On a character's <b>Upgrades</b> tab, pick a goal (life, resistances and energy shield together, or one of life, resistances, energy shield, armour, evasion, weapon physical DPS or movement speed), how much better it must be (+5, +10, +20 or +30%) and a budget. For each slot the helper runs one trade search for the strongest items within your budget that beat yours at that goal: the same kind of item and the same armour type (evasion stays evasion), keeping your resistances if you leave that ticked. The site lists the best deals first, the most gained for the price, and a <b>Best buys</b> box picks the top three across all slots. Life and resistance from socketed runes isn't counted, on your item or on a listing, because you socket your own; armour, evasion and energy shield are compared at 20% quality, the way the trade site lists them. An equipped unique is left out unless you search its slot yourself. Gains are shown against your character where Path of Building gave us its totals: "+106 life (+4.5% of yours)". A swap that would take a resistance below its cap is hidden unless you ask to see it, and a loss that still leaves you capped is marked as harmless. A weapon is compared on its own DPS; how much damage your skills deal needs Path of Building. Only gear your character can wear within 3 levels is suggested. Needs helper 1.0.2 or newer; from 1.0.4 it reads 30 listings per slot instead of 10.</p>
-
-  <h2 id="limits">Staying under GGG's limits</h2>
-  <p>The trade site allows each player about 5 searches per 10 seconds, 15 per minute and 30 per 5 minutes. The helper uses at most two thirds of each and counts searches you make yourself in another tab. While it waits, the pricing card counts down and says which limit it's waiting on. If GGG asks it to slow down, it waits out the pause once, then stops. A character with a dozen rares takes a minute or two; items already priced in the last 24 hours are skipped unless you re-price them.</p>
-
   <h2 id="helper"><span id="install"></span>The helper</h2>
-  <p><a href="https://github.com/r3lik/costofexile-helper">Open source on GitHub</a>. It can reach only <code>pathofexile.com/api/trade2</code> and runs only on costofexile.com and its testing site, beta.costofexile.com. It doesn't read your trade-site pages, stash or account.</p>
+  <p>A small browser extension, <a href="https://github.com/r3lik/costofexile-helper">open source on GitHub</a>. It runs only on costofexile.com, can reach only the trade search, and doesn't read your stash or account.</p>
   <h3 id="helper-chrome">Chrome, Brave, Edge, Opera or Vivaldi</h3>
   <ol>
-    <li>Open the <a href="https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf">CostofExile.com Helper in the Chrome Web Store</a> and click <b>Add to Chrome</b>. Brave, Edge, Opera and Vivaldi install from the Chrome Web Store too.</li>
+    <li>Add the <a href="https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf">CostofExile.com Helper</a> from the Chrome Web Store.</li>
     <li>Sign in on <a href="https://www.pathofexile.com/trade2">pathofexile.com/trade2</a>.</li>
     <li>Back on your character, click <b>Price … automatically</b>.</li>
   </ol>
   <h3 id="helper-firefox">Firefox</h3>
-  <p>The <a href="https://addons.mozilla.org/firefox/addon/costofexile-helper/">Firefox add-on</a> is waiting for Mozilla's review; the link works once it's approved. Until then:</p>
+  <p>The <a href="https://addons.mozilla.org/firefox/addon/costofexile-helper/">Firefox add-on</a> is waiting for Mozilla's review. Until then:</p>
   <ol>
     <li><a href="downloads/costofexile-helper-firefox.zip">Download the Firefox helper</a> (zip).</li>
-    <li>Open <code>about:debugging</code>, choose <b>This Firefox</b>, click <b>Load Temporary Add-on</b> and pick the zip. Firefox removes temporary add-ons when it restarts.</li>
+    <li>Open <code>about:debugging</code>, choose <b>This Firefox</b>, click <b>Load Temporary Add-on</b> and pick the zip. Firefox removes it when it restarts.</li>
     <li>Sign in on <a href="https://www.pathofexile.com/trade2">pathofexile.com/trade2</a>, then price your character.</li>
   </ol>
-  <h3 id="helper-update">Updating</h3>
-  <p>Store installs update themselves. If you installed from a zip, remove it on the extensions page and install from the store instead.</p>
-  <p class="small">Prefer to load it yourself? <a href="downloads/costofexile-helper-chrome.zip">Chrome zip</a>: open <code>chrome://extensions</code>, switch on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the unzipped folder.</p>
+  <p class="small" id="helper-update">Store installs update themselves. <a href="downloads/costofexile-helper-chrome.zip">Chrome zip</a> for loading it by hand.</p>
 
-  <h2 id="privacy">Privacy</h2>
-  <p>No personal data is logged or stored. See <a href="privacy">Privacy</a> for exactly what's kept and what's shared.</p>
+  <h2 id="limits">Staying under GGG's limits</h2>
+  <p>The helper uses at most two thirds of the trade site's search allowance, counts searches you make yourself, and stops if asked to slow down. A character with a dozen rares takes a minute or two. Items priced in the last day are skipped.</p>
+
+  <h2 id="shared">What's shared</h2>
+  <p>The asking prices the helper found and a rough fingerprint of the item (base, mods, rolls rounded), so the next player with a similar item gets a price without searching. Shared prices last a day.</p>
+  <p id="learning">The listings found also teach the search which mods move prices. Nothing about you or the sellers is kept: see <a href="privacy" id="privacy">Privacy</a>.</p>
+
+  <h2 id="upgrades">Upgrades (beta)</h2>
+  <p>Hidden until you switch on <b>Beta features</b> at the bottom of any page. Pick a goal (life, resistances, energy shield, armour, evasion, weapon DPS or movement speed), how much better it must be and a budget. The helper searches each slot and the site lists the best deals first. Results can be off; tell us what looks wrong.</p>
 
   <h2 id="confidence">Confidence</h2>
-  <p>Every price has 1–4 bars. Hover them for the reasons: how many listings match, how many sit at the price, how close they are to your item, what an item at least as good costs, and how old the search is. Rare prices never get four bars: they come from similar items, not your exact one. <a href="confidence">How confidence and the likely range work ›</a></p>
+  <p>Every price has 1 to 4 bars. Hover them for the reasons. <a href="confidence">How confidence and the likely range work ›</a></p>
 </article></main>
 <script src="assets/cost.js"></script>
 <script>Cost.boot("", () => {});</script>
