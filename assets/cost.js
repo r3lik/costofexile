@@ -227,8 +227,7 @@
       if (it.rarity === "unique") q.query.name = it.name;
       return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league || this.snap.league)}?q=${encodeURIComponent(JSON.stringify(q))}`;
     },
-    // helper extension store pages (Firefox: listed once Mozilla's review finishes)
-    /* A class's colour, shared by its ascendancies, as poe2db.tw colours them (poe2db.tw/us/Ascendancy_class):
+        /* A class's colour, shared by its ascendancies, as poe2db.tw colours them (poe2db.tw/us/Ascendancy_class):
        strength red-brown, dexterity green, intelligence pale blue, and the three hybrids. "" when unknown. */
     clsColor(cls, asc) {
       const C = { Marauder: "#af5a32", Warrior: "#af5a32", Ranger: "#7cb376", Huntress: "#7cb376", Witch: "#9ac3c9", Sorceress: "#9ac3c9",
@@ -243,7 +242,7 @@
     noExt: (() => { const u = navigator.userAgent || ""; return /iPhone|iPad|iPod/.test(u) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || (/Android/.test(u) && !/Firefox/.test(u)); })(),
     // what to show where the helper is needed and missing
     helperNeed() { return this.noExt ? `Needs the CostofExile.com Helper, which runs on desktop browsers (not on this phone or tablet). Open this page on a computer.`
-      : `Needs the CostofExile.com Helper: <a href="${this.stores.chrome}" target="_blank" rel="noopener">Add to Chrome ↗</a> · <a href="pricing#helper">other browsers</a>`; },
+      : `Needs the CostofExile.com Helper: <a href="${this.stores.chrome}" target="_blank" rel="noopener">Add to Chrome ↗</a> · <a href="${this.stores.firefox}" target="_blank" rel="noopener">Add to Firefox ↗</a> · <a href="pricing#helper">other browsers</a>`; },
     stores: { chrome: "https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf", firefox: "https://addons.mozilla.org/firefox/addon/costofexile-helper/" },
     /* An item's lines above its explicit mods, as the game orders them: enchantments (a corruption's added line
        is one), socketed rune lines, then implicits. [[text, "en" | "rn" | "im"]]. Characters imported before
