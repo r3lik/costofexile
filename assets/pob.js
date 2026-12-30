@@ -80,7 +80,9 @@
       // resistances, a weapon's damage): kept apart for weapon DPS and upgrade comparisons. "Bonded:" lines only
       // work for one ascendancy and are left out.
       if (tags.includes("rune")) { implicits--; if (!/^Bonded:/i.test(text)) it.rmods.push(text); continue; }
-      if (tags.includes("enchant")) { implicits--; it.imp.push(text); continue; }   // an enchantment is the item's own
+      // an enchantment is the item's own (a corruption's added line is one): counted with the implicits, and named
+      // in `ench` so the item can show it as an enchantment
+      if (tags.includes("enchant")) { implicits--; it.imp.push(text); (it.ench = it.ench || []).push(text); continue; }
       if (implicits > 0) { implicits--; it.imp.push(text); continue; }
       if (tags.includes("fractured")) it.markers.push("fractured");
       if (tags.includes("desecrated")) it.markers.push("desecrated");
@@ -152,10 +154,10 @@
       const names = head.filter(l => !/^(Item Class|Rarity):/.test(l));
       const name = names[0] || cls, base = names[1] || names[0] || cls;
       const lvl = secs.findIndex(x => x.some(l => /^Item Level:/.test(l)));
-      const mods = [], imp = [], rmods = [];
+      const mods = [], imp = [], rmods = [], ench = [];
       for (const sec of secs.slice(lvl < 0 ? secs.length : lvl + 1)) for (let l of sec) {
         const side = l.match(/^(.*\S)\s*\((implicit|rune|enchant)\)$/);   // kept apart, like a build code's (see parseItem)
-        if (side && !/^Bonded:/i.test(side[1])) (side[2] === "rune" ? rmods : imp).push(side[1]);
+        if (side && !/^Bonded:/i.test(side[1])) { (side[2] === "rune" ? rmods : imp).push(side[1]); if (side[2] === "enchant") ench.push(side[1]); }
         if (/\((implicit|rune|enchant|crafted)\)$/.test(l) || /^(Corrupted|Unidentified|Mirrored|Sanctified|Note:|Unmodifiable)/.test(l) || /^".*"$/.test(l)) continue;
         if (/:\s/.test(l) && !/^(Fractured|Desecrated):/.test(l)) continue; // property lines like "Quality: +20%"
         const fr = / \(fractured\)$/.test(l), ds = / \(desecrated\)$/.test(l);
@@ -170,6 +172,7 @@
       const rq = b.match(/^Requires:?\s*Level\s*(\d+)/mi) || b.match(/^Level:\s*(\d+)\s*$/m);   // "Requires: Level 33, 51 Dex"
       if (rq) it.req = +rq[1];
       if (b.includes("\nCorrupted")) it.markers = ["corrupted"];
+      if (ench.length) it.ench = ench;
       items.push(it);
     }
     return { name: items.length === 1 ? items[0].name : `${items.length} pasted items`, cls: "", asc: "—", level: null,

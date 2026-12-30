@@ -10,7 +10,7 @@ const ITEMS = [
   ["Helmet", `Rarity: RARE\nBeast Dome\nWoven Cap\nItem Level: 74\nQuality: 20\nSockets: S\nRune: Greater Glacial Rune\nLevelReq: 65\nImplicits: 1\n{enchant}{rune}+18% to Cold Resistance\n{prefix}54% increased Evasion Rating\n{prefix}+120 to maximum Life\n{suffix}+38% to Fire Resistance\n{suffix}{fractured}+37% to Lightning Resistance`],
   ["Body Armour", `Rarity: RARE\nOblivion Shell\nWyrmscale Coat\nItem Level: 80\nQuality: 20\nLevelReq: 75\nImplicits: 0\n{prefix}+151 to maximum Life\n{prefix}66% increased Evasion Rating\n{suffix}+37% to Lightning Resistance`],
   ["Boots", `Rarity: RARE\nSorrow Spur\nDrakeskin Boots\nItem Level: 82\nLevelReq: 80\nImplicits: 0\n{prefix}35% increased Movement Speed\n{prefix}{desecrated}+94 to maximum Life\n{suffix}+29% to Cold Resistance`],
-  ["Ring 1", `Rarity: RARE\nSkull Finger\nSapphire Ring\nItem Level: 77\nLevelReq: 60\nImplicits: 1\n{range:0.4}+(20-30)% to Cold Resistance\n{prefix}+60 to maximum Life\n{suffix}+31% to Lightning Resistance`],
+  ["Ring 1", `Rarity: RARE\nSkull Finger\nSapphire Ring\nItem Level: 77\nLevelReq: 60\nImplicits: 2\n{enchant}+1 to Maximum Frenzy Charges\n{range:0.4}+(20-30)% to Cold Resistance\n{prefix}+60 to maximum Life\n{suffix}+31% to Lightning Resistance\nCorrupted`],
   ["Charm 1", `Rarity: UNIQUE\nThe Black Cat\nGrounding Charm\nItem Level: 66\nLevelReq: 32\nImplicits: 1\nUsed when you become Shocked\n{range:0.9}(10-20)% increased Duration`],
 ];
 const XML = `<?xml version="1.0" encoding="UTF-8"?>

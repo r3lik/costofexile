@@ -228,6 +228,7 @@ footer.foot a{color:var(--ink-2)}
 /* item mods in the tooltip, coloured as in game: explicit blue, fractured gold, desecrated red, corrupted red */
 .tt-mods{display:grid;gap:3px;font-size:.98rem;line-height:1.4;color:var(--magic);text-wrap:balance}
 .tt-mods .fr{color:var(--div)}.tt-mods .ds,.tt-mods .cor{color:var(--neg)}
+.tt-mods .en,.tt-mods .rn{color:#b4dcf0}   /* enchantments (a corruption's added line) and rune lines: the game's pale blue */
 .tip:not(.sheet){width:340px;max-height:calc(100svh - 16px);overflow:auto}
 
 /* section links: "#" after a heading, visible on hover/focus; headings clear the sticky bar when jumped to */

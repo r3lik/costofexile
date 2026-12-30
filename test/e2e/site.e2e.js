@@ -53,7 +53,8 @@ test("importing a Path of Building code opens the character, at its own league's
   assert.deepEqual(c.stats.res.fire, [75, 5]);                                  // Path of Building's totals are kept
   const helm = c.items.find((i) => i.slot === "helmet");
   assert.deepEqual(helm.rmods, ["+18% to Cold Resistance"]);                    // rune lines apart from the mods
-  assert.deepEqual(c.items.find((i) => i.slot === "ring1").imp, ["+24% to Cold Resistance"]);
+  assert.deepEqual(c.items.find((i) => i.slot === "ring1").imp, ["+1 to Maximum Frenzy Charges", "+24% to Cold Resistance"]);
+  assert.deepEqual(c.items.find((i) => i.slot === "ring1").ench, ["+1 to Maximum Frenzy Charges"]);   // the corruption's line, named as an enchantment
   const batch = calls.find((x) => x.path === "/v1/query/batch");
   assert.equal(batch.body.items.length, 5);                                     // every non-unique asks our API for its search
   assert.match(await page.textContent("#band"), /1 of 6 items priced/);          // the unique charm, from the snapshot
@@ -721,6 +722,22 @@ test("Update prices in the character's own league, whichever league is on screen
   await page.click("#upddlg button[value=go]");
   await page.waitForFunction(() => /Updated/.test(document.querySelector("#notes")?.textContent || "") && /^HC /.test(Cost.snap.league), null, { timeout: 10000 });
   assert.match(await page.textContent("#band"), /Gear value · HC/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("an item shows its enchantment (a corruption's added line), rune lines and implicits, not only its explicit mods", async () => {
+  const { ctx, page, errors } = await open();
+  await importPob(page);
+  const tip = await page.evaluate(() => TIP.html("ring1").html);
+  assert.match(tip, /<div class="en">\+1 to Maximum Frenzy Charges<\/div><div class="im">\+24% to Cold Resistance<\/div><\/div><hr>/);
+  assert.match(tip, /<div class="cor">Corrupted<\/div>/);
+  assert.match(await page.evaluate(() => TIP.html("weapon").html), /<div class="rn">36% increased Physical Damage<\/div><div class="im">Bolts Pierce 1 additional target<\/div>/);
+  await page.goto(server.url + "/item.html?c=" + new URL(page.url()).searchParams.get("c") + "&s=ring1");
+  await page.waitForSelector(".it-card .mod.en");
+  assert.deepEqual(await page.$$eval(".it-card .mod", (els) => els.map((e) => e.className.replace("mod", "").trim() + "|" + e.textContent)),
+    ["en|+1 to Maximum Frenzy Charges", "im|+24% to Cold Resistance", "|+60 to maximum Life", "|+31% to Lightning Resistance"]);
+  assert.match(await page.textContent(".it-card"), /Corrupted/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

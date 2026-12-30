@@ -23,6 +23,7 @@
 .it-card .def{color:var(--ink-3);font-size:1rem;line-height:1.55}.it-card .def b{color:var(--ink);font-weight:600}
 .it-card .mod{color:var(--magic);font-size:1rem;line-height:1.55}
 .it-card .mod.fr{color:var(--div)}.it-card .mod.ds{color:var(--neg)}
+.it-card .mod.en{color:#b4dcf0}.it-card .mod.rn{color:#b4dcf0}   /* enchantments and rune lines: the game's pale blue */
 .it-icon{display:flex;justify-content:center;margin-bottom:12px}
 .it-card .tag{color:var(--ink-3);font-size:.95rem}
 .it-back{display:inline-block;margin-bottom:12px}
@@ -95,6 +96,7 @@ Cost.boot("character.html", async T => {
       <div class="tt-h"><div class="nm">${T.esc(IT.name)}</div>${IT.base && IT.base !== IT.name ? `<div class="bs">${T.esc(IT.base)}</div>` : ""}</div>
       <div class="bd"><div class="it-icon">${CostIcons.itemIcon(IT, T, 92, true)}</div><div class="tag">${T.esc(IT.rarity[0].toUpperCase() + IT.rarity.slice(1))} · ${T.esc(u?.category || IT.slot)}</div>
       ${T.defs(IT._live?.own || IT._own).map(([n, v]) => `<div class="def"><span>${n}: </span><b class="num">${T.fmtN(v)}</b></div>`).join("")}
+      ${T.sideMods(IT).length ? `<div class="sep"></div>${T.sideMods(IT).map(([m, c]) => `<div class="mod ${c}">${T.esc(m)}</div>`).join("")}` : ""}
       ${(IT.mods || []).length ? `<div class="sep"></div>` : ""}
       ${(IT.mods || []).map(m => `<div class="mod ${modCls(m)}">${T.esc(m)}</div>`).join("")}
       ${(IT.markers || []).includes("corrupted") ? `<div class="sep"></div><div style="color:var(--neg)">Corrupted</div>` : ""}</div>

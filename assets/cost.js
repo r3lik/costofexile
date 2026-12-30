@@ -245,6 +245,11 @@
     helperNeed() { return this.noExt ? `Needs the CostofExile.com Helper, which runs on desktop browsers (not on this phone or tablet). Open this page on a computer.`
       : `Needs the CostofExile.com Helper: <a href="${this.stores.chrome}" target="_blank" rel="noopener">Add to Chrome ↗</a> · <a href="pricing#helper">other browsers</a>`; },
     stores: { chrome: "https://chromewebstore.google.com/detail/costofexile-helper/cbjomphigacplcjfgnppegdnbmmnffaf", firefox: "https://addons.mozilla.org/firefox/addon/costofexile-helper/" },
+    /* An item's lines above its explicit mods, as the game orders them: enchantments (a corruption's added line
+       is one), socketed rune lines, then implicits. [[text, "en" | "rn" | "im"]]. Characters imported before
+       enchantments were named show them among the implicits. */
+    sideMods(it) { const en = new Set(it.ench || []);
+      return [...(it.imp || []).filter((m) => en.has(m)).map((m) => [m, "en"]), ...(it.rmods || []).map((m) => [m, "rn"]), ...(it.imp || []).filter((m) => !en.has(m)).map((m) => [m, "im"])]; },
     esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); },
 
     /* The saved characters, newest first, and the list to switch between them. The list hangs off a button on the
