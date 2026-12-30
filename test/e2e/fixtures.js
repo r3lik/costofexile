@@ -64,7 +64,7 @@ function api(route, calls) {
   const req = route.request(), url = new URL(req.url()), body = req.postData() ? JSON.parse(req.postData()) : null;
   calls.push({ path: url.pathname, body });
   const json = (o, status = 200) => route.fulfill({ status, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(o) });
-  if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET,POST" } });
+  if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "GET,POST" } });
   const q = (tag) => ({ query: { status: { option: "available" }, filters: {}, stats: [], tag }, sort: { price: "asc" } });
   if (url.pathname === "/v1/query/batch") return json({ items: body.items.map((it, i) => ({ key: ("k" + it.base.replace(/\W/g, "") + it.mods.length).padEnd(24, "0").slice(0, 24), matched: it.mods.length, unmatched: [],
     category: "armour.helmet", filters: [{ text: "+120 total maximum Life", min: 96, pseudo: true, level: false }], strict: q("strict"), loose: q("loose"), widest: null, ceil: q("ceil"), tight: q("tight"), tight_from: 300, widen_below: 8, widen_max: 300,
@@ -82,6 +82,9 @@ function api(route, calls) {
   if (url.pathname === "/v1/market") return json({ stored: body.listings.length, gone: 0 });
   if (url.pathname === "/v1/prices") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
   if (url.pathname === "/v1/history") return json({ days: [], series: {} });
+  if (url.pathname === "/v1/admin/recent") return req.headers().authorization === "Bearer TESTtoken" ? json({ days: 7, characters: 2, by_day: { [new Date().toISOString().slice(0, 10)]: 1 }, by_league: { "Conquerors of Wraeclast": 1, "HC Conquerors of Wraeclast": 1 }, rows: [
+    { id: "TESTshr1", day: new Date().toISOString().slice(0, 10), cls: "Witchhunter", base: "Mercenary", level: 88, league: "HC Conquerors of Wraeclast", total: 9.92, conf: { word: "fair", score: 31 }, items: 16, priced: 15, died: true, links: 3, views: 4 },
+    { id: "TESTshare", day: "2026-12-27", cls: "Blood Mage", base: "Witch", level: 90, league: "Conquerors of Wraeclast", total: 0.36, conf: null, items: 15, priced: 4, died: false, links: 1, views: 0 }] }) : json({ detail: "Not Found" }, 404);
   if (url.pathname === "/v1/graveyard" && route.request().method() === "POST") { SHARES.grave = (SHARES.grave || 0) + 1; SHARES.gravePayload = body.payload; return json({ id: "g1", share: "TESTgrave", token: "tok" }); }
   if (url.pathname === "/v1/graveyard") return json({ league: url.searchParams.get("league"), count: 1, lost: 9.9, maxLevel: 88, entries: [
     { id: "g1", share: "TESTgrave", name: "Fallen Exile", level: 88, asc: "Witchhunter", cls: "Mercenary", value: 9.9, died: "2026-12-23", killer: "Ritual", epitaph: "gg", played: 600, added: 1798260212, priced: 3, nitems: 3, lag: 0, today: 9.9,

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recent imports — CostofExile</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="assets/cost.css">
+<style>
+/* The operator's view of what is being imported (GET /v1/admin/recent, token needed). Shown on the dev site only.
+   No character names: class, level, league, value and how much got priced. */
+.adm{padding-top:34px;padding-bottom:60px}
+.adm h1{font-size:clamp(1.8rem,4vw,2.6rem);margin:0 0 6px}
+.adm p{color:var(--ink-2);margin:0 0 16px}
+.adm form{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 18px}
+.adm input[type=password]{flex:1 1 320px;max-width:520px}
+.adm .tiles{display:flex;gap:10px 28px;flex-wrap:wrap;margin:0 0 18px}
+.adm .tiles div{min-width:110px}
+.adm .tiles b{display:block;font:400 1.7rem/1.1 var(--f-poe);color:var(--ink)}
+.adm .tiles span{color:var(--ink-3);font-size:.86rem}
+.adm table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.adm th{text-align:left;font:600 .74rem var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);padding:6px 10px;border-bottom:1px solid var(--t-rule)}
+.adm td{padding:7px 10px;border-bottom:1px solid #222327;white-space:nowrap}
+.adm td.n,.adm th.n{text-align:right}
+.adm .gv{font-family:var(--f-poe);color:#ecd394}
+.adm .high{color:var(--ok)}.adm .fair{color:var(--div)}.adm .low{color:var(--neg)}
+.adm .scroll{overflow-x:auto}
+</style></head>
+<body>
+<main class="wrap fade adm">
+  <h1>Recent imports</h1>
+  <p id="lead">The newest stored copy of each character opened in the last <span id="ndays">7</span> days. Names are left out.</p>
+  <form id="tokform" hidden>
+    <input type="password" name="tok" autocomplete="off" placeholder="Admin token" aria-label="Admin token" required>
+    <button class="btn primary" type="submit">Show</button>
+  </form>
+  <p id="note" role="status"></p>
+  <div id="out" hidden>
+    <div class="tiles" id="tiles"></div>
+    <div class="scroll"><table><thead><tr><th>Day (UTC)</th><th>Class</th><th class="n">Level</th><th>League</th><th class="n">Gear value</th><th>Confidence</th><th class="n">Priced</th><th class="n">Links</th><th class="n">Views</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <p class="small"><button class="btn" id="forget" type="button">Forget the token on this browser</button></p>
+  </div>
+</main>
+<script src="assets/cost.js"></script>
+<script>
+Cost.boot("", (T) => {
+  const $ = (s) => document.querySelector(s), esc = (s) => T.esc(s == null ? "" : s);
+  const here = ["dev.costofexile.com", "127.0.0.1", "localhost"].includes(location.hostname);
+  if (!here) { $("#lead").hidden = true; $("#note").textContent = "This page isn't available here."; return; }
+  const api = window.COST_API || (["127.0.0.1", "localhost"].includes(location.hostname) ? "http://127.0.0.1:8080" : "https://api.costofexile.com");
+  const KEY = "cost.admin", days = Math.max(1, Math.min(90, +new URLSearchParams(location.search).get("days") || 7));
+  $("#ndays").textContent = days;
+  const div = (v) => v == null ? "–" : (v >= 100 ? Math.round(v).toLocaleString("en").replace(/,/g, "\u202f") : v >= 1 ? v.toFixed(1) : v.toFixed(2)) + " div";
+  const show = (d) => {
+    const priced = d.rows.reduce((a, r) => a + r.priced, 0), items = d.rows.reduce((a, r) => a + r.items, 0), today = new Date().toISOString().slice(0, 10);
+    const tile = (n, w) => `<div><b>${esc(n)}</b><span>${esc(w)}</span></div>`;
+    $("#tiles").innerHTML = tile(d.characters, "characters") + tile(d.by_day[today] || 0, "today (UTC)") +
+      Object.entries(d.by_league).sort((a, b) => b[1] - a[1]).map(([l, n]) => tile(n, l.startsWith("HC ") ? "Hardcore" : l === "?" ? "no league" : "Softcore")).join("") +
+      tile(items ? Math.round(100 * priced / items) + "%" : "–", "of items priced");
+    $("#tb").innerHTML = d.rows.map((r) => `<tr><td>${esc(r.day)}</td><td>${esc(r.cls)}${r.base ? ` <span class="muted">${esc(r.base)}</span>` : ""}${r.died ? " ☠" : ""}</td>
+      <td class="n">${esc(r.level ?? "–")}</td><td>${r.league.startsWith("HC ") ? "HC" : r.league ? "SC" : "–"}</td><td class="n gv">${div(r.total)}</td>
+      <td>${r.conf ? `<span class="${esc(r.conf.word)}">${esc(r.conf.word)}</span> ${esc(r.conf.score)}` : "–"}</td>
+      <td class="n">${r.priced} of ${r.items}</td><td class="n">${r.links}</td><td class="n">${r.views}</td>
+      <td><a href="character.html#s=${encodeURIComponent(r.id)}" rel="noreferrer">open</a></td></tr>`).join("") || `<tr><td colspan="10">Nothing in this window.</td></tr>`;
+    $("#out").hidden = false; $("#tokform").hidden = true; $("#note").textContent = "";
+  };
+  const load = async (tok) => {
+    $("#note").textContent = "Loading…";
+    try {
+      const r = await fetch(`${api}/v1/admin/recent?days=${days}`, { headers: { Authorization: "Bearer " + tok }, cache: "no-store" });
+      if (!r.ok) throw new Error(r.status === 404 ? "That token wasn't accepted." : "The server answered " + r.status + ".");
+      localStorage.setItem(KEY, tok); show(await r.json());
+    } catch (e) { localStorage.removeItem(KEY); $("#out").hidden = true; $("#tokform").hidden = false; $("#note").textContent = e.message === "Failed to fetch" ? "Couldn't reach the server." : e.message; }
+  };
+  $("#tokform").onsubmit = (e) => { e.preventDefault(); load(e.target.tok.value.trim()); };
+  $("#forget").onclick = () => { localStorage.removeItem(KEY); location.reload(); };
+  const saved = localStorage.getItem(KEY);
+  if (saved) load(saved); else $("#tokform").hidden = false;
+});
+</script>
+</body></html>
