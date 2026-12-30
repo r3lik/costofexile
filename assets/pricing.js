@@ -55,7 +55,7 @@
   // or more (the live site widens only under 3). `tried` comes from helper 1.0.5+.
   // With the "widen" trial on (the job carries widen_below), the wider search itself differs from the live site's,
   // so any result that isn't the main search's is the trial's.
-  const byTrial = (m, job) => m.mode === "tight" || (job?.widen_below ? m.mode !== "strict" : m.mode === "loose" && (m.tried?.strict ?? 0) >= 3);
+  const byTrial = (m, job) => m.mode === "tight" || m.mode === "mid" || (job?.widen_below ? m.mode !== "strict" : m.mode === "loose" && (m.tried?.strict ?? 0) >= 3);
 
   // A share link carries the rare prices its owner saw, each found by a search for that exact item. They are what
   // the link shows: our shared cache is only "an item like this", may be older, and on the testing sites comes
@@ -95,7 +95,7 @@
             prices: m.prices || null, searchId: m.searchId || null, mode: m.mode || null,
             wall: m.prices?.length ? wallOf(m.prices) : null, seen: m.prices?.length ?? null, close: m.close ?? null, ceil: m.ceil || null }
           : a.cached ? { div: a.cached.div, listings: a.cached.listings, total: a.cached.total ?? null, contributors: a.cached.contributors, spread: a.cached.spread, at: a.cached.updated * 1000, source: "shared",
-            wall: a.cached.wall ?? null, seen: a.cached.seen ?? null, close: null, ceil: a.cached.ceil ? { div: a.cached.ceil.div, total: a.cached.ceil.total } : null } : null;
+            mode: a.cached.mode || null, wall: a.cached.wall ?? null, seen: a.cached.seen ?? null, close: null, ceil: a.cached.ceil ? { div: a.cached.ceil.div, total: a.cached.ceil.total } : null } : null;
         if (price) price.left = a.left || null;
         return { ...a, price };
       });
@@ -113,7 +113,14 @@
     },
     /* Open an item's search on the trade site. With the helper, the search is created with the player's login and
        opened by id (every filter shows). Without it, fall back to the long link. */
+    /* The search the item's price came from (the tighter, middle or wider one when that decided it), else the main
+       one: a link that opened the main search showed 1 c rings next to a price taken from three tight matches. */
+    pricedBy(live) { const q = live && { tight: live.tight, mid: live.mid, loose: live.loose, widest: live.widest }[live.price?.mode]; return q || live?.strict; },
+    // ...and its plain link, for browsers without the helper
+    pricedUrl(live, league) { const q = T.live.pricedBy(live);
+      return q && q !== live.strict ? `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(q))}` : live?.url; },
     openTrade(live, league, fallbackUrl) {
+      if (live?.strict && live.price) { fallbackUrl = T.live.pricedUrl(live, league) || fallbackUrl; live = { ...live, strict: T.live.pricedBy(live) }; }
       if (!helper.version || !live?.strict) return void open(fallbackUrl, "_blank", "noopener");
       const h = (e) => { if (e.source !== window || e.data?.source !== "coe-helper") return;
         if (e.data.type === "opened" || e.data.type === "open-failed") { window.removeEventListener("message", h); if (e.data.type === "open-failed") open(fallbackUrl, "_blank", "noopener"); } };
@@ -146,7 +153,7 @@
           fetch(`${API}/v1/prices`, { method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ key: trial && job.key_trial ? job.key_trial : m.key, league, prices: m.prices, total: m.total ?? undefined,
               ceil: m.ceil ? (m.ceil.prices || []) : undefined, ctotal: m.ceil ? m.ceil.total || 0 : undefined,
-              mode: ["strict", "tight", "loose", "widest"].includes(m.mode) ? m.mode : undefined, first: m.tried?.strict ?? undefined, trial: trial || undefined,
+              mode: ["strict", "tight", "mid", "loose", "widest"].includes(m.mode) ? m.mode : undefined, first: m.tried?.strict ?? undefined, trial: trial || undefined,
               cat: /^[a-z]+(\.[a-z0-9]+)?$/.test(job.category || "") ? job.category : undefined }) }).catch(() => {});
         }
         if (m.type === "result") T.live.observe(league, jobs[m.index]?.base, m.searchId, m.listings, m.key, m.mode);
@@ -159,6 +166,8 @@
         ceil: j.ceil || undefined, ceilFrom: j.ceil ? CEIL_FROM : undefined,
         // a trial on the testing sites: a tighter search for deep markets, and the listing count from which to use it (helper 1.0.4+)
         tight: j.tight || undefined, tightFrom: j.tight ? j.tight_from || undefined : undefined,
+        // helper 1.0.6+: the search between the main and the tighter one, for when the tighter one finds only a handful
+        mid: j.tight && j.mid ? j.mid : undefined, midBelow: j.tight && j.mid ? j.mid_below || undefined : undefined,
         // helper 1.0.5+: when to also try the wider search (our API sends these on the testing sites; without them the helper's own defaults apply)
         widenBelow: j.widen_below || undefined, widenMax: j.widen_max || undefined })), divValue }, location.origin);
     },
@@ -221,7 +230,10 @@
   function CoeCheapEnd(a, fair = FAIR) { let s = [...a].filter((x) => x > 0).sort((x, y) => x - y); if (!s.length) return null;
     if (fair) { const m = s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; if (s.length < 3 || s[0] >= 0.5 * m || s[1] <= 1.5 * s[0]) return s[0];   // two that agree are a market
       // trial "agree" (testing sites): past a lone lowball, the first price a second listing agrees with, never above the median
-      if (fair === "agree") for (let i = 1; i < s.length - 1; i++) if (s[i + 1] <= 1.5 * s[i]) return Math.min(s[i], m);
+      if (fair === "agree") { for (let i = 1; i < s.length - 1; i++) if (s[i + 1] <= 1.5 * s[i]) return Math.min(s[i], m);
+        // a handful of asks that don't agree is not a market (3, 15 and 30 div were priced 15): the cheapest stands,
+        // unless it is under a tenth of the next. Same rule as our API (app/cache.py).
+        if (s.length < 5) return s[0] < 0.1 * s[1] ? s[1] : s[0]; }
       return m; }
     if (s.length >= 3 && s[0] < 0.4 * s[1]) s = s.slice(1);
     return s[0]; }

@@ -4,6 +4,16 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const { site } = require("./helpers");
 const { T } = site(["pricing.js"]);
+test("the trade link opens the search the price came from", () => {
+  const live = { strict: { tag: "strict" }, tight: { tag: "tight" }, mid: { tag: "mid" }, url: "https://x/strict", price: { mode: "tight" } };
+  assert.deepEqual(T.live.pricedBy(live), { tag: "tight" });
+  assert.match(T.live.pricedUrl(live, "HC League"), /search\/poe2\/HC%20League\?q=%7B%22tag%22%3A%22tight%22%7D$/);
+  assert.deepEqual(T.live.pricedBy({ ...live, price: { mode: "mid" } }), { tag: "mid" });
+  assert.deepEqual(T.live.pricedBy({ ...live, price: { mode: "strict" } }), { tag: "strict" });
+  assert.equal(T.live.pricedUrl({ ...live, price: null }, "X"), "https://x/strict");          // no price, or one from the main search: the main link
+  assert.deepEqual(T.live.pricedBy({ ...live, mid: null, price: { mode: "mid" } }), { tag: "strict" });   // an answer without that search
+});
+
 const { CoeCheapEnd, wallOf, closeness, lifeRes, byTrial, sharedWins, runOrder } = T.live._test;
 
 test("price = the cheapest real listing; one bait listing far under the next is skipped", () => {
@@ -13,6 +23,11 @@ test("price = the cheapest real listing; one bait listing far under the next is 
   assert.equal(CoeCheapEnd([0.1, 1]), 0.1);                  // two listings: nothing to judge bait by
   assert.equal(CoeCheapEnd([3, 0, 2]), 2);
   assert.equal(CoeCheapEnd([]), null);
+  // a handful of asks that don't agree: the cheapest stands (three tight matches at 3, 15, 30 div were priced 15)
+  assert.equal(CoeCheapEnd([3, 15, 30], "agree"), 3); assert.equal(CoeCheapEnd([1, 6, 20], "agree"), 1);
+  assert.equal(CoeCheapEnd([0.03, 1, 6, 20], "agree"), 1);        // ...unless it is under a tenth of the next
+  assert.equal(CoeCheapEnd([1, 10, 11, 40], "agree"), 10);        // two that agree still win
+  assert.equal(CoeCheapEnd([1, 10, 20, 40, 80], "agree"), 20);    // five or more: the median, as before
 });
 
 test("wall = listings within 1.5x of the cheapest real one", () => {
