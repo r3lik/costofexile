@@ -24,6 +24,8 @@
 .pw-key{margin:18px 0 6px;padding:18px 22px;border:1px solid var(--rule-hi);border-top:2px solid var(--t-mid);background:var(--panel)}
 .pw-key h3{font-size:1.1rem;margin:0 0 8px;color:var(--ink)}
 .pw-key p{margin:0 0 8px}.pw-key p:last-child{margin:0}
+/* item rarities in their in-game colours, wherever the page names one */
+.pw .ru{color:var(--u)}.pw .rr{color:var(--rare)}.pw .rm{color:var(--magic)}
 .pw-key ul{margin:0 0 10px;padding-left:18px}.pw-key li{margin-bottom:6px}
 </style></head>
 <body>
@@ -31,11 +33,11 @@
   <h1>How pricing works</h1>
   <p>Every price comes from real listings in the league you picked.</p>
 
-  <h2 id="uniques">Currency and unique items</h2>
-  <p>Market prices from <a href="https://poe.ninja/poe2/economy">poe.ninja</a>, refreshed through the day. A unique is the same item for everyone, so one price fits.</p>
+  <h2 id="uniques">Currency and <span class="ru">unique</span> items</h2>
+  <p>Market prices from <a href="https://poe.ninja/poe2/economy">poe.ninja</a>, refreshed through the day. A <span class="ru">unique</span> is the same item for everyone, so one price fits.</p>
 
-  <h2 id="rares">Rare and magic items</h2>
-  <p>Every rare is different, so the price comes from <b>similar items for sale right now</b> on the official trade site.</p>
+  <h2 id="rares"><span class="rr">Rare</span> and <span class="rm">magic</span> items</h2>
+  <p>Every <span class="rr">rare</span> is different, so the price comes from <b>similar items for sale right now</b> on the official trade site.</p>
   <ul>
     <li><b>What counts as similar:</b> the same kind of item with your strongest mods at about 80% of their rolls. Life, resistances and attributes are compared as totals.</li>
     <li><b>Weapons and armour:</b> weapons are matched on physical DPS, armour on its defences and armour type.</li>
@@ -48,7 +50,7 @@
   <aside class="pw-key">
     <h3 id="login">Why you need to be logged in to pathofexile.com</h3>
     <p>The trade site only answers signed-in players and blocks servers like ours. So the search runs in <b>your</b> browser, with <b>your</b> login, through the CostofExile.com Helper. CostofExile never sees your login.</p>
-    <p class="small">No helper? Every rare has a “check trade ↗” link to the exact search, and prices other players found in the last day show up by themselves.</p>
+    <p class="small">No helper? Every <span class="rr">rare</span> has a “check trade ↗” link to the exact search, and prices other players found in the last day show up by themselves.</p>
   </aside>
 
   <h2 id="helper"><span id="install"></span>The helper</h2>
@@ -69,7 +71,7 @@
   <p class="small" id="helper-update">Store installs update themselves. <a href="downloads/costofexile-helper-chrome.zip">Chrome zip</a> for loading it by hand.</p>
 
   <h2 id="limits">Staying under GGG's limits</h2>
-  <p>The helper uses at most two thirds of the trade site's search allowance, counts searches you make yourself, and stops if asked to slow down. A character with a dozen rares takes a minute or two. Items priced in the last day are skipped.</p>
+  <p>The helper uses at most two thirds of the trade site's search allowance, counts searches you make yourself, and stops if asked to slow down. A character with a dozen <span class="rr">rares</span> takes a minute or two. Items priced in the last day are skipped.</p>
 
   <h2 id="shared">What's shared</h2>
   <p>The asking prices the helper found and a rough fingerprint of the item (base, mods, rolls rounded), so the next player with a similar item gets a price without searching. Shared prices last a day.</p>
