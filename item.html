@@ -84,8 +84,14 @@ Cost.boot("character.html", async T => {
     const L = await T.live.load(back || "single", [IT], T.snap.league);
     if (L && L[0]) IT._live = L[0];
   }
+  // an item of a shared character shows the price its link carried, as the character page does (same league only).
+  // Without this it read "Not priced yet" once our own day-old copy of that price had expired.
+  const SPX = (() => { try { const s = JSON.parse(sessionStorage.getItem("cost.sharepx." + back) || "null"), i = CostPoB.load(back).items.findIndex(x => x.slot === IT.slot);
+    return s && i >= 0 && s.league === T.snap.league ? { px: s.px[i] || null, upx: s.upx[i] ?? null } : null; } catch { return null; } })();
+  if (SPX && IT.rarity !== "unique" && T.live.sharedWins(IT._live?.price, SPX.px)) IT._live = { ...(IT._live || {}), price: { ...SPX.px, source: "shared" } };
   if (IT.rarity === "unique") await T.live.own([IT]);   // its own armour / evasion / energy shield
-  const A = T.appraise(IT), isU = IT.rarity === "unique", u = A.u || null, div = A.div, n = A.n;
+  const A = T.appraise(IT), isU = IT.rarity === "unique", u = A.u || null, n = A.n;
+  const div = A.src !== "live" && SPX && SPX.upx != null ? SPX.upx : A.div;
   const units = div == null ? null : T.toUnits(div), best = div == null ? null : T.pickUnit(div);
   const modCls = m => m.startsWith("Fractured") ? "fr" : m.startsWith("Desecrated") ? "ds" : "";
   const variants = isU ? T.snap.uniques.filter(x => x.name === IT.name) : [];

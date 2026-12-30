@@ -503,6 +503,8 @@ const fetchShared = async () => {
 const sharedReady = shortId || shareParam ? fetchShared().then(async packed => {
   const p = await CostPoB.decodeShare(packed);
   SHARED = p; key = "s-" + (shortId || CostPoB.hash(shareParam));
+  // the prices that came with the link, for the item pages of this character (item.html): they have no link to read
+  try { sessionStorage.setItem("cost.sharepx." + key, JSON.stringify({ league: p.league, px: p.px || [], upx: p.upx || [] })); } catch {}
   if (!localStorage.getItem("cost.char." + key)) { CostPoB.openShared(key, p.char); SHARED.mine = false; } else SHARED.mine = true;
   C = CostPoB.load(key);
 }).catch(() => { SHARE_ERR = true; C = null; }) : Promise.resolve();

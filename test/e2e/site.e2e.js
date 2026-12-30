@@ -190,6 +190,14 @@ test("a share link shows the prices its owner saw, not our cache's; its notice c
     assert.ok(parseFloat(await page.textContent("#band .cell.tot .big")) > 100, "the unique shows the price it was shared at");
     assert.ok(Math.abs(parseFloat(await page.textContent("#band .cell.tot .big")) - (parseFloat(total) + 100)) < 1);   // the owner's total (plus the 100 added above), not 5 x 9 div
     assert.doesNotMatch(await page.textContent("#band"), /45/);
+    // an item's own page shows the price the link carried too, not our cache's 9 div and not "Not priced yet"
+    const href = await page.evaluate(() => [...document.querySelectorAll("#priced li")].find((l) => l.classList.contains("r-rare")).querySelector("a").getAttribute("href"));
+    await page.goto(server.url + "/" + href);
+    await page.waitForSelector(".it-card");
+    assert.doesNotMatch(await page.textContent("#root"), /Not priced yet/);
+    const got = await page.evaluate(() => ({ source: IT._live.price.source, div: IT._live.price.div }));
+    assert.equal(got.source, "shared"); assert.notEqual(got.div, 9);
+    await page.goto(server.url + "/character.html#s=TESTshr1"); await page.waitForSelector("#shareclose");
     await page.click("#shareclose");
     assert.equal(await page.locator("#notes .ap-shared").count(), 0);
     await page.reload(); await page.waitForSelector("#band .cell");
