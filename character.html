@@ -827,7 +827,7 @@ Cost.boot("character.html", async T => {
         if (q.left) o.left = { n: q.left.n, div: q.left.div };
         return o; }),
       upx: priced.map(p => p.src !== "live" && p.div != null ? Math.round(p.div * 1e4) / 1e4 : null),
-      // overall price confidence, for the preview card: score, word, and the share of value that is good / fair / low
+      // overall price confidence, for the preview card: score, word, and the share of value that is high / fair / low
       conf: (() => { if (!total) return undefined; const band = (a, b) => priced.filter(p => p.conf.score >= a && p.conf.score < b).reduce((s, p) => s + (p.div || 0), 0) / total;
         const score = Math.round(priced.reduce((s, p) => s + (p.div || 0) * p.conf.score, 0) / total), mix = [band(50, 101), band(25, 50), band(0, 25)].map(x => Math.round(x * 1000) / 10);
         return { score, word: T.overallWord(score, mix[0] / 100, mix[2] / 100), mix }; })(),
@@ -1244,8 +1244,8 @@ Cost.boot("character.html", async T => {
     <div class="ap-range">Likely between ${T.price(lo)} and ${T.price(hi)}</div>
     ${total ? `<div class="ap-overall">Overall: ${(w => `<b style="color:var(--${w === "low" ? "neg" : w === "fair" ? "div" : "ok"})">${w}</b>`)(total ? T.overallWord(wScore, H / total, Lw / total) : T.confWord(wScore))} <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
     <div class="ap-mix" title="Share of gear value by price confidence"><span style="flex:${H};background:var(--ok)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
-    <div class="small muted" id="mixkey">By value: ${[["ok", "good", H, 50, 101], ["div", "fair", F, 25, 50], ["neg", "low", Lw, 0, 25]].map(([c, w, v, a, b]) => { const n = priced.filter(p => p.div > 0 && p.conf.score >= a && p.conf.score < b).length;
-      return `<span class="mixe"${c === "ok" ? ' title="good or high confidence"' : ""}><span style="color:var(--${c})">■</span> ${w} ${T.fmtN(total ? v / total * 100 : 0)}% <span class="mixn">(${n} item${n === 1 ? "" : "s"})</span></span>`; }).join(" &nbsp; ")}</div>
+    <div class="small muted" id="mixkey">By value: ${[["ok", "high", H, 50, 101], ["div", "fair", F, 25, 50], ["neg", "low", Lw, 0, 25]].map(([c, w, v, a, b]) => { const n = priced.filter(p => p.div > 0 && p.conf.score >= a && p.conf.score < b).length;
+      return `<span class="mixe"><span style="color:var(--${c})">■</span> ${w} ${T.fmtN(total ? v / total * 100 : 0)}% <span class="mixn">(${n} item${n === 1 ? "" : "s"})</span></span>`; }).join(" &nbsp; ")}</div>
     ${heavyHtml}
     ${flagged.length ? `<p class="ap-warn">${T.skull()} ${flagged.map(p => T.esc(p.it.name) + (kind(p.it) ? ` (${kind(p.it).toLowerCase()})` : "")).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}
     ${unpriced.length ? `<p class="ap-note">${unpriced.length} item${unpriced.length > 1 ? "s" : ""} not priced yet. The total covers only the priced items.</p>` : ""}

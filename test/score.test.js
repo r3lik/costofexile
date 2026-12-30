@@ -91,9 +91,9 @@ test("Hardcore is read on its own scale: a smaller market counts as deep, and tw
 });
 
 
-test("a character's overall word: mostly-low value is low, and good needs half the value rated good", () => {
+test("a character's overall word: mostly-low value is low, and high needs half the value rated high", () => {
   assert.equal(T.overallWord(52, 0.25, 0), "fair");        // just over 50 on mostly fair prices
-  assert.equal(T.overallWord(52, 0.5, 0.1), "good");
+  assert.equal(T.overallWord(52, 0.5, 0.1), "high");
   assert.equal(T.overallWord(80, 0.4, 0), "fair");
   assert.equal(T.overallWord(60, 0.45, 0.51), "low");
   assert.equal(T.overallWord(37, 0.2, 0.3), "fair"); assert.equal(T.overallWord(10, 0, 0.4), "low");
