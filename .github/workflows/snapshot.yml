@@ -37,7 +37,7 @@ jobs:
           python-version: "3.12"
       - run: python scripts/snapshot.py
         env:
-          COST_UA: "CostofExile/0.1 (+https://costofexile.com)"
+          COST_UA: "CostofExile/0.1 (+https://costofexile.com; <redacted:owner-email>)"
       # GitHub Pages lets browsers cache files for 10 min; stamping each deploy's assets with the commit id
       # makes visitors get the new JS/CSS right away instead of mixing old code with new data
       - run: |

@@ -12,7 +12,7 @@ import json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 BASE = "https://poe.ninja/poe2/api/economy"
-UA = os.environ.get("COST_UA", "CostofExile/0.1 (+https://costofexile.com)")
+UA = os.environ.get("COST_UA", "CostofExile/0.1 (+https://costofexile.com; <redacted:owner-email>)")
 OUT = os.path.join(os.path.dirname(__file__), "..", "data")
 # Current challenge league, softcore + hardcore. Picked from /leagues at run time.
 WANT = 2
