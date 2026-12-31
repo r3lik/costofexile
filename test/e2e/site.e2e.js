@@ -478,6 +478,7 @@ test("back from the extension store without the helper running in this tab, the 
   const { ctx, page, errors } = await open();
   await ctx.route(/chromewebstore\.google\.com|addons\.mozilla\.org/, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "store" }));
   await page.goto(server.url + "/pricing.html");
+  assert.deepEqual(await page.$$eval("table.bars tr", (rs) => rs.map((r) => r.querySelectorAll(".conf i.on").length + " " + r.cells[0].textContent.trim())), ["4 Very high", "3 High", "2 Fair", "1 Low"]);   // what the bars mean, on the pricing page too
   // no store link clicked: coming back to the tab does nothing
   await page.evaluate(() => { window.__sameTab = true; window.dispatchEvent(new Event("focus")); });
   await page.waitForTimeout(300);
