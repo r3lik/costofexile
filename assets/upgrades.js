@@ -144,7 +144,7 @@
         const div = (t, c) => `<div class="${c}">${T.esc(plain(t))}</div>`;
         return { rarity: rar, html: `<div class="tt-h"><div class="nm">${T.esc(l.name || l.base)}</div>${l.name && l.base !== l.name ? `<div class="bs">${T.esc(l.base)}</div>` : ""}</div>
           <div class="tt-b"><div><span class="k">${rar[0].toUpperCase() + rar.slice(1)} · </span><span class="w">${LBL[slot] || ""}</span>${l.ilvl ? `<span class="k"> · item level ${l.ilvl}</span>` : ""}</div>
-          ${defs.map(line).join("")}${(T.weaponLines ? T.weaponLines(as) : []).map(line).join("")}${as.quality ? line(["Quality", "+" + as.quality + "%"]) : ""}${l.req ? `<div class="tt-def"><span class="k">Requires: </span><span class="w">Level <span class="num"${ctx.level && l.req > ctx.level ? ' style="color:var(--neg)"' : ""}>${l.req}</span></span></div>` : ""}<hr>
+          ${defs.map(line).join("")}${(T.weaponLines ? T.weaponLines(as) : []).map(line).join("")}${l.req ? `<div class="tt-def"><span class="k">Requires: </span><span class="w">Level <span class="num"${ctx.level && l.req > ctx.level ? ' style="color:var(--neg)"' : ""}>${l.req}</span></span></div>` : ""}<hr>
           ${side.length ? `<div class="tt-mods tt-side">${side.map(([t, c]) => div(t, c)).join("")}</div><hr>` : ""}
           <div class="tt-mods">${own.map((t) => div(t, "")).join("")}${(m.f || []).map((t) => div(t, "fr")).join("")}${(m.d || []).map((t) => div(t, "ds")).join("")}${l.corrupted ? '<div class="cor">Corrupted</div>' : ""}</div><hr>
           <div class="big">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</div></div>` };

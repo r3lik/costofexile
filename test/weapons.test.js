@@ -10,8 +10,13 @@ test("a weapon's damage is worked out the way the game shows it", () => {
   assert.deepEqual(w.ele, [["Fire", 5, 9], ["Lightning", 1, 40]]);                              // quality and % physical leave these alone
   assert.equal(w.aps.toFixed(3), (1000 / 833 * 1.1).toFixed(3));
   assert.ok(Math.abs(w.dps - (w.pdps + (7 + 20.5) * w.aps)) < 1e-9);
-  assert.deepEqual(T.weaponLines({ base: "Zealot Bow" }), [["Physical Damage", "31–47", ""], ["Attacks per Second", "1.20", ""], ["DPS", "47", ""]]);
-  assert.match(T.weaponLines({ base: "Zealot Bow", mods: ["Adds 5 to 9 Cold Damage"] }).map((l) => l.join("|")).join(" / "), /Cold Damage\|5–9\|el-cold \/ Attacks per Second\|1\.20\| \/ DPS\|55 \(47 physical\)/);
+  assert.deepEqual(T.weaponLines({ base: "Zealot Bow" }), [["Physical Damage", "31–47", ""], ["Critical Hit Chance", "5.00%", ""], ["Attacks per Second", "1.20", ""], ["DPS", "47", ""]]);
+  assert.match(T.weaponLines({ base: "Zealot Bow", mods: ["Adds 5 to 9 Cold Damage"] }).map((l) => l.join("|")).join(" / "), /Cold Damage\|5–9\|el-cold \/ Critical Hit Chance\|5\.00%\| \/ Attacks per Second\|1\.20\| \/ DPS\|55 \(47 physical\)/);
+});
+
+test("a real bow reads as the game shows it (Slivertongue: 116-186, 11.23% critical, 1.20 attacks)", () => {
+  const it = { base: "Zealot Bow", quality: 20, rmods: ["36% increased Physical Damage"], mods: ["Adds 40 to 67 Physical Damage", "+6.23% to Critical Hit Chance", "45% increased Critical Hit Chance"] };
+  assert.deepEqual(T.weaponLines(it).slice(0, 4), [["Quality", "+20%", ""], ["Physical Damage", "116–186", ""], ["Critical Hit Chance", "11.23%", ""], ["Attacks per Second", "1.20", ""]]);
 });
 
 test("only weapons get damage lines, and a mod that isn't the weapon's own is left out", () => {
