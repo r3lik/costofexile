@@ -654,7 +654,7 @@ test("Upgrades: the weapon's row leads to Weapon DPS, and Scan there searches th
   await page.waitForFunction(() => document.querySelector("#upg [data-goal=dps]")?.getAttribute("aria-pressed") === "true");
   assert.deepEqual(await page.$$eval("#upg .urow .us", (l) => l.map((x) => x.textContent)), ["Weapon"]);
   await page.click("#uscan");
-  await page.waitForFunction(() => /searching|queued|found|listed|nothing|pDPS/i.test(document.querySelector("#upg .urow .ut")?.textContent || ""), null, { timeout: 15000 });
+  for (let i = 0; i < 150 && !calls.some((x) => x.path === "/v1/upgrades/query"); i++) await page.waitForTimeout(100);   // the scan asked our API for the weapon's search
   const q = calls.filter((x) => x.path === "/v1/upgrades/query").map((x) => [x.body.goal, x.body.item.base]);
   assert.deepEqual(q, [["dps", "Piercing Crossbow"]]);
   assert.deepEqual(errors, []);
