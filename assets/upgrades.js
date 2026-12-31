@@ -125,6 +125,24 @@
         const parts = Object.keys(DEFN).filter((k) => x.defs?.[k] > 0 || now[k] > 0).map((k) => { const a = Math.round(x.defs?.[k] || 0), b = Math.round(now[k] || 0);
           return `<b class="num">${T.fmtN(a)}</b> ${DEFN[k]}${b && a !== b ? ` <span class="${a < b ? "dn" : "up"}">(yours ${T.fmtN(b)})</span>` : b ? " (same as yours)" : ""}`; });
         return x.defs && parts.length ? `<div class="udef">${parts.join(" · ")}</div>` : ""; };
+      // the listing drawn like an item on the character sheet: name, what it is, defences or damage, then its mods
+      const itemCard = (l, s, slot) => {
+        const rar = FRAME[l.frame] || "rare", m = l.mods || {}, own = [...(m.e || []), ...(m.c || [])];
+        const as = { base: l.base, mods: [...own, ...(m.f || []), ...(m.d || [])], rmods: m.r || [], imp: m.i || [] };
+        // quality isn't in a listing: read it off the trade site's own physical DPS, so the range matches the game's
+        let w = T.weapon ? T.weapon(as) : null; const q = w?.pdps > 0 && l.ext?.pdps > 0 ? Math.round((l.ext.pdps / w.pdps - 1) * 100) : 0;
+        if (q > 0 && q <= 40) as.quality = q;
+        const line = ([n, v, c]) => `<div class="tt-def"><span class="k">${n}: </span><span class="w num ${c || ""}">${v}</span></div>`;
+        const defs = Object.entries({ ar: "Armour", ev: "Evasion Rating", es: "Energy Shield" }).filter(([k]) => (s?.defs?.[k] ?? l.ext?.[k]) > 0).map(([k, n]) => [n, T.fmtN(Math.round(s?.defs?.[k] ?? l.ext[k]))]);   // the figure the card compares with yours
+        const side = [...(m.n || []).map((t) => [t, "en"]), ...(m.r || []).map((t) => [t, "rn"]), ...(m.i || []).map((t) => [t, "im"])];
+        const div = (t, c) => `<div class="${c}">${T.esc(plain(t))}</div>`;
+        return { rarity: rar, html: `<div class="tt-h"><div class="nm">${T.esc(l.name || l.base)}</div>${l.name && l.base !== l.name ? `<div class="bs">${T.esc(l.base)}</div>` : ""}</div>
+          <div class="tt-b"><div><span class="k">${rar[0].toUpperCase() + rar.slice(1)} · </span><span class="w">${LBL[slot] || ""}</span>${l.ilvl ? `<span class="k"> · item level ${l.ilvl}</span>` : ""}</div>
+          ${defs.map(line).join("")}${(T.weaponLines ? T.weaponLines(as) : []).map(line).join("")}${as.quality ? line(["Quality", "+" + as.quality + "%"]) : ""}<hr>
+          ${side.length ? `<div class="tt-mods tt-side">${side.map(([t, c]) => div(t, c)).join("")}</div><hr>` : ""}
+          <div class="tt-mods">${own.map((t) => div(t, "")).join("")}${(m.f || []).map((t) => div(t, "fr")).join("")}${(m.d || []).map((t) => div(t, "ds")).join("")}${l.corrupted ? '<div class="cor">Corrupted</div>' : ""}</div><hr>
+          <div class="big">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</div></div>` };
+      };
       const card = (x, it) => {
         const l = x.l, rar = FRAME[l.frame] || "rare";
         const mods = [...(l.mods.i || []), ...(l.mods.e || []), ...(l.mods.f || []), ...(l.mods.d || []), ...(l.mods.r || [])];
@@ -136,7 +154,7 @@
               : ra ? `<span class="dn">${DIFF[k]} ${ra[0]}% → ${ra[1]}%</span>` : `<span class="dn">−${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}</span>`; }).join("");
         const you = CS?.life && x.diff.life && st.goal !== "life" ? `Your life ${T.fmtN(CS.life)} → ${T.fmtN(Math.round(CS.life + x.diff.life))} (${x.diff.life > 0 ? "+" : "−"}${T.fmtN(Math.abs(Math.round(x.diff.life / CS.life * 1000) / 10))}%)` : "";
         return `<li class="ucard">
-          <div class="uh"><span class="unm r-${rar}">${T.esc(l.name || l.base)}</span><span class="upx">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</span></div>
+          <div class="uh" data-tip="${T.esc(it.slot)}|${T.esc(l.iid || "")}"><span class="unm r-${rar}">${T.esc(l.name || l.base)}</span><span class="upx">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</span></div>
           <div class="ugain">${gainTxt(x)}</div>
           ${defLine(x, it)}
           ${losses ? `<div class="uloss">${losses}</div>` : ""}
@@ -241,6 +259,11 @@
       box.querySelectorAll("[data-all]").forEach((b) => b.onclick = () => { UP.all = b.dataset.all; rer(); });
       box.querySelectorAll("[data-buy]").forEach((b) => b.onclick = () => { UP.open = b.dataset.buy; UP.all = null; rer();
         box.querySelector(`.urow[data-slot="${CSS.escape(b.dataset.buy)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); });
+      // pointing at an upgrade's name shows the item as the character sheet shows yours (phones keep the mod list)
+      box.querySelectorAll("[data-tip]").forEach((h) => { if (!ctx.tip) return;
+        h.addEventListener("mouseenter", () => { const [slot, iid] = h.dataset.tip.split("|"), r = R(slot), i = (r?.listings || []).findIndex((l) => (l.iid || "") === iid);
+          if (i >= 0) ctx.tip.show(h, itemCard(r.listings[i], r.scores?.[i], slot)); });
+        h.addEventListener("mouseleave", () => ctx.tip.hide()); });
       box.querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { UP.sort = b.dataset.sort; rer(); });
       // "Trade": the trade site has no link to one listing, so search for exactly it: its base type, rarity, item level,
       // name (uniques) and exact asking price, plus the scan's own filters when we have them. That leaves that listing.

@@ -678,6 +678,15 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   assert.ok(sorts.length && sorts.every((s) => s === "statgroup.0"), "searches ask for the strongest first");
   await page.click("#upg .urow.has .uhead");
   await page.waitForSelector("#upg .ucard");
+  // pointing at an upgrade's name shows it as an item card, like the character sheet's
+  await page.hover("#upg .ucard .uh");
+  await page.waitForSelector("#tip:not([hidden]) .tt-mods");
+  const tipName = await page.textContent("#tip .tt-h .nm"), cardName = await page.textContent("#upg .ucard .unm");
+  assert.equal(tipName, cardName);
+  assert.match(await page.textContent("#tip .tt-b"), /to maximum Life/);
+  if (process.env.COE_SHOT) await page.screenshot({ path: process.env.COE_SHOT });
+  await page.mouse.move(2, 2);
+  await page.waitForSelector("#tip", { state: "hidden" });
   const cards = await page.textContent("#upg .ucards");
   assert.match(cards, /Your life 2.381 → /);
   assert.match(cards, /still capped/);                                           // −10 lightning with 24 to spare
