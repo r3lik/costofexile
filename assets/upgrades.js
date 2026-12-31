@@ -86,7 +86,9 @@
       const sorted = (arr) => [...arr].sort(UP.sort === "gain" ? (a, b) => b.gain - a.gain : UP.sort === "cheap" ? (a, b) => (a.l.div ?? 1e9) - (b.l.div ?? 1e9)
         : (a, b) => worth(b) - worth(a));
       // what a search was run with: results found with other settings (or by the old cheapest-first search) are due again
-      const cfg = (g = st.goal) => [st.gain, st.budget, st.keep && g !== "all" && g !== "res" ? 1 : 0, st.nouniq ? 1 : 0].join("|");
+      // how far above the character's level gear may be: 5 levels (a session's worth) or 0, "wearable now"
+      const ahead = () => (st.wear === 0 ? 0 : 5);
+      const cfg = (g = st.goal) => [st.gain, st.budget, st.keep && g !== "all" && g !== "res" ? 1 : 0, st.nouniq ? 1 : 0, ahead()].join("|");
       // A weapon has no life or resistance to beat. Under those goals it is searched by its own physical DPS, so
       // one Scan covers every slot (a wand or staff has none to beat and gets a plain note instead).
       const hasPhys = (it) => it.slot === "weapon" && !SH && !ctx.RO && T.weapon && T.weapon(it)?.pdps > 0;
@@ -207,7 +209,7 @@
       const n = todo.length || rows.filter((x) => !x.skip).length;
       const olds = rows.some((x) => x.r && x.r.goal === x.g && due(x.r, x.g));
       const gl = GOALS.find((g) => g[0] === st.goal)[1];
-      const summary = `${gl} · best up to ${st.budget} div each · at least +${Math.round(st.gain * 100)}%${st.keep && st.goal !== "all" && st.goal !== "res" ? " · keeps your res" : ""}${st.nouniq ? " · no uniques" : ""}`;
+      const summary = `${gl} · best up to ${st.budget} div each · at least +${Math.round(st.gain * 100)}%${st.keep && st.goal !== "all" && st.goal !== "res" ? " · keeps your res" : ""}${st.nouniq ? " · no uniques" : ""}${ctx.level && !ahead() ? " · wearable now" : ""}`;
       const keeps = [items.some((it) => it.slot === "boots") && "movement speed on boots",
         items.some((it) => (R(it.slot)?.now?.spirit || 0) > 0 || [...(it.mods || []), ...(it.imp || [])].some((m) => /to Spirit/i.test(m))) && "spirit",
         items.some((it) => (it.mods || []).some((m) => /to Level of/i.test(m))) && "+skill levels"].filter(Boolean);
@@ -220,11 +222,12 @@
         <details class="uset"${UP.setOpen ? " open" : ""}><summary><span>${T.esc(summary)}</span><span class="uedit">Change</span></summary>
           <div class="uopt"><span class="ul">At least</span>${chips("gain", [0.05, 0.1, 0.2, 0.3], st.gain, (v) => `+${Math.round(v * 100)}%`)}</div>
           <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [0.2, 1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">each</span></div>
+          ${ctx.level ? `<div class="uopt"><span class="ul">Wearable</span>${chips("wear", [0, 5], ahead(), (v) => (v ? "within 5 levels" : "now"))}</div>` : ""}
           ${st.goal !== "all" && st.goal !== "res" ? `<label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>` : ""}
           <label class="ukeep"><input type="checkbox" id="unouniq"${st.nouniq ? " checked" : ""}> Don't suggest uniques</label>
           ${CS?.res ? `<label class="ukeep" title="Uses the resistances PoB worked out for this character"><input type="checkbox" id="usafe"${safeOnly ? " checked" : ""}> Hide items that would uncap a resistance</label>` : ""}
           <ul class="unote ubul">
-            <li>Shows the strongest items within your price, of the same armour type as yours${ctx.level ? `, wearable by level ${Math.min(100, ctx.level + 5)}` : ""}.</li>
+            <li>Shows the strongest items within your price, of the same armour type as yours${ctx.level ? `, wearable ${ahead() ? "by level " + Math.min(100, ctx.level + ahead()) : "now (level " + ctx.level + ")"}` : ""}.</li>
             ${st.goal === "all" ? "<li>Life, resistance and energy shield count together, so one may drop a little. Armour counts all its energy shield, not just the mod.</li>" : ""}${st.goal === "dps" ? "<li>The weapon's own physical DPS, not your skills' damage.</li>" : ""}
             <li>Life and resistance from runes isn't counted, yours or theirs: you socket your own.</li>
             ${keeps.length ? `<li>Always kept: ${keeps.join(", ")}.</li>` : ""}
@@ -252,6 +255,7 @@
           if (!eligible(g, x, r.now)) continue;
           try { const sc = await T.live.upScore(x, g, r.listings); st.res[x.slot + "|" + league] = { ...r, goal: g, scores: sc, rescored: true }; save(); rer(); } catch {} }
       });
+      box.querySelectorAll("[data-wear]").forEach((b) => b.onclick = () => { st.wear = +b.dataset.wear; save(); rer(); });
       box.querySelectorAll("[data-gain]").forEach((b) => b.onclick = () => { st.gain = +b.dataset.gain; save(); rer(); });
       box.querySelector("#ukeep")?.addEventListener("change", rer);
       box.querySelectorAll("[data-budget]").forEach((b) => b.onclick = () => { st.budget = +b.dataset.budget; save(); rer(); });
@@ -296,7 +300,7 @@
         UP.busy = true; UP.state = {}; UP.msg = "Building searches…"; rer();
         for (const s of slots) {
           const it = items.find((x) => x.slot === s), g = G(it);
-          try { const q = await T.live.upQuery(it, league, g, st.gain, st.budget, st.keep, st.nouniq);
+          try { const q = await T.live.upQuery(it, league, g, st.gain, st.budget, st.keep, st.nouniq, ahead());
             const f = form(q);
             jobs.push({ key: s, goal: g, ran: cfg(g), base: it.base, query: f.query, mode: f.mode, more: (q.alts || []).length - 1 > lvl, meta: q }); UP.state[s] = "queued"; }
           catch { /* API didn't answer for this one: skip it */ }

@@ -645,6 +645,26 @@ test("with the helper, a fresh import prices its rares; prices carry their evide
   await ctx.close();
 });
 
+test("Upgrades: 'Wearable now' searches gear at the character's level, the default five levels above", async () => {
+  const { ctx, page, errors, calls } = await open({ helper: true });
+  await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); localStorage.setItem("cost.beta", "1"); });
+  await importPob(page);
+  await page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
+  const reqs = () => calls.filter((x) => x.path === "/v1/upgrades/query").map((x) => x.body.item.req);
+  const scanned = async (n) => { for (let i = 0; i < 150 && reqs().length < n; i++) await page.waitForTimeout(100); return reqs(); };
+  await page.click("[data-go]");                                   // one slot, default setting
+  assert.deepEqual(await scanned(1), [93]);                         // level 88 + 5
+  await page.waitForSelector("#upg .uset summary");
+  await page.click("#upg .uset summary");
+  await page.click('#upg [data-wear="0"]');
+  assert.match(await page.textContent("#upg .uset summary"), /wearable now/);
+  await page.waitForSelector("[data-go]");
+  await page.click("[data-go]");
+  assert.deepEqual((await scanned(2)).slice(1), [88]);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("Upgrades: a scan lists better items, with the gain against the character and resistance warnings", async () => {
   const { ctx, page, errors, calls } = await open({ helper: true });
   await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); localStorage.setItem("cost.beta", "1"); });
