@@ -645,6 +645,22 @@ test("with the helper, a fresh import prices its rares; prices carry their evide
   await ctx.close();
 });
 
+test("Upgrades: the weapon's row leads to Weapon DPS, and Scan there searches the weapon", async () => {
+  const { ctx, page, errors, calls } = await open({ helper: true });
+  await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); localStorage.setItem("cost.beta", "1"); });
+  await importPob(page);
+  await page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
+  await page.click("#upg .urow.uother [data-goal=dps]");
+  await page.waitForFunction(() => document.querySelector("#upg [data-goal=dps]")?.getAttribute("aria-pressed") === "true");
+  assert.deepEqual(await page.$$eval("#upg .urow .us", (l) => l.map((x) => x.textContent)), ["Weapon"]);
+  await page.click("#uscan");
+  await page.waitForFunction(() => /searching|queued|found|listed|nothing|pDPS/i.test(document.querySelector("#upg .urow .ut")?.textContent || ""), null, { timeout: 15000 });
+  const q = calls.filter((x) => x.path === "/v1/upgrades/query").map((x) => [x.body.goal, x.body.item.base]);
+  assert.deepEqual(q, [["dps", "Piercing Crossbow"]]);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("Upgrades: a scan lists better items, with the gain against the character and resistance warnings", async () => {
   const { ctx, page, errors, calls } = await open({ helper: true });
   await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); localStorage.setItem("cost.beta", "1"); });

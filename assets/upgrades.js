@@ -102,12 +102,14 @@
         const r = R(it.slot), now = r?.now;
         const can = eligible(st.goal, it, now || (["es", "ar", "ev"].includes(st.goal) ? { [st.goal]: 1 } : null));
         // an equipped unique is worn for what it does, not its life: left out of "Scan", searched only on request
-        return { it, r, can, skip: it.rarity === "unique" && !r, list: r && r.goal === st.goal ? sorted(shown(r)) : [] };
+        // ...except the weapon under Weapon DPS: that goal is about nothing else, so "Scan" must search it
+        return { it, r, can, skip: it.rarity === "unique" && !r && st.goal !== "dps", list: r && r.goal === st.goal ? sorted(shown(r)) : [] };
       }).filter((x) => x.can);
       // a weapon has no life or resistance to beat: under those goals it gets a row that leads to its own goal,
       // rather than being left out without a word
-      const wpn = !ctx.RO && ["all", "life", "res"].includes(st.goal) && items.some((it) => it.slot === "weapon")
-        ? `<li class="urow uother"><span class="us">Weapon</span><span class="ut muted">compared by its damage</span><button class="ugo" data-goal="dps">Weapon DPS ›</button></li>` : "";
+      const wit = !ctx.RO && ["all", "life", "res"].includes(st.goal) && items.find((it) => it.slot === "weapon");
+      const wphys = wit && T.weapon && T.weapon(wit)?.pdps > 0;       // a wand or staff has no physical damage to beat
+      const wpn = !wit ? "" : `<li class="urow uother"><span class="us">Weapon</span><span class="ut muted">${wphys ? "compared by its damage" : "no physical damage to compare"}</span>${wphys ? '<button class="ugo" data-goal="dps">Weapon DPS ›</button>' : ""}</li>`;
       const best = (x) => x.list.length ? [...x.list].sort((a, b) => worth(b) - worth(a))[0] : null;
       // doll: a small ▲ +N% on slots with an upgrade for this goal
       document.querySelectorAll("#dollbox .upmark").forEach((e) => e.remove());
@@ -272,7 +274,9 @@
             jobs.push({ key: s, base: it.base, query: f.query, mode: f.mode, more: (q.alts || []).length - 1 > lvl, meta: q }); UP.state[s] = "queued"; }
           catch { /* API didn't answer for this one: skip it */ }
         }
-        if (!jobs.length) { UP.busy = false; UP.msg = ""; return rer(); }
+        // nothing to search (no slot, or our API refused every item): say so rather than doing nothing
+        if (!jobs.length) { UP.busy = false; UP.msg = ""; rer();
+          return document.querySelector("#upg")?.insertAdjacentHTML("afterbegin", `<p class="unote neg">${slots.length ? "Couldn't build a search for " + slots.map((s) => LBL[s].toLowerCase()).join(", ") + ". Try again in a minute." : "Nothing here to search for this goal."}</p>`); }
         UP.msg = `Searching 1 of ${jobs.length}…`; rer();
         T.live.upgrade(jobs, league, async (ev) => {
           const j = jobs[ev.index];
