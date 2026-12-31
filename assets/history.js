@@ -104,7 +104,7 @@
       const W = Math.max(320, Math.round(el.clientWidth || 800)), H = W < 560 ? 200 : 230, L = 54, R = 14, Tp = 22, B = 28;
       const unit = T.pickUnit(Math.max(...pts.map(p => p.t))), cv = v => T.toUnits(v)[unit];
       const lab = { ex: "ex", chaos: "c", div: "div" }[unit];
-      const t0 = Date.parse(pts[0].d), t1 = Math.max(Date.parse(pts.at(-1).d), t0 + 6 * 864e5);
+      const t0 = Date.parse(pts[0].d), t1 = Math.max(Date.parse(pts.at(-1).d), t0 + 864e5);   // the line fills the width (a fixed week left most of it empty)
       const max = Math.max(...pts.map(p => cv(Math.max(p.t, pre[p.d] || 0)))) * 1.12 || 1;
       const step = [1, 2, 2.5, 5, 10].map(s => s * 10 ** Math.floor(Math.log10(max / 4))).find(s => max / s <= 5) || max / 4;
       const X = d => L + (W - L - R) * (Date.parse(d) - t0) / (t1 - t0), Y = v => Tp + (H - Tp - B) * (1 - cv(v) / max);
@@ -113,11 +113,18 @@
       let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gear value over time">`;
       for (let v = 0; v <= max; v += step) { const y = Tp + (H - Tp - B) * (1 - v / max);
         s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".08"/><text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".5">${v ? T.fmtN(v) + " " + lab : "0"}</text>`; }
-      const ticks = Math.min(W < 560 ? 3 : 6, Math.max(2, Math.round((t1 - t0) / 864e5)));
+      const ticks = Math.min(W < 560 ? 3 : 6, Math.max(1, Math.round((t1 - t0) / 864e5)));
       for (let i = 0; i <= ticks; i++) { const t = t0 + (t1 - t0) * i / ticks, d = new Date(t);
         s += `<text x="${L + (W - L - R) * i / ticks}" y="${H - 8}" text-anchor="${i ? i === ticks ? "end" : "middle" : "start"}" font-size="11" fill="currentColor" fill-opacity=".5">${d.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })}</text>`; }
       if (pts.length > 1) {
-        const path = pts.map((p, i) => `${i ? "L" : "M"}${X(p.d)},${Y(i ? top(p) : p.t)} L${X(p.d)},${Y(p.t)}`).join(" ");
+        // the corners of the line: where each day's drift arrives, then (on an update) straight to the new value
+        const vs = []; pts.forEach((p, i) => { for (const y of [Y(i ? top(p) : p.t), Y(p.t)]) { const v = [X(p.d), y], l = vs.at(-1); if (!l || Math.hypot(l[0] - v[0], l[1] - v[1]) > 0.5) vs.push(v); } });
+        // ...drawn with each corner slightly rounded: a step stays a step, without the spike
+        const toward = (a, b, r) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] + (b[0] - a[0]) * r / d, a[1] + (b[1] - a[1]) * r / d]; };
+        const f = (v) => v.map(n => +n.toFixed(1)).join(",");
+        const path = vs.map((v, i) => { if (!i) return "M" + f(v); if (i === vs.length - 1) return "L" + f(v);
+          const a = vs[i - 1], b = vs[i + 1], r = Math.min(7, Math.hypot(v[0] - a[0], v[1] - a[1]) / 2, Math.hypot(b[0] - v[0], b[1] - v[1]) / 2);
+          return `L${f(toward(v, a, r))} Q${f(v)} ${f(toward(v, b, r))}`; }).join(" ");
         s += `<path d="${path} L${X(pts.at(-1).d)},${Y(0)} L${X(pts[0].d)},${Y(0)}Z" fill="${GOLD}" opacity=".13"/>`;
         s += `<path d="${path}" fill="none" stroke="${GOLD}" stroke-width="2" stroke-linejoin="round"/>`;
         pts.forEach((p, i) => { if (!i || !(day[p.d] || (p.g && pts[i - 1].g && p.g !== pts[i - 1].g))) return;
