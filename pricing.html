@@ -53,6 +53,16 @@
     <p class="small">No helper? Every rare has a “check trade ↗” link to the exact search, and prices other players found in the last day show up by themselves.</p>
   </aside>
 
+  <h2 id="confidence">Confidence</h2>
+  <p>Every price has 1 to 4 bars: how close you'd get to that price if you listed the item today. Hover them for the reasons.</p>
+  <table class="bars">
+    <tr><td><span class="conf l4" style="cursor:default"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span> Very high</td><td>A deep, steady market. Expect to sell close to this.</td></tr>
+    <tr><td><span class="conf l3" style="cursor:default"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span> High</td><td>A real market, a little room either way.</td></tr>
+    <tr><td><span class="conf l2" style="cursor:default"><i class="on"></i><i class="on"></i><i></i><i></i></span> Fair</td><td>A reasonable guess. Check the listings before you buy or sell.</td></tr>
+    <tr><td><span class="conf l1" style="cursor:default"><i class="on"></i><i></i><i></i><i></i></span> Low</td><td>A rough guess.</td></tr>
+  </table>
+  <p><a href="confidence">What moves the score, and the likely range ›</a></p>
+
   <h2 id="helper"><span id="install"></span>The helper</h2>
   <p>A small browser extension, <a href="https://github.com/r3lik/costofexile-helper">open source on GitHub</a>. It runs only on costofexile.com, can reach only the trade search, and doesn't read your stash or account.</p>
   <h3 id="helper-chrome">Chrome, Brave, Edge, Opera or Vivaldi</h3>
@@ -78,16 +88,6 @@
 
   <h2 id="upgrades">Upgrades (beta)</h2>
   <p>Hidden until you switch on <b>Beta features</b> at the bottom of any page. Pick a goal (life, resistances, energy shield, armour, evasion, weapon DPS or movement speed), how much better it must be and a budget. The helper searches each slot and the site lists the best deals first. Results can be off; tell us what looks wrong.</p>
-
-  <h2 id="confidence">Confidence</h2>
-  <p>Every price has 1 to 4 bars: how close you'd get to that price if you listed the item today. Hover them for the reasons.</p>
-  <table class="bars">
-    <tr><td><span class="conf l4" style="cursor:default"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span> Very high</td><td>A deep, steady market. Expect to sell close to this.</td></tr>
-    <tr><td><span class="conf l3" style="cursor:default"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span> High</td><td>A real market, a little room either way.</td></tr>
-    <tr><td><span class="conf l2" style="cursor:default"><i class="on"></i><i class="on"></i><i></i><i></i></span> Fair</td><td>A reasonable guess. Check the listings before you buy or sell.</td></tr>
-    <tr><td><span class="conf l1" style="cursor:default"><i class="on"></i><i></i><i></i><i></i></span> Low</td><td>A rough guess.</td></tr>
-  </table>
-  <p><a href="confidence">What moves the score, and the likely range ›</a></p>
 </article></main>
 <script src="assets/cost.js"></script>
 <script>Cost.boot("", () => {});</script>
