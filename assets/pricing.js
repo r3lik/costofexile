@@ -188,8 +188,8 @@
       const r = await fetch(`${API}/v1/upgrades/query`, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ league, goal, gain, budget_ex, keep_res: !!keepRes, no_uniques: !!noUniques,
           item: { ...upItem(item),
-            // upgrades: gear this character can wear now or within 3 levels (it'll get there in a session)
-            req: item._reqcap ? Math.min(100, item._reqcap + 3) : undefined } }), signal: AbortSignal.timeout(8000) });
+            // upgrades: gear this character can wear now or within 5 levels (it'll get there in a session)
+            req: item._reqcap ? Math.min(100, item._reqcap + 5) : undefined } }), signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error(r.status);
       return r.json();
     },

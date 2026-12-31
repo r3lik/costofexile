@@ -224,7 +224,7 @@
           <label class="ukeep"><input type="checkbox" id="unouniq"${st.nouniq ? " checked" : ""}> Don't suggest uniques</label>
           ${CS?.res ? `<label class="ukeep" title="Uses the resistances PoB worked out for this character"><input type="checkbox" id="usafe"${safeOnly ? " checked" : ""}> Hide items that would uncap a resistance</label>` : ""}
           <ul class="unote ubul">
-            <li>Shows the strongest items within your price, of the same armour type as yours${ctx.level ? `, wearable by level ${Math.min(100, ctx.level + 3)}` : ""}.</li>
+            <li>Shows the strongest items within your price, of the same armour type as yours${ctx.level ? `, wearable by level ${Math.min(100, ctx.level + 5)}` : ""}.</li>
             ${st.goal === "all" ? "<li>Life, resistance and energy shield count together, so one may drop a little. Armour counts all its energy shield, not just the mod.</li>" : ""}${st.goal === "dps" ? "<li>The weapon's own physical DPS, not your skills' damage.</li>" : ""}
             <li>Life and resistance from runes isn't counted, yours or theirs: you socket your own.</li>
             ${keeps.length ? `<li>Always kept: ${keeps.join(", ")}.</li>` : ""}
