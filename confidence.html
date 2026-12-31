@@ -32,7 +32,7 @@
 <body>
 <main class="wrap fade"><article class="pw">
   <h1>Price confidence</h1>
-  <p>Every price on CostofExile comes with <b>1 to 4 bars</b>. They answer one question: how close would you get to this price if you listed the item today? Hover or tap the bars anywhere on the site to see the reasons for that item.</p>
+  <p>Every price has <b>1 to 4 bars</b>: how close you'd get to that price if you listed the item today. Hover or tap the bars to see the reasons for that item.</p>
 
   <h2 id="bars">What the bars mean</h2>
   <table class="bars">
@@ -42,48 +42,34 @@
     <tr><td><span id="b2"></span> Fair</td><td>A reasonable guess. Check the listings before you buy or sell.</td><td>A rare with a handful of similar listings, or a unique whose price moved a lot this week.</td></tr>
     <tr><td><span id="b1"></span> Low</td><td>A rough guess.</td><td>Fewer than 6 listings that don't agree, prices that disagree, or a possibly price-fixed unique.</td></tr>
   </table>
-  <p class="small">Behind the bars is a score out of 100: 75+ is four bars, 50–74 three, 25–49 two, below 25 one. Rare items never get four bars, because they're priced from similar items, not your exact one.</p>
-
-  <p class="small">A character's overall rating uses the same four steps and weighs each item by its value. It reads "low" when more than half the value rests on low-confidence prices, "high" only when at least half the value is rated high or better, and "very high" only when half is rated very high.</p>
+  <p class="small">Behind the bars is a score out of 100: 75+ is four bars, 50–74 three, 25–49 two, below 25 one. Rares never get four bars, because they're priced from similar items, not your exact one.</p>
+  <p class="small">A character's overall rating weighs each item by its value: "low" when more than half the value is rated low, "high" when at least half is rated high or better, "very high" when half is rated very high.</p>
 
   <h2 id="uniques">Uniques and currency</h2>
-  <p>Priced from poe.ninja, which tracks real listings in the league. What moves the score:</p>
   <div class="sig">
-    <span class="up">+</span><span><b>Number of listings.</b> More listings means a real market. Under 5 is a thin market; 200+ is a deep one.</span>
-    <span class="down">−</span><span><b>Price moved this week.</b> More than 25% in 7 days lowers it; more than 100% counts as unstable.</span>
-    <span class="down">−</span><span><b>Possible price-fixing.</b> A unique priced more than 10× the next one in its slot, on fewer than 100 listings, with no other version agreeing, gets a ☠ flag.</span>
-    <span class="mu">·</span><span><b>At the price floor.</b> Items near poe.ninja's ~1 Exalted floor are worth "almost nothing", not that exact number.</span>
+    <span class="up">+</span><span><b>Number of listings.</b> Under 5 is a thin market; 200+ is a deep one.</span>
+    <span class="down">−</span><span><b>Price moved this week.</b> More than 25% in 7 days lowers the score; more than 100% counts as unstable.</span>
+    <span class="down">−</span><span><b>Possible price-fixing.</b> A unique priced more than 10× the next one in its slot, on fewer than 100 listings, gets a ☠ flag.</span>
   </div>
 
   <h2 id="rares">Rare and magic items</h2>
-  <p>Priced from similar listings on the official trade site (see <a href="pricing#rares">how rares are searched</a>). What moves the score:</p>
+  <p class="small">How the listings are found: <a href="pricing#rares">the searches</a>.</p>
   <div class="sig">
-    <span class="up">+</span><span><b>How many listings match.</b> Thousands of similar items is a real market; under 5 is thin. Hardcore is a much smaller market, so it is read on its own scale: 60 matching listings count as deep there (200 in Softcore), and under 3 as thin.</span>
-    <span class="up">+</span><span><b>How many stand at the price.</b> Four or more listings within 1.5× of the cheapest is a price the market agrees on. One lone cheap listing is a seller's guess.</span>
-    <span class="up">+</span><span><b>How close the comparables are.</b> If the cheapest similar items have less life and resistance than yours, the price is likely low.</span>
-    <span class="up">+</span><span><b>What an item at least as good costs.</b> For an item worth half a divine or more, a second search finds the cheapest listing that matches yours on every searched mod. Close to the price means a tight range; far above means a wide one. Needs helper 1.0.4.</span>
-    <span class="up">+</span><span><b>Listings that left.</b> When a search runs again and similar listings near this price are gone, someone probably paid about that.</span>
-    <span class="up">+</span><span><b>At the price floor.</b> Dozens of similar items at a few exalted: whatever the exact number, it's cheap for sure.</span>
-    <span class="down">−</span><span><b>Fewer than 6 listings to go on.</b> Confidence is capped at one bar, unless the listings agree: three at about the same price (two in Hardcore) is a price, and rates up to two bars. Fewer than 3 listings is always one bar.</span>
-    <span class="down">−</span><span><b>Jewels.</b> A jewel's value depends on the build, and often on one mod. A jewel never rates better than two bars, needs three sellers agreeing in any league, and gets one bar when its search had to leave out one of its mods. A jewel at the price floor of a deep market is the exception: it's cheap for sure.</span>
-    <span class="up">+</span><span><b>Shared by several players.</b> A price found by more players' searches counts a little more than one search.</span>
-    <span class="down">−</span><span><b>Age.</b> A search more than 12 hours old counts for less; prices move. <b>Re-price</b> refreshes it.</span>
+    <span class="up">+</span><span><b>How many listings match.</b> 200 or more is a deep market, under 5 is thin. Hardcore is smaller, so 60 counts as deep there and under 3 as thin.</span>
+    <span class="up">+</span><span><b>How many stand at the price.</b> Four or more within 1.5× of the cheapest is a price the market agrees on.</span>
+    <span class="up">+</span><span><b>How close the matches are.</b> If the cheapest ones have less life and resistance than yours, the price is likely low.</span>
+    <span class="up">+</span><span><b>What an item at least as good costs.</b> Close to the price means a tight range; far above means a wide one.</span>
+    <span class="down">−</span><span><b>Fewer than 6 listings.</b> One bar, unless three agree (two in Hardcore), which rates up to two. Fewer than 3 is always one bar.</span>
+    <span class="down">−</span><span><b>Jewels.</b> Never better than two bars, and one bar when the search had to leave out a mod.</span>
+    <span class="down">−</span><span><b>Age.</b> A search more than 12 hours old counts for less. <b>Re-price</b> refreshes it.</span>
   </div>
 
   <h2 id="range">The likely range</h2>
-  <p>The character page shows a total and "likely between X and Y". Each item adds a margin based on its score: a high-confidence item barely moves the range, a low-confidence one can be off by up to 90%. The range adds up those margins, so a character with mostly one-bar rares has a wide range even if the total looks precise.</p>
-  <p>The coloured bar under the range shows how much of the total comes from <span style="color:var(--ok2)">very high</span>, <span style="color:var(--ok)">high</span>, <span style="color:var(--div)">fair</span> and <span style="color:var(--neg)">low</span> confidence prices.</p>
+  <p>Each item adds a margin based on its score: a high-confidence price barely moves the range, a low-confidence one can be off by up to 90%. The coloured bar under the range shows how much of the total is rated <span style="color:var(--ok2)">very high</span>, <span style="color:var(--ok)">high</span>, <span style="color:var(--div)">fair</span> and <span style="color:var(--neg)">low</span>.</p>
 
   <h2 id="example">An example</h2>
   <div class="ex" id="ex"></div>
-  <p class="small">An illustrative rare priced from 4 listings found 3 hours ago. Every item page shows this same breakdown for the real item.</p>
-
-  <h2 id="better">Making prices more certain</h2>
-  <ul>
-    <li><b>Re-price</b> old rares (from an item's tooltip or page, or "Re-price all").</li>
-    <li>Open the item and click <b>Open the exact search we priced from</b> to see the listings yourself.</li>
-    <li>Log what you actually paid on the item page. Your own price is shown beside the market value.</li>
-  </ul>
+  <p class="small">An illustrative rare priced from 4 listings found 3 hours ago. Every item page shows this breakdown for the real item, with a link to the exact search.</p>
 </article></main>
 <script src="assets/cost.js"></script>
 <script src="assets/score.js"></script>
