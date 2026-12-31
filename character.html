@@ -332,7 +332,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .ripdlg .pub:has(input:disabled){opacity:.6;cursor:default}
 .ripdlg .acts2{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
 @media (max-width:700px){.ripdlg .row{grid-template-columns:1fr;gap:4px}}
-.mixe{white-space:nowrap}#mixkey{text-wrap:balance}.gy-st{margin-left:6px}.gy-st a{color:var(--ink-2)}
+.mixe{white-space:nowrap}#mixkey{display:flex;flex-wrap:wrap;gap:2px 16px}#mixkey.two{display:grid;grid-template-columns:auto auto auto;justify-content:start}#mixkey.two>span:first-child{grid-row:1 / span 2}@media(max-width:560px){#mixkey.two{grid-template-columns:auto auto}#mixkey.two>span:first-child{grid-row:auto;grid-column:1 / -1}#mixkey.two .mixn{display:none}}.gy-st{margin-left:6px}.gy-st a{color:var(--ink-2)}
 </style></head>
 <body>
 <main>
@@ -1247,8 +1247,8 @@ Cost.boot("character.html", async T => {
     <div class="ap-range">Likely between ${T.price(lo)} and ${T.price(hi)}</div>
     ${total ? `<div class="ap-overall">Overall: ${(w => `${T.wordBars(w)} <b style="color:var(--${T.confVar(w)})">${w}</b>`)(T.overallWord(wScore, H / total, Lw / total, VH / total))} <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
     <div class="ap-mix" title="Share of gear value by price confidence"><span style="flex:${VH};background:var(--ok2)"></span><span style="flex:${H - VH};background:var(--ok)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
-    <div class="small muted" id="mixkey">By value: ${[["ok2", "very high", VH, 75, 101], ["ok", "high", H - VH, 50, 75], ["div", "fair", F, 25, 50], ["neg", "low", Lw, 0, 25]].map(([c, w, v, a, b]) => { const n = priced.filter(p => p.div > 0 && p.conf.score >= a && p.conf.score < b).length;
-      return !n && w === "very high" ? "" : `<span class="mixe"><span style="color:var(--${c})">■</span> ${w} ${T.fmtN(total ? v / total * 100 : 0)}% <span class="mixn">(${n} item${n === 1 ? "" : "s"})</span></span>`; }).filter(Boolean).join(" &nbsp; ")}</div>
+    ${(es => `<div class="small muted${es.length > 3 ? " two" : ""}" id="mixkey"><span>By value: </span>${es.join("")}</div>`)([["ok2", "very high", VH, 75, 101], ["ok", "high", H - VH, 50, 75], ["div", "fair", F, 25, 50], ["neg", "low", Lw, 0, 25]].map(([c, w, v, a, b]) => { const n = priced.filter(p => p.div > 0 && p.conf.score >= a && p.conf.score < b).length;
+      return !n && w === "very high" ? "" : `<span class="mixe"><span style="color:var(--${c})">■</span> ${w} ${T.fmtN(total ? v / total * 100 : 0)}% <span class="mixn">(${n} item${n === 1 ? "" : "s"})</span></span>`; }).filter(Boolean))}
     ${heavyHtml}
     ${flagged.length ? `<p class="ap-warn">${T.skull()} ${flagged.map(p => T.esc(p.it.name) + (kind(p.it) ? ` (${kind(p.it).toLowerCase()})` : "")).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}
     ${unpriced.length ? `<p class="ap-note">${unpriced.length} item${unpriced.length > 1 ? "s" : ""} not priced yet. The total covers only the priced items.</p>` : ""}
