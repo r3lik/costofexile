@@ -26,7 +26,11 @@ test("only weapons get damage lines, and a mod that isn't the weapon's own is le
 });
 
 test("quality and rune sockets show on any item", () => {
-  assert.deepEqual(T.gearLines({ base: "Woven Cap", quality: 15, markers: ["runes2"] }), [["Quality", "+15%", ""], ["Sockets", "2", ""]]);
+  assert.deepEqual(T.gearLines({ base: "Woven Cap", quality: 15, sockets: 2 }), [["Quality", "+15%", ""]]);        // sockets are drawn on the item, not listed
+  assert.deepEqual(T.sockets({ sockets: 2, runes: ["Iron Rune"] }), { n: 2, filled: 1 });
+  assert.deepEqual(T.sockets({ markers: ["runes3"], runes: ["a", "b"] }), { n: 2, filled: 2 });                  // an older import: its marker counted one too many
+  assert.match(T.socketDots({ sockets: 2, runes: ["Iron Rune"] }), /<i class="on"><\/i><i><\/i>/);
+  assert.equal(T.socketDots({ base: "Woven Cap" }), "");
   assert.deepEqual(T.gearLines({ base: "Woven Cap" }), []);
-  assert.deepEqual(T.gearLines({ base: "Zealot Bow", quality: 20, sockets: 1 }).map((l) => l[0]), ["Quality", "Physical Damage", "Critical Hit Chance", "Attacks per Second", "DPS", "Sockets"]);
+  assert.deepEqual(T.gearLines({ base: "Zealot Bow", quality: 20, sockets: 1 }).map((l) => l[0]), ["Quality", "Physical Damage", "Critical Hit Chance", "Attacks per Second", "DPS"]);
 });

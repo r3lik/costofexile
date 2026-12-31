@@ -41,11 +41,21 @@
     out.push(["DPS", Math.round(w.dps) + (w.edps && w.pdps ? ` (${Math.round(w.pdps)} physical)` : ""), ""]);
     return out;
   };
-  /* Every such line for any item: a weapon's lines, quality on other gear, and its rune sockets (filled or not).
-     Sockets come from the import's "runesN" marker, or `sockets` on a trade listing. */
+  /* Every such line for any item: a weapon's lines, or quality alone on other gear. */
   window.Cost.gearLines = function (it) {
-    const w = window.Cost.weaponLines(it), out = w.length || !(it.quality > 0) ? w : [["Quality", "+" + Math.round(it.quality) + "%", ""]];
-    const n = +it.sockets || +(((it.markers || []).find((m) => /^runes\d+$/.test(m)) || "").slice(5)) || 0;
-    return n > 0 ? [...out, ["Sockets", String(n), ""]] : out;
+    const w = window.Cost.weaponLines(it);
+    return w.length || !(it.quality > 0) ? w : [["Quality", "+" + Math.round(it.quality) + "%", ""]];
+  };
+  /* An item's rune sockets: { n, filled }. Characters imported before `sockets` was kept carry only the "runesN"
+     marker, which counted one too many. */
+  window.Cost.sockets = function (it) {
+    const old = +(((it.markers || []).find((m) => /^runes\d+$/.test(m)) || "").slice(5)) || 0;
+    const n = Math.min(6, it.sockets != null ? +it.sockets || 0 : Math.max(0, old - 1));
+    return { n, filled: Math.min(n, (it.runes || []).length) };
+  };
+  /* ...drawn as small rings over the item's art, lit when a rune sits in one. */
+  window.Cost.socketDots = function (it) {
+    const s = window.Cost.sockets(it);
+    return s.n ? `<span class="socks" title="${s.n} rune socket${s.n > 1 ? "s" : ""}${s.filled ? `, ${s.filled} filled` : ", empty"}">${Array.from({ length: s.n }, (_, i) => `<i${i < s.filled ? ' class="on"' : ""}></i>`).join("")}</span>` : "";
   };
 })();

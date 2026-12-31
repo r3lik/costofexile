@@ -65,7 +65,8 @@
     for (; i < lines.length; i++) {
       const l = lines[i];
       if (/^Rune:\s*/i.test(l)) { it.runes.push(l.replace(/^Rune:\s*/i, "")); continue; }
-      if (/^Sockets:/i.test(l)) { const n = (l.match(/S/g) || []).length; if (n) it.markers.push("runes" + n); continue; }
+      if (/^Sockets:/i.test(l)) { const n = (l.replace(/^Sockets:/i, "").match(/S/g) || []).length;   // after the colon: the S of "Sockets" was once counted too
+        if (n) { it.sockets = n; it.markers.push("runes" + n); } continue; }
       if (/^Item Level:\s*(\d+)/i.test(l)) { it.ilvl = +l.match(/\d+/)[0]; continue; }
       if (/^LevelReq:\s*(\d+)/i.test(l)) { it.req = +l.match(/\d+/)[0]; continue; }   // level requirement (twink gear)
       if (/^Quality:\s*(\d+)/i.test(l)) { it.quality = +l.match(/\d+/)[0]; continue; }

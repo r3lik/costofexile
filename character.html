@@ -231,6 +231,9 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 #upg .ufoot .on{color:var(--ok)}#upg .ufoot .off{color:var(--ink-3)}
 #upg .utr{flex:0 0 auto}
 @media (max-width:440px){#upg .uhead{grid-template-columns:64px 1fr auto 12px;gap:8px;padding-right:56px}#upg .ul{min-width:70px}#upg .useg button{padding:6px 8px;font-size:.82rem}#upg .ugo{right:16px}}
+#dollbox .socks{position:absolute;left:6px;bottom:6px;display:flex;gap:3px;pointer-events:none}
+#dollbox .socks i{width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1.5px solid #b9b3a4;background:#0b0b0c;box-shadow:0 0 0 1px #000}
+#dollbox .socks i.on{background:radial-gradient(circle at 35% 35%,#f4da7e,#a8782e);border-color:#e8d9a8}
 #dollbox .upmark{position:absolute;left:2px;top:2px;font-size:.62rem;line-height:1.2;padding:0 3px;color:var(--ok);background:rgba(0,0,0,.75);border:1px solid color-mix(in srgb,var(--ok) 50%,transparent);pointer-events:none;white-space:nowrap}.px .srch{color:var(--ink-3);font-size:.86rem;white-space:nowrap}
 .tag.run{border-color:var(--t-mid);color:var(--t-text)}
 .lower{display:flex;gap:var(--g);margin-top:18px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
@@ -1134,7 +1137,7 @@ Cost.boot("character.html", async T => {
   const cellSize = (it, max) => { const s = CostIcons.size(it, T) || max || [1, 1]; return max ? [Math.min(s[0], max[0]), Math.min(s[1], max[1])] : s; };
   const slotBtn = (i, area, max) => { const p = priced[i], [w, h] = cellSize(p.it, max);
     return `<button class="slot r-${p.it.rarity}" data-slot="${T.esc(p.it.slot)}"${area ? ` style="${area}"` : ""} aria-label="${T.esc(p.it.name)}, ${LABEL[p.it.slot]}, ${p.div == null ? "needs a price" : "priced"}" aria-expanded="false">
-      <span class="cw" style="--w:${w};--h:${h}">${CostIcons.cell(p.it, T)}${tagHtml(p, i)}</span></button>`; };
+      <span class="cw" style="--w:${w};--h:${h}">${CostIcons.cell(p.it, T)}${T.socketDots(p.it)}${tagHtml(p, i)}</span></button>`; };
   const emptySlot = (s, area, [w, h]) => `<div class="slot empty"${area ? ` style="${area}"` : ""}><span class="cw" style="--w:${w};--h:${h}"><span class="cellbox"></span><span class="el">${LABEL[s]}<br>${s === "offhand" && C.twoHanded ? "two-handed" : "empty"}</span></span></div>`;
   const dollHtml = Object.entries(POS).map(([s, [c, r, mw, mh]]) => { const i = bySlot(s), area = `grid-column:${c}/span ${mw};grid-row:${r}/span ${mh}`;
     return i >= 0 ? slotBtn(i, area, [mw, mh]) : emptySlot(s, area, [mw, mh]); }).join("");
