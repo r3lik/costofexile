@@ -162,7 +162,7 @@
               : b ? `<span class="ubest">${gainTxt(b)}</span>`
               : why ? `<span class="muted">${why}</span>`
               : stale ? `<span class="muted">found for ${T.esc(goalName(r.goal))}</span>`
-              : x.skip ? `<span class="muted">unique, not compared</span>` : `<span class="muted">not searched yet</span>`}</span>
+              : x.skip ? `<span class="muted">your unique: skipped by Scan</span>` : `<span class="muted">not searched yet</span>`}</span>
             ${b ? `<span class="upx">${T.price(b.l.div)}</span>` : ""}
             ${x.list.length ? `<span class="chev" aria-hidden="true">›</span>` : ""}</button>
           ${!UP.busy && ok && !ctx.RO ? `<button data-go="${T.esc(x.it.slot)}" class="ugo${old ? " due" : ""}" title="${old ? "Settings changed since this search: search again" : r && !stale ? "Search again" : "Find upgrades for this slot"}" aria-label="${r && !stale ? "Search again" : "Find upgrades"}">${r && !stale ? "↻" : "Search"}</button>` : ""}
@@ -199,7 +199,7 @@
           <div class="uopt"><span class="ul">At least</span>${chips("gain", [0.05, 0.1, 0.2, 0.3], st.gain, (v) => `+${Math.round(v * 100)}%`)}</div>
           <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [0.2, 1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">each</span></div>
           ${st.goal !== "all" && st.goal !== "res" ? `<label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>` : ""}
-          <label class="ukeep"><input type="checkbox" id="unouniq"${st.nouniq ? " checked" : ""}> Exclude uniques</label>
+          <label class="ukeep"><input type="checkbox" id="unouniq"${st.nouniq ? " checked" : ""}> Don't suggest uniques</label>
           ${CS?.res ? `<label class="ukeep" title="Uses the resistances PoB worked out for this character"><input type="checkbox" id="usafe"${safeOnly ? " checked" : ""}> Hide items that would uncap a resistance</label>` : ""}
           <ul class="unote ubul">
             <li>Shows the strongest items within your price, of the same armour type as yours${ctx.level ? `, wearable by level ${Math.min(100, ctx.level + 3)}` : ""}.</li>
