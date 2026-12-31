@@ -67,7 +67,7 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
 .ld td.c-ch .self{margin-left:6px}
 .ld td.c-asc .a{font-family:var(--f-poe);color:var(--ink-2)}
 .ld td.c-val .gv{font-size:1.06rem}
-.ld td.c-where,.ld td.c-died,.ld td.c-pl{color:var(--ink-3);white-space:nowrap}
+.ld td.c-where,.ld td.c-died{color:var(--ink-3);white-space:nowrap}
 .ld td.c-kill{max-width:220px}
 .ld th .ts{display:none}
 .ld .sub{display:none;color:var(--ink-3);font-size:.82rem;margin-top:2px;line-height:1.35}
@@ -119,7 +119,7 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
   .ld th .tl{display:none}.ld th .ts{display:inline}
   .ld .lv{min-width:0;padding:1px 4px;font-size:.92rem}
   .ld th[aria-sort]::after{content:none}
-  .ld .c-asc,.ld .c-kill,.ld .c-where,.ld .c-pl{display:none}
+  .ld .c-asc,.ld .c-kill,.ld .c-where{display:none}
   .ld .sub{display:block}
   .ld td.c-ch .self{margin-left:6px}
   .ld .c-rank{width:1.9em}.ld .c-lv{width:3em}
@@ -213,7 +213,6 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
     <button role="tab" data-t="recent" aria-selected="true">Recent</button>
     <button role="tab" data-t="value" aria-selected="false">Costliest</button>
     <button role="tab" data-t="level" aria-selected="false">Level</button>
-    <button role="tab" data-t="played" aria-selected="false">Played</button>
   </div>
   <div class="lst" id="lst"></div>
   <div class="more"><button class="btn sm" id="more">Show more</button></div>
@@ -221,7 +220,7 @@ a.nm:hover{text-decoration:underline;text-decoration-color:var(--ink-3)}
   <table class="ld desk" id="ld">
     <thead><tr><th class="c-x" aria-label="Details"></th><th class="s num c-rank" data-k="rank" title="Rank"><span class="tl">Rank</span><span class="ts">#</span></th><th class="s c-ch" data-k="n">Character</th><th class="s c-lv" data-k="l" title="Level"><span class="tl">Level</span><span class="ts">Lv</span></th>
         <th class="s c-asc" data-k="a">Ascendancy</th><th class="s num c-val" data-k="v" title="Gear value on the day it died">Worth at death</th><th class="s c-kill" data-k="k">Killed by</th>
-        <th class="s c-died" data-k="h">Died</th><th class="s num c-pl" data-k="p">Played</th></tr></thead>
+        <th class="s c-died" data-k="h">Died</th></tr></thead>
     <tbody id="tb"></tbody>
   </table>
   <p class="gy-note" id="note"></p>
@@ -276,8 +275,7 @@ function rowCells(r, extraName = "") { return `
   <td class="c-asc"><span class="a">${esc(r.a)}</span> <span class="cls">${r.c}</span></td>
   <td class="num c-val"><span class="gv">${div(r.v)}</span></td>
   <td class="c-kill"><span class="kb">${esc(r.k)}</span></td>
-  <td class="c-died" title="${full(r.h)}">${ago(r.h)}</td>
-  <td class="num c-pl">${r.p} h</td>`; }
+  <td class="c-died" title="${full(r.h)}">${ago(r.h)}</td>`; }
 function wireSort(st, render) {
   document.querySelectorAll(".ld th.s").forEach(th => th.addEventListener("click", () => {
     const k = th.dataset.k; st.dir = st.key == k ? -st.dir : DEF[k]; st.key = k; st.page = 1; render(); }));
@@ -288,9 +286,9 @@ function paintSort(st) { document.querySelectorAll(".ld th.s").forEach(th => {
 const st = {q: "", cls: "", ver: false, key: "rank", dir: 1, tab: "recent", shown: 15};
 const open = new Set();
 let FEAT = null;
-function details(r) { const t = dt(r.h); return `<tr class="det" id="det-${r.rank}"><td colspan="10"><div class="g">
+function details(r) { const t = dt(r.h); return `<tr class="det" id="det-${r.rank}"><td colspan="9"><div class="g">
   <div><h4>Epitaph</h4>${r.e ? `<div class="ep">"${esc(r.e)}"</div>` : `<div class="ep none">No epitaph</div>`}
-    <div class="facts">Killed by <span class="kb">${esc(r.k)}</span> <br>${full(r.h)} · ${r.p} h played<br>
+    <div class="facts">Killed by <span class="kb">${esc(r.k)}</span> <br>${full(r.h)}${r.p ? ` · ${r.p} h played` : ""}<br>
       ${esc(r.a)} (${r.c}) · level ${r.l}${r.ni ? `<br>${r.np} of ${r.ni} items priced${r.lag > 0 ? `, rares ${r.lag} day${r.lag > 1 ? "s" : ""} after death` : ""}` : ""}</div>
     ${r.td != null && r.v ? `<div class="today">Worth today <span class="gv">${div(r.td)}</span> ${Math.abs(r.td - r.v) / r.v < 0.005 ? `<span class="muted">unchanged</span>` : `<span class="${r.td >= r.v ? "up" : "dn"}">${r.td >= r.v ? "+" : "−"}${fmtN(Math.abs((r.td - r.v) / r.v * 100))}%</span>`}<small>uniques at today's prices, rares as at death</small></div>` : ""}</div>
   <div><h4>Most valuable items</h4><ol>${r.it.map(([n, rar, v, b]) => `<li><span class="inm ${rar === "u" ? "iu" : "ir"}">${esc(n)}${b ? ` <small class="ity">${esc(b)}</small>` : ""}</span><span class="gv">${div(v)}</span></li>`).join("")}</ol></div>
@@ -306,7 +304,7 @@ function renderB() {
   const all = DATA.filter(r => matchQ(r, st.q) && matchClass(r, st.cls) && (!st.ver || !r.s)).sort(cmp(st.key, st.dir));
   const pin = FEAT && all.includes(FEAT) ? FEAT : null, rest = all.filter(r => r != pin);
   document.querySelector("#tb").innerHTML = all.length ? (pin ? row(pin, true) : "") + rest.map((r, i) => row(r, false, i + (pin ? 1 : 0))).join("")
-    : `<tr><td colspan="10" class="empty">No fallen characters match${st.q ? ` "${esc(st.q)}"` : ""}.</td></tr>`;
+    : `<tr><td colspan="9" class="empty">No fallen characters match${st.q ? ` "${esc(st.q)}"` : ""}.</td></tr>`;
   document.querySelector("#count").innerHTML = `${all.length} of ${DATA.length}<span class="w">characters</span>`;
   paintSort(st);
 }
@@ -367,12 +365,12 @@ function linked() {
 
 
 const STEP = 15;
-const SORT = {recent: (a, b) => a.h - b.h, value: (a, b) => b.v - a.v, level: (a, b) => b.l - a.l || b.p - a.p, played: (a, b) => b.p - a.p};
+const SORT = {recent: (a, b) => a.h - b.h, value: (a, b) => b.v - a.v, level: (a, b) => b.l - a.l || b.p - a.p};
 const grpOf = h => h <= 24 ? "Last 24 hours" : h <= 168 ? "This week" : "Earlier this league";
 function item(r, i) { return `<a class="r${st.tab == "value" && i < 3 ? " hot" : ""}${st.linked === r.gid ? " linked" : ""}" href="character.html#s=${r.id}" title="Open ${esc(r.n)} as it died">
   <span class="rk">${i + 1}</span>
   <span><span class="l1"><span class="nm">${esc(r.n)}</span>${lv(r.l)}<span class="as">${esc(r.a)} <span class="cls">${r.c}</span></span></span>
-    <span class="l2">Killed&nbsp;by&nbsp;<span class="kb">${esc(r.k)}</span><span class="dot">·</span><span class="nw" title="${full(r.h)}">${ago(r.h)}</span><span class="dot">·</span><span class="nw">${r.p} h played</span></span></span>
+    <span class="l2">Killed&nbsp;by&nbsp;<span class="kb">${esc(r.k)}</span><span class="dot">·</span><span class="nw" title="${full(r.h)}">${ago(r.h)}</span>${r.p ? `<span class="dot">·</span><span class="nw">${r.p} h played</span>` : ""}</span></span>
   <span class="v"><span class="gv">${div(r.v)}</span><small>worth at death</small></span></a>`; }
 function renderC() {
   const all = DATA.filter(r => matchQ(r, st.q) && matchClass(r, st.cls) && (!st.ver || !r.s)).sort(SORT[st.tab]);
