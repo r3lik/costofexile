@@ -54,3 +54,7 @@ softcore and hardcore). Not affiliated with or endorsed by Grinding Gear Games.
 `index.html` Import · `character.html` Character · `item.html` Item ·
 `market.html` Market · `ledger.html` Purchases · `scripts/snapshot.py` + `.github/workflows/snapshot.yml`.
 Local preview: `python3 scripts/snapshot.py && python3 -m http.server`.
+
+## Licence
+
+[MIT](LICENSE) for the code in this repository. It does not cover Path of Exile item names, art and game data, which belong to Grinding Gear Games, or price data from poe.ninja. CostofExile is a fan-made tool, not affiliated with or endorsed by Grinding Gear Games.
