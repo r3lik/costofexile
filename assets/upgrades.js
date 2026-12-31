@@ -210,16 +210,18 @@
       const olds = rows.some((x) => x.r && x.r.goal === x.g && due(x.r, x.g));
       const gl = GOALS.find((g) => g[0] === st.goal)[1];
       const summary = `${gl} · best up to ${st.budget} div each · at least +${Math.round(st.gain * 100)}%${st.keep && st.goal !== "all" && st.goal !== "res" ? " · keeps your res" : ""}${st.nouniq ? " · no uniques" : ""}${ctx.level && !ahead() ? " · wearable now" : ""}`;
+      // each setting stays whole: the line breaks between settings, never inside one ("no / uniques")
+      const sumHtml = summary.split(" · ").map((s, i, all) => `<span style="white-space:nowrap">${T.esc(s)}${i < all.length - 1 ? " ·" : ""}</span>`).join(" ");
       const keeps = [items.some((it) => it.slot === "boots") && "movement speed on boots",
         items.some((it) => (R(it.slot)?.now?.spirit || 0) > 0 || [...(it.mods || []), ...(it.imp || [])].some((m) => /to Spirit/i.test(m))) && "spirit",
         items.some((it) => (it.mods || []).some((m) => /to Level of/i.test(m))) && "+skill levels"].filter(Boolean);
       box.innerHTML = SH ? `
-        <p class="unote ushared"><b>${T.esc(summary)}</b><br>Scanned ${T.ago(SH.at)}. Listings sell, so check each one on the trade site before buying.</p>
+        <p class="unote ushared"><b>${sumHtml}</b><br>Scanned ${T.ago(SH.at)}. Listings sell, so check each one on the trade site before buying.</p>
         ${buysHtml}
         <ul class="urows">${wpn}${rows.map(row).join("") || `<li class="empty">No upgrades were found.</li>`}</ul>` : `
         <div class="ugoal seg" role="group" aria-label="Goal">${seg}</div>
         <label class="ugoalsel"><span class="ul">Goal</span><select id="ugoalsel">${GOALS.map(([g, full]) => `<option value="${g}"${st.goal === g ? " selected" : ""}>${full}</option>`).join("")}</select></label>
-        <details class="uset"${UP.setOpen ? " open" : ""}><summary><span>${T.esc(summary)}</span><span class="uedit">Change</span></summary>
+        <details class="uset"${UP.setOpen ? " open" : ""}><summary><span>${sumHtml}</span><span class="uedit">Change</span></summary>
           <div class="uopt"><span class="ul">At least</span>${chips("gain", [0.05, 0.1, 0.2, 0.3], st.gain, (v) => `+${Math.round(v * 100)}%`)}</div>
           <div class="uopt"><span class="ul">Price up to</span>${chips("budget", [0.2, 1, 5, 20, 50], st.budget, (v) => `${v} div`)}<span class="muted ueach">each</span></div>
           ${ctx.level ? `<div class="uopt"><span class="ul">Wearable</span>${chips("wear", [0, 5], ahead(), (v) => (v ? "within 5 levels" : "now"))}</div>` : ""}
