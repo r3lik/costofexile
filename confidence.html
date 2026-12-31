@@ -23,6 +23,7 @@
 .bars td,.bars th{padding:10px 12px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
 .bars th{color:var(--ink-3);font-weight:600;font-size:.92rem}
 .bars td:first-child{white-space:nowrap}
+@media(max-width:560px){.bars tr:first-child{display:none}.bars tr{display:grid;grid-template-columns:6.4em 1fr;border-bottom:1px solid var(--rule);padding:8px 0}.bars td{border:0;padding:2px 0}.bars td:first-child{grid-row:1 / span 2;padding-right:16px}.bars td:last-child{color:var(--ink-3);font-size:.92rem}}
 .sig{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0}
 .sig .up{color:var(--ok)}.sig .down{color:var(--neg)}.sig .mu{color:var(--ink-3)}
 .ex{margin:14px 0;padding:14px 18px;border:1px solid var(--rule-hi);background:var(--panel)}
