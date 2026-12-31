@@ -159,6 +159,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .btn.primary.upgo .upar{color:#0c0c0e}.btn.primary.upgo .betapill{color:#0c0c0e;border-color:#0c0c0e99}
 .btn.upgo:not(.primary){border-color:color-mix(in srgb,var(--ok) 60%,transparent)}.btn.upgo .upar{font-size:.9em}.btn.upgo .betapill{margin-left:6px;padding:0 4px;font:700 .56rem/1.5 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 55%,transparent)}
 .band .cell.go{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;flex-wrap:nowrap}.band .cell.go .btn{white-space:nowrap}
+@media(max-width:560px){.band .cell.go .upgo{display:none}}   /* phones: no room beside Re-price; the Upgrades tab is right below */
 .upnext{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;column-gap:8px;align-items:center;width:100%;margin-top:14px;padding:11px 12px;border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 7%,transparent);color:var(--ink)}
 .upnext small{grid-column:2;color:var(--ink-3);font-size:.8rem}.upnext .chev{grid-row:1/span 2;grid-column:3;color:var(--ok);font-size:1.2rem}
 .upnext .upar{grid-row:1/span 2}.upnext:hover{background:color-mix(in srgb,var(--ok) 13%,transparent)}
@@ -347,7 +348,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
     <div class="trip">
       <section class="altar" aria-label="Equipped items"><div class="dollcol"><div class="panel frame" id="dollbox"></div>
         <p class="hint">Hover or tap an item for its price. <b>?</b> means it still needs a price.</p></div></section>
-      <section class="side" aria-labelledby="h-todo"><div class="sect stabs" role="tablist"><h2><button role="tab" class="stab on" data-tab="todo" id="h-todo">Prices</button></h2><h2><button role="tab" class="stab" data-tab="up" id="h-up"><span class="upar">▲</span> Upgrades<span class="betapill" title="Upgrades is new and still being tuned: results may be off. Tell us what looks wrong.">Beta</span></button></h2></div>
+      <section class="side" aria-labelledby="h-todo"><div class="sect stabs" role="tablist"><h2><button role="tab" class="stab on" data-tab="todo" id="h-todo">Prices</button></h2><h2><button role="tab" class="stab" data-tab="up" id="h-up"><span class="upar">▲</span> Upgrades</button></h2></div>
         <div class="tpane" data-pane="todo"><div class="grp-h">rares and magic items, from trade listings</div><ul class="vl" id="todo"></ul>
           <div class="sideconf"><div class="rule"><b>Price confidence</b> <a class="rule-more" href="confidence">What this means ›</a></div><div class="panel cbox" id="confbox"></div></div></div>
         <div class="tpane" data-pane="up" hidden><div id="upg"></div></div></section>
@@ -1071,7 +1072,7 @@ Cost.boot("character.html", async T => {
   const go = RUN.active ? `<button class="btn" disabled><span class="spin">⧗</span><span class="l">Pricing ${runDone} of ${RUN.total}${HERE ? "" : (RUN.league.startsWith("HC ") ? " in HC" : " in SC")}…</span><span class="s">${runDone}/${RUN.total}</span></button>`
     : !apiOK ? (unpriced.length ? `<span class="warn">Pricing service unreachable: use “check trade” on each item</span>` : "")
     : unpriced.length ? `<button class="btn primary" id="autoprice">${T.mark()}<span class="l">Price ${unpriced.length} item${unpriced.length > 1 ? "s" : ""} automatically</span><span class="s">Price ${unpriced.length}</span></button>`
-    : `${live.length ? `<button class="btn primary" id="repriceall" title="Search the trade site again for every rare and magic item">${T.mark()}<span class="l">Re-price all ${live.length}</span><span class="s">Re-price</span></button>` : ""}${!RO && T.beta ? `<button class="btn primary upgo" data-goup title="Find better items for each slot within your budget"><span class="upar">▲</span><span class="l">Find upgrades</span><span class="s">Upgrades</span><span class="betapill sm">Beta</span></button>` : ""}`;
+    : `${live.length ? `<button class="btn primary" id="repriceall" title="Search the trade site again for every rare and magic item">${T.mark()}<span class="l">Re-price all ${live.length}</span><span class="s">Re-price</span></button>` : ""}${!RO && T.beta ? `<button class="btn primary upgo" data-goup title="Find better items for each slot within your budget"><span class="upar">▲</span><span class="l">Find upgrades</span><span class="s">Upgrades</span></button>` : ""}`;
   const when = oldest ? `<span class="pstamp" title="Rare prices come from trade searches; uniques and currency from poe.ninja, refreshed hourly">Rares priced ${T.ago(oldest)}${later ? `, ${later} updated ${T.ago(Math.max(...liveAt))}` : ""}${unpriced.length && canRun && live.some(x => x.p.it._live.price) ? ` · <button class="lnk" id="repriceall">re-price all</button>` : ""}</span>` : "";
   const dB = B && total ? (B.total - total) / total * 100 : 0;
   document.querySelector("#band").innerHTML = `<div class="wrap">
@@ -1178,7 +1179,7 @@ Cost.boot("character.html", async T => {
       <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("") || `<li class="empty allp"><span class="ok">✓</span> Every item on this character has a price.${live.length ? ` Rares priced ${T.ago(oldest)}.` : ""}${live.length && apiOK && !RUN.active ? ` <button class="lnk" id="repriceall2">Re-price all</button>` : ""}${!RO ? `<button class="upnext" data-goup><span class="upar">▲</span> <b>Next: find upgrades</b><small>better gear for each slot, best deals first</small><span class="chev">›</span></button>` : ""}</li>`;
   document.querySelector("#repriceall2")?.addEventListener("click", repriceAll);
   // right-hand column: "Prices" | "Upgrades" (remembered in this browser)
-  // Upgrades is a beta feature: without Beta switched on there is only the Prices tab
+  // (T.beta is on for everyone since Upgrades left beta)
   // A share link can carry its sharer's last upgrade scan: a visitor sees that (read-only) whether or not Beta is on,
   // and lands on it when the sharer was looking at it.
   const upShared = RO && SHARED?.up && SHARED.league === T.snap.league ? SHARED.up : null;

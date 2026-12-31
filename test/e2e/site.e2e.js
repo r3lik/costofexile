@@ -59,21 +59,16 @@ test("importing a Path of Building code opens the character, at its own league's
   assert.equal(batch.body.items.length, 5);                                     // every non-unique asks our API for its search
   assert.match(await page.textContent("#band"), /1 of 6 items priced/);          // the unique charm, from the snapshot
   assert.match(await page.textContent("#h-todo"), /^Prices\s*5 to do$/);         // the tab keeps its name; the status is a tag
-  // Upgrades is a beta feature: hidden until Beta is switched on (the footer switch, or ?beta=1)
-  assert.equal(await page.locator("#h-up").isVisible(), false);
-  assert.equal(await page.locator("[data-goup]").count(), 0);
-  assert.match(await page.textContent("#betasw"), /Beta features: off/);
-  assert.equal(await page.getAttribute(".bar .betanav", "aria-checked"), "false");   // the switch in the top bar
-  await page.click(".bar .betanav");
-  await page.waitForSelector("#h-up", { state: "visible" });
-  assert.equal(await page.getAttribute(".bar .betanav", "aria-checked"), "true");
-  assert.match(await page.textContent("#betasw"), /Beta features: on/);            // the footer link says the same
+  // Upgrades is there for everyone: no Beta switch, no Beta label, and ?beta=0 hides nothing
+  assert.equal(await page.locator("#h-up").isVisible(), true);
+  assert.equal(await page.locator("[data-betasw], .betapill").count(), 0);
+  assert.doesNotMatch(await page.innerText("body"), /\bBeta\b/);
   await page.click("#h-up");
   assert.equal(await page.getAttribute("#h-up", "aria-selected"), "true");
   assert.equal(await page.locator("#upg").isVisible(), true);
   await page.goto(page.url().replace("character.html?", "character.html?beta=0&"));
   await page.waitForSelector("#cname");
-  assert.equal(await page.locator("#h-up").isVisible(), false);                  // ?beta=0 switches it off again
+  assert.equal(await page.locator("#h-up").isVisible(), true);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -151,7 +146,7 @@ test("the Feedback form sends the message, the page and the setup; errors are sh
   assert.equal(sent[1].contact, "player@example.com");
   assert.equal(sent[1].page, "/market");
   assert.equal(sent[1].website, "");
-  assert.match(sent[1].context, /^Conquerors of Wraeclast · helper none · beta off · \d+x\d+/);
+  assert.match(sent[1].context, /^Conquerors of Wraeclast · helper none · \d+x\d+/);
   await page.click("#fbdlg button[value=cancel]");
   await page.waitForSelector("#fbdlg", { state: "detached", timeout: 3000 }).catch(() => assert.fail("Close didn't remove the form"));
   assert.deepEqual(errors, []);

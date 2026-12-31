@@ -233,7 +233,7 @@
             ${keeps.length ? `<li>Always kept: ${keeps.join(", ")}.</li>` : ""}
             ${items.some((it) => !Array.isArray(it.imp)) ? "<li>Imported before implicits were kept: import this character again to count them.</li>" : ""}
             ${!CS && !ctx.paste ? "<li>Import this character again to see gains as a share of its life and which swaps would uncap a resistance.</li>" : ""}
-            <li><b>Beta:</b> double-check an item on the trade site before buying.</li>
+            <li>Listings sell and change: check an item on the trade site before buying.</li>
           </ul>
         </details>
         ${ctx.RO ? `<p class="unote">Upgrades search with your own trade login: import the character to use them.</p>`
