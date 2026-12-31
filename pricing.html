@@ -20,7 +20,7 @@
 .pw table{margin:10px 0}
 .bars{width:100%;border-collapse:collapse}.bars td{padding:9px 12px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}.bars td:first-child{white-space:nowrap;padding-right:22px}
 .pw code{font:.9em ui-monospace,Menlo,monospace;background:var(--panel-2);padding:1px 5px}
-.pw ol li{margin-bottom:6px}
+.pw ol li,.pw ul li{margin-bottom:6px}
 .pw h3{font-size:1.1rem;margin:22px 0 8px;color:var(--ink)}
 .pw-key{margin:18px 0 6px;padding:18px 22px;border:1px solid var(--rule-hi);border-top:2px solid var(--t-mid);background:var(--panel)}
 .pw-key h3{font-size:1.1rem;margin:0 0 8px;color:var(--ink)}
@@ -34,19 +34,38 @@
   <p>Every price comes from real listings in the league you picked.</p>
 
   <h2 id="uniques">Currency and unique items</h2>
-  <p>Market prices from <a href="https://poe.ninja/poe2/economy">poe.ninja</a>, refreshed through the day. Every copy of a unique has the same mods, so one market price is a good guide. Rolls still vary, and a well-rolled or corrupted copy can sell for more or less.</p>
+  <p>The market price from <a href="https://poe.ninja/poe2/economy">poe.ninja</a>, refreshed through the day.</p>
 
   <h2 id="rares">Rare and magic items</h2>
-  <p>Every rare is different, so the price comes from <b>similar items for sale right now</b> on the official trade site.</p>
+  <p>Priced from similar items for sale on the official trade site. Each item gets up to six searches, and the price is read from the ten cheapest listings of the search that fits best.</p>
+
+  <h3 id="asks">What a search asks for</h3>
   <ul>
-    <li><b>What counts as similar:</b> the same kind of item with your strongest mods at about 80% of their rolls. Life, resistances and attributes are compared as totals.</li>
-    <li><b>Weapons and armour:</b> weapons are matched on physical DPS, armour on its defences and armour type.</li>
-    <li><b>Mods that decide the price</b> (skill levels, movement speed, spirit) must match closely. Mods that barely matter are left out.</li>
-    <li><b>Too few or too many matches:</b> the search widens or tightens by itself. A wide search is marked as a rougher guess.</li>
-    <li><b>The price is the cheapest real listing.</b> A lone listing far below the rest is skipped as bait: the price is then the cheapest one a second seller agrees with.</li>
-    <li><b>Price range:</b> for items worth half a divine or more, a second search finds the cheapest item at least as good as yours. That is the top of the range.</li>
+    <li>The same kind of item. Armour stays within its defence type.</li>
+    <li>Up to six of your strongest mods, at 80% of your rolls. Life, resistances and attributes count as totals.</li>
+    <li>Weapons: 85% of your physical DPS. Armour: 85% of your defences.</li>
+    <li>Skill levels, movement speed and spirit are always required, within about one tier of yours.</li>
   </ul>
-  <p>Each item page shows the listings its price came from, links to the exact search and says when it was priced. <b>Re-price</b> searches again.</p>
+
+  <h3 id="ladder">The searches, in order</h3>
+  <ol class="steps">
+    <li><b>Main.</b> Any one mod may be missing. Always runs.</li>
+    <li><b>Wider.</b> Two mods may be missing, at 75% DPS or defences. Runs when Main finds fewer than 8, and is used when it finds 3 to 300.</li>
+    <li><b>Tighter.</b> Every mod, at 90% of your rolls. Runs when Main finds 300 or more, where the cheapest matches are mostly junk.</li>
+    <li><b>Middle.</b> Every mod, at 80%. Runs when Tighter finds fewer than 8, and is used when it finds 3 or more. Needs helper 1.0.6.</li>
+    <li><b>Widest.</b> Only what makes the item valuable: its skill-level or key mod plus one of its two strongest, or the two strongest alone. Runs when everything else finds fewer than 3, and the price is marked as a rough guess.</li>
+    <li><b>As good as yours.</b> Every mod at your full rolls. Runs for items worth half a divine or more, and sets the top of the price range.</li>
+  </ol>
+  <p class="small">Jewels are stricter: every mod, then all but one, and nothing wider.</p>
+
+  <h3 id="price">Picking the price</h3>
+  <ol class="steps">
+    <li>The cheapest listing, when it is at least half the median or a second listing within 1.5× agrees with it.</li>
+    <li>Otherwise the cheapest price two listings agree on, never above the median.</li>
+    <li>With fewer than 5 listings that don't agree: the cheapest, unless it is under a tenth of the next one.</li>
+    <li>Otherwise the median.</li>
+  </ol>
+  <p>Each item page lists the listings behind its price and links to the exact search that produced it.</p>
 
   <h2 id="confidence">Confidence</h2>
   <p>Every price has 1 to 4 bars: how close you'd get to that price if you listed the item today. Hover them for the reasons.</p>
@@ -59,10 +78,10 @@
   <p><a href="confidence">What moves the score, and the likely range ›</a></p>
 
   <h2 id="helper"><span id="install"></span>The helper</h2>
-  <p>A small browser extension, <a href="https://github.com/r3lik/costofexile-helper">open source on GitHub</a>. It runs only on costofexile.com, can reach only the trade search, and doesn't read your stash or account.</p>
+  <p>The searches run in your browser through a small extension, <a href="https://github.com/r3lik/costofexile-helper">open source on GitHub</a>. It runs only on costofexile.com and can reach only the trade search.</p>
   <aside class="pw-key">
     <h3 id="login">Why you need to be logged in to pathofexile.com</h3>
-    <p>The trade site only answers signed-in players and blocks servers like ours. So the search runs in <b>your</b> browser, with <b>your</b> login, through the CostofExile.com Helper. CostofExile never sees your login.</p>
+    <p>The trade site only answers signed-in players and blocks servers like ours, so the search uses <b>your</b> login. CostofExile never sees it.</p>
     <p class="small">No helper? Every rare has a “check trade ↗” link to the exact search, and prices other players found in the last day show up by themselves.</p>
   </aside>
   <h3 id="helper-chrome">Chrome, Brave, Edge, Opera or Vivaldi</h3>
@@ -79,15 +98,12 @@
   </ol>
   <p class="small" id="helper-update">Store installs update themselves. If you loaded the Firefox helper from a zip before, install it from the store now: a temporary add-on is removed when Firefox restarts. <a href="downloads/costofexile-helper-chrome.zip">Chrome zip</a> for loading it by hand.</p>
 
-  <h2 id="limits">Staying under GGG's limits</h2>
-  <p>The helper uses at most two thirds of the trade site's search allowance, counts searches you make yourself, and stops if asked to slow down. A character with a dozen rares takes a minute or two. Items priced in the last day are skipped.</p>
-
-  <h2 id="shared">What's shared</h2>
-  <p>The asking prices the helper found and a rough fingerprint of the item (base, mods, rolls rounded), so the next player with a similar item gets a price without searching. Shared prices last a day.</p>
-  <p id="learning">The listings found also teach the search which mods move prices. Nothing about you or the sellers is kept: see <a href="privacy" id="privacy">Privacy</a>.</p>
+  <h2 id="limits">Limits and sharing</h2>
+  <p>The helper uses at most two thirds of the trade site's search allowance and stops when asked to slow down. Items priced in the last day are skipped.</p>
+  <p id="shared">The asking prices it finds are shared for a day with a rough fingerprint of the item, so the next player with a similar item needs no search. <span id="learning">Nothing about you or the sellers is kept:</span> see <a href="privacy" id="privacy">Privacy</a>.</p>
 
   <h2 id="upgrades">Upgrades (beta)</h2>
-  <p>Hidden until you switch on <b>Beta features</b> at the bottom of any page. Pick a goal (life, resistances, energy shield, armour, evasion, weapon DPS or movement speed), how much better it must be and a budget. The helper searches each slot and the site lists the best deals first. Results can be off; tell us what looks wrong.</p>
+  <p>Switch on <b>Beta features</b> at the bottom of any page, pick a goal and a budget, and the helper searches each slot for better gear.</p>
 </article></main>
 <script src="assets/cost.js"></script>
 <script>Cost.boot("", () => {});</script>
