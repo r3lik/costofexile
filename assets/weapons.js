@@ -41,4 +41,11 @@
     out.push(["DPS", Math.round(w.dps) + (w.edps && w.pdps ? ` (${Math.round(w.pdps)} physical)` : ""), ""]);
     return out;
   };
+  /* Every such line for any item: a weapon's lines, quality on other gear, and its rune sockets (filled or not).
+     Sockets come from the import's "runesN" marker, or `sockets` on a trade listing. */
+  window.Cost.gearLines = function (it) {
+    const w = window.Cost.weaponLines(it), out = w.length || !(it.quality > 0) ? w : [["Quality", "+" + Math.round(it.quality) + "%", ""]];
+    const n = +it.sockets || +(((it.markers || []).find((m) => /^runes\d+$/.test(m)) || "").slice(5)) || 0;
+    return n > 0 ? [...out, ["Sockets", String(n), ""]] : out;
+  };
 })();

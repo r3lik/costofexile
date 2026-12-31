@@ -689,7 +689,8 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   const tipName = await page.textContent("#tip .tt-h .nm"), cardName = await page.textContent("#upg .ucard .unm");
   assert.equal(tipName, cardName);
   assert.match(await page.textContent("#tip .tt-b"), /to maximum Life/);
-  assert.match(await page.textContent("#tip .tt-b"), /Requires: Level 54/);           // sent by helper 1.0.7 and later
+  assert.match(await page.textContent("#tip .tt-b"), /Requires: Level 54/);
+  assert.match(await page.textContent("#tip .tt-b"), /Quality: \+12%\s*Sockets: 2/);   // helper 1.0.8 and later           // sent by helper 1.0.7 and later
   if (process.env.COE_SHOT) await page.screenshot({ path: process.env.COE_SHOT });
   await page.mouse.move(2, 2);
   await page.waitForSelector("#tip", { state: "hidden" });

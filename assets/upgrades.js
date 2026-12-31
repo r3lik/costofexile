@@ -48,7 +48,7 @@
           .filter((x) => x.l && x.s.gain > 0 && !(st.nouniq && x.l.frame === 3) && (!st.budget || (x.l.div != null && x.l.div <= st.budget)))
           .sort((a, b) => worth(b) - worth(a)).slice(0, per);
         res[slot] = { goal, at: r.at, total: r.total, searchId: r.searchId, now: r.now, cfg: r.cfg, mode: r.mode, err: r.err || undefined,
-          listings: top.map(({ l }) => ({ name: l.name, base: l.base, frame: l.frame, div: l.div, amount: l.amount, currency: l.currency, ilvl: l.ilvl, req: l.req, iid: l.iid,
+          listings: top.map(({ l }) => ({ name: l.name, base: l.base, frame: l.frame, div: l.div, amount: l.amount, currency: l.currency, ilvl: l.ilvl, req: l.req, quality: l.quality, sockets: l.sockets, iid: l.iid,
             mods: { i: cut(l.mods?.i), e: cut(l.mods?.e), f: cut(l.mods?.f), d: cut(l.mods?.d), r: cut(l.mods?.r) } })),
           scores: top.map(({ s }) => ({ gain: s.gain, pct: s.pct, diff: s.diff, defs: s.defs })) };
       }
@@ -137,14 +137,15 @@
         const as = { base: l.base, mods: [...own, ...(m.f || []), ...(m.d || [])].map(plain), rmods: (m.r || []).map(plain), imp: (m.i || []).map(plain) };
         // quality isn't in a listing: read it off the trade site's own physical DPS, so the range matches the game's
         let w = T.weapon ? T.weapon(as) : null; const q = w?.pdps > 0 && l.ext?.pdps > 0 ? Math.round((l.ext.pdps / w.pdps - 1) * 100) : 0;
-        if (q > 0 && q <= 40) as.quality = q;
+        if (l.quality > 0) as.quality = l.quality; else if (q > 0 && q <= 40) as.quality = q;   // helper 1.0.8+ sends quality and sockets
+        if (l.sockets > 0) as.sockets = l.sockets;
         const line = ([n, v, c]) => `<div class="tt-def"><span class="k">${n}: </span><span class="w num ${c || ""}">${v}</span></div>`;
         const defs = Object.entries({ ar: "Armour", ev: "Evasion Rating", es: "Energy Shield" }).filter(([k]) => (s?.defs?.[k] ?? l.ext?.[k]) > 0).map(([k, n]) => [n, T.fmtN(Math.round(s?.defs?.[k] ?? l.ext[k]))]);   // the figure the card compares with yours
         const side = [...(m.n || []).map((t) => [t, "en"]), ...(m.r || []).map((t) => [t, "rn"]), ...(m.i || []).map((t) => [t, "im"])];
         const div = (t, c) => `<div class="${c}">${T.esc(plain(t))}</div>`;
         return { rarity: rar, html: `<div class="tt-h"><div class="nm">${T.esc(l.name || l.base)}</div>${l.name && l.base !== l.name ? `<div class="bs">${T.esc(l.base)}</div>` : ""}</div>
           <div class="tt-b"><div><span class="k">${rar[0].toUpperCase() + rar.slice(1)} · </span><span class="w">${LBL[slot] || ""}</span>${l.ilvl ? `<span class="k"> · item level ${l.ilvl}</span>` : ""}</div>
-          ${defs.map(line).join("")}${(T.weaponLines ? T.weaponLines(as) : []).map(line).join("")}${l.req ? `<div class="tt-def"><span class="k">Requires: </span><span class="w">Level <span class="num"${ctx.level && l.req > ctx.level ? ' style="color:var(--neg)"' : ""}>${l.req}</span></span></div>` : ""}<hr>
+          ${defs.map(line).join("")}${(T.gearLines ? T.gearLines(as) : []).map(line).join("")}${l.req ? `<div class="tt-def"><span class="k">Requires: </span><span class="w">Level <span class="num"${ctx.level && l.req > ctx.level ? ' style="color:var(--neg)"' : ""}>${l.req}</span></span></div>` : ""}<hr>
           ${side.length ? `<div class="tt-mods tt-side">${side.map(([t, c]) => div(t, c)).join("")}</div><hr>` : ""}
           <div class="tt-mods">${own.map((t) => div(t, "")).join("")}${(m.f || []).map((t) => div(t, "fr")).join("")}${(m.d || []).map((t) => div(t, "ds")).join("")}${l.corrupted ? '<div class="cor">Corrupted</div>' : ""}</div><hr>
           <div class="big">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</div></div>` };

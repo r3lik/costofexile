@@ -52,7 +52,7 @@ Item Level: 70
 `;
 
 // one trade listing as the helper hands it to the page (sellers already left out)
-const listing = (i, div, life, res, extra = {}) => ({ iid: "id" + i, name: "Test Item " + i, base: "Woven Cap", frame: 2, ilvl: 80, req: 54, corrupted: false,
+const listing = (i, div, life, res, extra = {}) => ({ iid: "id" + i, name: "Test Item " + i, base: "Woven Cap", frame: 2, ilvl: 80, req: 54, quality: 12, sockets: 2, corrupted: false,
   mods: { e: [`+${life} to maximum [Life]`, `+${res}% to [Resistances|Fire Resistance]`, "60% increased [Evasion|Evasion] Rating"] }, ext: { ev: 700 },
   amount: Math.round(div * 300), currency: "exalted", div, online: i % 2 === 0, ...extra });
 const COMPS = [listing(1, 0.6, 118, 40), listing(2, 0.62, 125, 36), listing(3, 0.65, 110, 44), listing(4, 0.7, 130, 38), listing(5, 0.8, 121, 41),

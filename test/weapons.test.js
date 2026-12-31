@@ -24,3 +24,9 @@ test("only weapons get damage lines, and a mod that isn't the weapon's own is le
   assert.deepEqual(T.weaponLines({ base: "No Such Base" }), []);
   assert.deepEqual(T.weapon({ base: "Zealot Bow", mods: ["Adds 8 to 14 Fire Damage to Attacks", "30% increased Elemental Damage with Attacks"] }).ele, []);
 });
+
+test("quality and rune sockets show on any item", () => {
+  assert.deepEqual(T.gearLines({ base: "Woven Cap", quality: 15, markers: ["runes2"] }), [["Quality", "+15%", ""], ["Sockets", "2", ""]]);
+  assert.deepEqual(T.gearLines({ base: "Woven Cap" }), []);
+  assert.deepEqual(T.gearLines({ base: "Zealot Bow", quality: 20, sockets: 1 }).map((l) => l[0]), ["Quality", "Physical Damage", "Critical Hit Chance", "Attacks per Second", "DPS", "Sockets"]);
+});
