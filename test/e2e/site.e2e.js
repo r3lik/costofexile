@@ -83,6 +83,7 @@ test("a character's address works as a link with no switch to set; Share copies 
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
   await importPob(page);
   await page.waitForFunction(() => /#s=TESTshare/.test(location.hash), null, { timeout: 10000 });   // saved for linking on its own
+  assert.match(await page.evaluate(() => location.search), /&lg=(sc|hc)$/);   // the league is named in the address
   assert.equal(calls.filter((x) => x.path === "/v1/share").length, 1);
   assert.equal(await page.locator("#autolink").count(), 0);
   assert.equal(await page.locator("details.more").count(), 0);                   // just Share and Import another, side by side
@@ -654,6 +655,8 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   await page.waitForFunction(() => document.querySelectorAll("#upg .urow.has").length >= 4, null, { timeout: 15000 });
   const q = calls.find((x) => x.path === "/v1/upgrades/query");
   assert.equal(q.body.goal, "all");
+  // the weapon has no life to beat: its row says so and leads to the Weapon DPS goal
+  assert.match(await page.textContent("#upg .urow.uother"), /Weapon\s*compared by its damage\s*Weapon DPS/);
   assert.ok(Array.isArray(q.body.item.imp) && Array.isArray(q.body.item.rmods), "implicit and rune lines are sent");
   const sorts = await page.evaluate(() => window.__helperJobs.filter((j) => j.query).map((j) => Object.keys(j.query.sort)[0]));
   assert.ok(sorts.length && sorts.every((s) => s === "statgroup.0"), "searches ask for the strongest first");
@@ -670,7 +673,7 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   assert.doesNotMatch(cards, /NaN|undefined|\[object/);
   assert.doesNotMatch(await page.textContent("#upg"), /per div|pts\b/);           // no made-up units
   // Share, from the Upgrades tab: the link carries the scan, and a visitor without Beta or the helper lands on it
-  const mine = await page.$$eval("#upg .urow", (l) => l.map((x) => x.querySelector(".us").textContent + "|" + (x.querySelector(".ubest")?.textContent || "")));
+  const mine = await page.$$eval("#upg .urow:not(.uother)", (l) => l.map((x) => x.querySelector(".us").textContent + "|" + (x.querySelector(".ubest")?.textContent || "")));
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.click("#share");
   await page.waitForFunction(() => /Link copied/.test(document.querySelector("#share")?.textContent || ""));
@@ -678,7 +681,7 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   const sent = JSON.parse(require("node:zlib").inflateRawSync(Buffer.from(F.SHARES.last, "base64url")));
   assert.ok(sent.tab === "up" && Object.keys(sent.up.res).length >= 4 && !JSON.stringify(sent.up).includes('"query"'), "the scan is in the link, without its searches");
   const v = await open();
-  await v.page.goto(server.url + "/character.html#s=TESTshr1");
+  await v.page.goto(server.url + "/character.html?lg=hc#s=TESTshr1");   // a link with the league label opens like any other
   await v.page.waitForSelector("#upg .urow.has");
   assert.equal(await v.page.getAttribute("#h-up", "aria-selected"), "true");
   assert.deepEqual(await v.page.$$eval("#upg .urow", (l) => l.map((x) => x.querySelector(".us").textContent + "|" + (x.querySelector(".ubest")?.textContent || ""))), mine);

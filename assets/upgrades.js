@@ -104,6 +104,10 @@
         // an equipped unique is worn for what it does, not its life: left out of "Scan", searched only on request
         return { it, r, can, skip: it.rarity === "unique" && !r, list: r && r.goal === st.goal ? sorted(shown(r)) : [] };
       }).filter((x) => x.can);
+      // a weapon has no life or resistance to beat: under those goals it gets a row that leads to its own goal,
+      // rather than being left out without a word
+      const wpn = !ctx.RO && ["all", "life", "res"].includes(st.goal) && items.some((it) => it.slot === "weapon")
+        ? `<li class="urow uother"><span class="us">Weapon</span><span class="ut muted">compared by its damage</span><button class="ugo" data-goal="dps">Weapon DPS ›</button></li>` : "";
       const best = (x) => x.list.length ? [...x.list].sort((a, b) => worth(b) - worth(a))[0] : null;
       // doll: a small ▲ +N% on slots with an upgrade for this goal
       document.querySelectorAll("#dollbox .upmark").forEach((e) => e.remove());
@@ -186,7 +190,7 @@
       box.innerHTML = SH ? `
         <p class="unote ushared"><b>${T.esc(summary)}</b><br>Scanned ${T.ago(SH.at)}. Listings sell, so check each one on the trade site before buying.</p>
         ${buysHtml}
-        <ul class="urows">${rows.map(row).join("") || `<li class="empty">No upgrades were found.</li>`}</ul>` : `
+        <ul class="urows">${wpn}${rows.map(row).join("") || `<li class="empty">No upgrades were found.</li>`}</ul>` : `
         <div class="ugoal seg" role="group" aria-label="Goal">${seg}</div>
         <label class="ugoalsel"><span class="ul">Goal</span><select id="ugoalsel">${GOALS.map(([g, full]) => `<option value="${g}"${st.goal === g ? " selected" : ""}>${full}</option>`).join("")}</select></label>
         <details class="uset"${UP.setOpen ? " open" : ""}><summary><span>${T.esc(summary)}</span><span class="uedit">Change</span></summary>
@@ -211,7 +215,7 @@
           : UP.busy ? `<p class="ubusy"><span class="spin">⧗</span> ${T.esc(UP.msg || "Searching…")} <button class="lnk" id="ustop">Stop</button></p>`
           : `<div class="uscanrow"><button class="btn${todo.length ? " primary" : ""}" id="uscan">${todo.length ? `Scan ${n} slot${n === 1 ? "" : "s"}` : "Scan again"}</button><span class="muted">${olds && todo.length ? "settings changed · " : ""}about ${Math.max(1, Math.round(n * 8 / 60))} min</span></div>`}
         ${lowHtml}${buysHtml}
-        <ul class="urows">${rows.map(row).join("") || `<li class="empty">No equipped item fits this goal.</li>`}</ul>`;
+        <ul class="urows">${wpn}${rows.map(row).join("") || `<li class="empty">No equipped item fits this goal.</li>`}</ul>`;
       box.querySelector(".uset")?.addEventListener("toggle", (e) => { UP.setOpen = e.target.open; });
 
       const rer = () => CostUpgrades.render(box, ctx);

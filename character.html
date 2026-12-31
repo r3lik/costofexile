@@ -195,6 +195,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 #upg .urow{position:relative;border-top:1px solid var(--rule)}
 #upg .uhead{all:unset;box-sizing:border-box;display:grid;grid-template-columns:76px 1fr auto 14px;gap:10px;align-items:center;width:100%;padding:12px 64px 12px 0;cursor:pointer}
 #upg .uhead[disabled]{cursor:default}
+#upg .urow.uother{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;padding:12px 130px 12px 0}
 #upg .us{font-family:var(--f-poe);font-size:.98rem;color:var(--ink-2)}
 #upg .ut{min-width:0;font-size:.98rem}
 #upg .ubest{color:var(--ok);font-weight:600}
@@ -682,8 +683,11 @@ Cost.boot("character.html", async T => {
   if (RO && shortId && !countView.done) { countView.done = true; countView(shortId); }
   const myShareId = !SHARED && !SHARE_ERR && key ? localStorage.getItem("cost.share." + key) : null;
   // keep the address bar shareable: "?c=<id>#s=<share id>" opens the shared copy for anyone else
-  const putShareInAddress = id => { if (id && !SHARED && !SHARE_ERR && key && location.hash !== "#s=" + id)
-    history.replaceState(null, "", "character.html?c=" + encodeURIComponent(key) + "#s=" + id); };
+  // "lg" names the character's league (one that died in Hardcore stays hc); a label only, nothing reads it
+  const putShareInAddress = id => { if (!id || SHARED || SHARE_ERR || !key) return;
+    const lg = (C.league || "").startsWith("HC ") || C.diedInHC || localStorage.getItem("cost.died." + key) ? "hc" : "sc";
+    const q = "?c=" + encodeURIComponent(key) + "&lg=" + lg;
+    if (location.search !== q || location.hash !== "#s=" + id) history.replaceState(null, "", "character.html" + q + "#s=" + id); };
   putShareInAddress(myShareId);
   // Every character's address works as a link: a copy is kept on our server, as Share does (privacy.html says so).
   // Re-sent only when what a link would show changes (the server gives the same id for the same copy).
