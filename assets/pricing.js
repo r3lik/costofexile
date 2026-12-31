@@ -74,7 +74,9 @@
           // twink gear: the item's level requirement, else the character's level (it can't wear anything above it)
           req: it.req || it._reqcap || undefined,
           // socketed runes: part of a weapon's physical DPS (never searched as mods)
-          rmods: it.rmods && it.rmods.length ? it.rmods.slice(0, 8) : undefined }));
+          rmods: it.rmods && it.rmods.length ? it.rmods.slice(0, 8) : undefined,
+          // a belt's charm slots ("Has 2 Charm Slots", an implicit): belts are compared with belts that have as many
+          imp: ((l) => (l.length ? l : undefined))((it.imp || []).filter((m) => /charm slots?$/i.test(m)).slice(0, 2)) }));
         if (!want.length) return [];
         try {
           const r = await fetch(`${API}/v1/query/batch`, { method: "POST", headers: { "Content-Type": "application/json" },

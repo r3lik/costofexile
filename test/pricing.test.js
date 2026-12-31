@@ -101,3 +101,12 @@ test("a character's rares are searched most valuable first, flasks and charms la
   assert.equal(o([{ slot: "weapon", div: 0.02 }, { slot: "flask1", div: 0.5 }, { slot: "offhand", div: 25 }, { slot: "ring1", div: 3 }, { slot: "helmet" }]),
     "offhand ring1 weapon helmet flask1");
 });
+
+test("a belt's charm slots go with its pricing request; other implicits and other items' stay out", async () => {
+  const s = site(["pricing.js"]); let sent = null;
+  s.ctx.fetch = async (url, o) => { if (/query\/batch/.test(url)) sent = JSON.parse(o.body); return { ok: false, status: 0, json: async () => ({}) }; };
+  await s.T.live.load("pob-t", [
+    { base: "Ornate Belt", rarity: "rare", mods: ["+166 to maximum Life"], imp: ["Has 2 Charm Slots", "10% reduced Charm Charges used"] },
+    { base: "Amethyst Ring", rarity: "rare", mods: ["+50 to maximum Life"], imp: ["+8% to Chaos Resistance"] }], "HC L");
+  assert.deepEqual(sent.items.map((i) => i.imp), [["Has 2 Charm Slots"], undefined]);
+});
