@@ -645,22 +645,6 @@ test("with the helper, a fresh import prices its rares; prices carry their evide
   await ctx.close();
 });
 
-test("Upgrades: the weapon's row leads to Weapon DPS, and Scan there searches the weapon", async () => {
-  const { ctx, page, errors, calls } = await open({ helper: true });
-  await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); localStorage.setItem("cost.beta", "1"); });
-  await importPob(page);
-  await page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
-  await page.click("#upg .urow.uother [data-goal=dps]");
-  await page.waitForFunction(() => document.querySelector("#upg [data-goal=dps]")?.getAttribute("aria-pressed") === "true");
-  assert.deepEqual(await page.$$eval("#upg .urow .us", (l) => l.map((x) => x.textContent)), ["Weapon"]);
-  await page.click("#uscan");
-  for (let i = 0; i < 150 && !calls.some((x) => x.path === "/v1/upgrades/query"); i++) await page.waitForTimeout(100);   // the scan asked our API for the weapon's search
-  const q = calls.filter((x) => x.path === "/v1/upgrades/query").map((x) => [x.body.goal, x.body.item.base]);
-  assert.deepEqual(q, [["dps", "Piercing Crossbow"]]);
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
-
 test("Upgrades: a scan lists better items, with the gain against the character and resistance warnings", async () => {
   const { ctx, page, errors, calls } = await open({ helper: true });
   await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); localStorage.setItem("cost.beta", "1"); });
@@ -669,10 +653,11 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   await page.waitForSelector("#uscan");
   await page.click("#uscan");
   await page.waitForFunction(() => document.querySelectorAll("#upg .urow.has").length >= 4, null, { timeout: 15000 });
-  const q = calls.find((x) => x.path === "/v1/upgrades/query");
+  const qs = calls.filter((x) => x.path === "/v1/upgrades/query"), q = qs.find((x) => x.body.item.base !== "Piercing Crossbow");
   assert.equal(q.body.goal, "all");
-  // the weapon has no life to beat: its row says so and leads to the Weapon DPS goal
-  assert.match(await page.textContent("#upg .urow.uother"), /Weapon\s*compared by its damage\s*Weapon DPS/);
+  // the weapon has no life to beat: the same Scan searches it by its own damage
+  assert.deepEqual(qs.filter((x) => x.body.item.base === "Piercing Crossbow").map((x) => x.body.goal), ["dps"]);
+  assert.match(await page.textContent('#upg .urow[data-slot="weapon"]'), /pDPS/);
   assert.ok(Array.isArray(q.body.item.imp) && Array.isArray(q.body.item.rmods), "implicit and rune lines are sent");
   const sorts = await page.evaluate(() => window.__helperJobs.filter((j) => j.query).map((j) => Object.keys(j.query.sort)[0]));
   assert.ok(sorts.length && sorts.every((s) => s === "statgroup.0"), "searches ask for the strongest first");
@@ -684,6 +669,7 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   const tipName = await page.textContent("#tip .tt-h .nm"), cardName = await page.textContent("#upg .ucard .unm");
   assert.equal(tipName, cardName);
   assert.match(await page.textContent("#tip .tt-b"), /to maximum Life/);
+  assert.match(await page.textContent("#tip .tt-b"), /Requires Level: 54/);           // sent by helper 1.0.7 and later
   if (process.env.COE_SHOT) await page.screenshot({ path: process.env.COE_SHOT });
   await page.mouse.move(2, 2);
   await page.waitForSelector("#tip", { state: "hidden" });
@@ -698,7 +684,7 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   assert.doesNotMatch(cards, /NaN|undefined|\[object/);
   assert.doesNotMatch(await page.textContent("#upg"), /per div|pts\b/);           // no made-up units
   // Share, from the Upgrades tab: the link carries the scan, and a visitor without Beta or the helper lands on it
-  const mine = await page.$$eval("#upg .urow:not(.uother)", (l) => l.map((x) => x.querySelector(".us").textContent + "|" + (x.querySelector(".ubest")?.textContent || "")));
+  const mine = await page.$$eval('#upg .urow:not(.uother):not([data-slot="weapon"])', (l) => l.map((x) => x.querySelector(".us").textContent + "|" + (x.querySelector(".ubest")?.textContent || "")));
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.click("#share");
   await page.waitForFunction(() => /Link copied/.test(document.querySelector("#share")?.textContent || ""));
