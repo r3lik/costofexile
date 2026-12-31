@@ -55,6 +55,7 @@
 <script src="assets/score.js"></script>
 <script src="assets/pricing.js"></script>
 <script src="assets/pob.js"></script>
+<script src="assets/weapons.js"></script>
 <script src="assets/icons.js"></script>
 <script>
 const q = new URLSearchParams(location.search);
@@ -102,6 +103,7 @@ Cost.boot("character.html", async T => {
       <div class="tt-h"><div class="nm">${T.esc(IT.name)}</div>${IT.base && IT.base !== IT.name ? `<div class="bs">${T.esc(IT.base)}</div>` : ""}</div>
       <div class="bd"><div class="it-icon">${CostIcons.itemIcon(IT, T, 92, true)}</div><div class="tag">${T.esc(IT.rarity[0].toUpperCase() + IT.rarity.slice(1))} · ${T.esc(u?.category || IT.slot)}</div>
       ${T.defs(IT._live?.own || IT._own).map(([n, v]) => `<div class="def"><span>${n}: </span><b class="num">${T.fmtN(v)}</b></div>`).join("")}
+      ${T.weaponLines(IT).map(([n, v, c]) => `<div class="def"><span>${n}: </span><b class="num ${c}">${v}</b></div>`).join("")}
       ${T.sideMods(IT).length ? `<div class="sep"></div>${T.sideMods(IT).map(([m, c]) => `<div class="mod ${c}">${T.esc(m)}</div>`).join("")}` : ""}
       ${(IT.mods || []).length ? `<div class="sep"></div>` : ""}
       ${(IT.mods || []).map(m => `<div class="mod ${modCls(m)}">${T.esc(m)}</div>`).join("")}

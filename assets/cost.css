@@ -140,6 +140,7 @@ td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:baseline}
 td.r,th.r{text-align:right}
 tbody tr:hover td{background:var(--panel)}
 .conf{display:inline-flex;gap:2px;align-items:center;vertical-align:-1px;cursor:help}.conf i{width:5px;height:12px;background:var(--rule-hi);border-radius:1px}.conf i.on{background:var(--ok)}
+.el-fire{color:#f0a060!important}.el-cold{color:#8fc7ee!important}.el-lightning{color:#f2e48a!important}.el-chaos{color:#d77ad0!important}
 .conf.l1 i.on{background:var(--neg)} .conf.l2 i.on{background:var(--div)} .conf.l4 i.on{background:var(--ok2)}
 .conf .skull{color:var(--neg);width:13px;height:13px;margin-left:5px}
 .why{border:1px solid var(--rule);padding:14px 16px;background:var(--panel)}
