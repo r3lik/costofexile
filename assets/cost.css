@@ -23,7 +23,7 @@
   --hc:#ef6169; --sc:#3f93a3;
   --u:#f0a060; --u-line:#8a5530; --u-hd:#1f1209; --rare:#f2e48a; --rare-line:#6f6430; --rare-hd:#1c1a0a;
   --magic:#a9b6ff; --magic-line:#4a5596; --magic-hd:#10142a; --normal:#d5d2cb; --normal-line:#3b3e45; --normal-hd:#121214;
-  --ex:#dfe3ec; --chaos:#f3ad68; --div:#f4da7e; --ok:#74d6a2; --neg:#f38c90; --r-cur:#c8b98f;
+  --ex:#dfe3ec; --chaos:#f3ad68; --div:#f4da7e; --ok:#74d6a2;--ok2:#3fe6a0; --neg:#f38c90; --r-cur:#c8b98f;
   --f-logo:"UnifrakturCook",serif; --f-poe:"CoE Figures","Marcellus SC",Georgia,serif; --f-head:"CoE Figures","Marcellus SC",Georgia,serif; --f-body:"Source Sans 3",system-ui,sans-serif; --f-num:"Source Sans 3",system-ui,sans-serif;
   --r:0px; --bar-h:62px; --band-h:92px; --pad:clamp(16px,3vw,32px);
   /* older names still used by page styles */
@@ -140,7 +140,7 @@ td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:baseline}
 td.r,th.r{text-align:right}
 tbody tr:hover td{background:var(--panel)}
 .conf{display:inline-flex;gap:2px;align-items:center;vertical-align:-1px;cursor:help}.conf i{width:5px;height:12px;background:var(--rule-hi);border-radius:1px}.conf i.on{background:var(--ok)}
-.conf.l1 i.on{background:var(--neg)} .conf.l2 i.on{background:var(--div)}
+.conf.l1 i.on{background:var(--neg)} .conf.l2 i.on{background:var(--div)} .conf.l4 i.on{background:var(--ok2)}
 .conf .skull{color:var(--neg);width:13px;height:13px;margin-left:5px}
 .why{border:1px solid var(--rule);padding:14px 16px;background:var(--panel)}
 .why-h{display:flex;align-items:center;gap:10px;font-size:1rem;margin-bottom:8px}.why-h .num{font-size:1.5rem}

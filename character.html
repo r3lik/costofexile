@@ -332,7 +332,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .ripdlg .pub:has(input:disabled){opacity:.6;cursor:default}
 .ripdlg .acts2{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
 @media (max-width:700px){.ripdlg .row{grid-template-columns:1fr;gap:4px}}
-.mixe{white-space:nowrap}.gy-st{margin-left:6px}.gy-st a{color:var(--ink-2)}
+.mixe{white-space:nowrap}#mixkey{text-wrap:balance}.gy-st{margin-left:6px}.gy-st a{color:var(--ink-2)}
 </style></head>
 <body>
 <main>
@@ -832,7 +832,7 @@ Cost.boot("character.html", async T => {
       // overall price confidence, for the preview card: score, word, and the share of value that is high / fair / low
       conf: (() => { if (!total) return undefined; const band = (a, b) => priced.filter(p => p.conf.score >= a && p.conf.score < b).reduce((s, p) => s + (p.div || 0), 0) / total;
         const score = Math.round(priced.reduce((s, p) => s + (p.div || 0) * p.conf.score, 0) / total), mix = [band(50, 101), band(25, 50), band(0, 25)].map(x => Math.round(x * 1000) / 10);
-        return { score, word: T.overallWord(score, mix[0] / 100, mix[2] / 100), mix }; })(),
+        return { score, word: T.overallWord(score, mix[0] / 100, mix[2] / 100, band(75, 101)), mix }; })(),
       played: playedMin || undefined, died: died || undefined, rip: rip || undefined });
   const sh = document.querySelector("#share");
   const shareLabel = sh ? sh.innerHTML : "";
@@ -1229,7 +1229,7 @@ Cost.boot("character.html", async T => {
 
   // ---------- confidence mix, warnings, SC/HC comparison ----------
   const bandSum = (a, b) => priced.filter(p => p.conf.score >= a && p.conf.score < b).reduce((s, p) => s + (p.div || 0), 0);
-  const H = bandSum(50, 101), F = bandSum(25, 50), Lw = bandSum(0, 25), flagged = priced.filter(p => p.conf.flag === "outlier");
+  const H = bandSum(50, 101), VH = bandSum(75, 101), F = bandSum(25, 50), Lw = bandSum(0, 25), flagged = priced.filter(p => p.conf.flag === "outlier");
   const cmpHtml = B ? (() => { const [l2, h2] = range(B.r), d = total ? (B.total - total) / total * 100 : 0;
     return `<div class="ap-cmp"><div class="lab2"><span class="badge ${B.lab.toLowerCase()}">${B.lab}</span> At ${T.esc(other.league)} prices</div>
       <div class="big2">${B.fmt(B.total)}</div><div class="ap-range">Likely between ${B.fmt(l2)} and ${B.fmt(h2)} ·
@@ -1245,10 +1245,10 @@ Cost.boot("character.html", async T => {
     <ul>${heavy.map(p => `<li class="r-${p.it.rarity}"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}${kind(p.it) ? `<span class="kd">${kind(p.it)}</span>` : ""}</a><span class="hv">${T.price(p.div)}</span>${T.confHtml(p.conf)}</li>`).join("")}</ul></div>` : "";
   document.querySelector("#confbox").innerHTML = `<div class="lab2"><span class="badge ${tag(T.snap.league).toLowerCase()}">${tag(T.snap.league)}</span> Total ${T.price(total)} at ${T.esc(T.snap.league)} prices</div>
     <div class="ap-range">Likely between ${T.price(lo)} and ${T.price(hi)}</div>
-    ${total ? `<div class="ap-overall">Overall: ${(w => `<b style="color:var(--${w === "low" ? "neg" : w === "fair" ? "div" : "ok"})">${w}</b>`)(total ? T.overallWord(wScore, H / total, Lw / total) : T.confWord(wScore))} <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
-    <div class="ap-mix" title="Share of gear value by price confidence"><span style="flex:${H};background:var(--ok)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
-    <div class="small muted" id="mixkey">By value: ${[["ok", "high", H, 50, 101], ["div", "fair", F, 25, 50], ["neg", "low", Lw, 0, 25]].map(([c, w, v, a, b]) => { const n = priced.filter(p => p.div > 0 && p.conf.score >= a && p.conf.score < b).length;
-      return `<span class="mixe"><span style="color:var(--${c})">■</span> ${w} ${T.fmtN(total ? v / total * 100 : 0)}% <span class="mixn">(${n} item${n === 1 ? "" : "s"})</span></span>`; }).join(" &nbsp; ")}</div>
+    ${total ? `<div class="ap-overall">Overall: ${(w => `${T.wordBars(w)} <b style="color:var(--${T.confVar(w)})">${w}</b>`)(T.overallWord(wScore, H / total, Lw / total, VH / total))} <span class="muted">(${wScore}/100, weighted by value)</span></div>` : ""}
+    <div class="ap-mix" title="Share of gear value by price confidence"><span style="flex:${VH};background:var(--ok2)"></span><span style="flex:${H - VH};background:var(--ok)"></span><span style="flex:${F};background:var(--div)"></span><span style="flex:${Lw};background:var(--neg)"></span></div>
+    <div class="small muted" id="mixkey">By value: ${[["ok2", "very high", VH, 75, 101], ["ok", "high", H - VH, 50, 75], ["div", "fair", F, 25, 50], ["neg", "low", Lw, 0, 25]].map(([c, w, v, a, b]) => { const n = priced.filter(p => p.div > 0 && p.conf.score >= a && p.conf.score < b).length;
+      return !n && w === "very high" ? "" : `<span class="mixe"><span style="color:var(--${c})">■</span> ${w} ${T.fmtN(total ? v / total * 100 : 0)}% <span class="mixn">(${n} item${n === 1 ? "" : "s"})</span></span>`; }).filter(Boolean).join(" &nbsp; ")}</div>
     ${heavyHtml}
     ${flagged.length ? `<p class="ap-warn">${T.skull()} ${flagged.map(p => T.esc(p.it.name) + (kind(p.it) ? ` (${kind(p.it).toLowerCase()})` : "")).join(", ")} ${flagged.length > 1 ? "have" : "has"} a suspicious price. Open the item to see why.</p>` : ""}
     ${unpriced.length ? `<p class="ap-note">${unpriced.length} item${unpriced.length > 1 ? "s" : ""} not priced yet. The total covers only the priced items.</p>` : ""}

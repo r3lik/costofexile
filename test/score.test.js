@@ -95,6 +95,8 @@ test("a character's overall word: mostly-low value is low, and high needs half t
   assert.equal(T.overallWord(52, 0.25, 0), "fair");        // just over 50 on mostly fair prices
   assert.equal(T.overallWord(52, 0.5, 0.1), "high");
   assert.equal(T.overallWord(80, 0.4, 0), "fair");
+  assert.equal(T.overallWord(80, 0.9, 0, 0.6), "very high"); assert.equal(T.overallWord(80, 0.9, 0, 0.4), "high"); assert.equal(T.overallWord(80, 0.9, 0), "high");
+  assert.equal(T.confWord(80), "very high"); assert.equal(T.confWord(60), "high"); assert.equal(T.confVar("very high"), "ok2"); assert.equal(T.confVar("high"), "ok");
   assert.equal(T.overallWord(60, 0.45, 0.51), "low");
   assert.equal(T.overallWord(37, 0.2, 0.3), "fair"); assert.equal(T.overallWord(10, 0, 0.4), "low");
 });
