@@ -232,8 +232,8 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 #upg .ufoot .on{color:var(--ok)}#upg .ufoot .off{color:var(--ink-3)}
 #upg .utr{flex:0 0 auto}
 @media (max-width:440px){#upg .uhead{grid-template-columns:64px 1fr auto 12px;gap:8px;padding-right:56px}#upg .ul{min-width:70px}#upg .useg button{padding:6px 8px;font-size:.82rem}#upg .ugo{right:16px}}
-/* rune sockets, drawn on the item as the game does: see-through rings (the art shows), a gold dot when a rune is in */
-#dollbox .socks{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none}
+/* rune sockets: see-through rings in the item's top-right corner (the only corner with no other mark; the art stays clear), a gold dot when a rune is in */
+#dollbox .socks{position:absolute;top:6px;right:6px;display:flex;gap:5px;pointer-events:none}
 #dollbox .socks i{width:17px;height:17px;border-radius:50%;box-sizing:border-box;border:1.5px solid #e8e2d2bb;background:transparent;box-shadow:0 0 0 1px #0009,inset 0 0 0 1px #0009}
 #dollbox .socks i.on{border-color:#f4da7e;background:radial-gradient(circle,#f4da7e 0 2.5px,transparent 3.5px)}
 #dollbox .upmark{position:absolute;left:2px;top:2px;font-size:.62rem;line-height:1.2;padding:0 3px;color:var(--ok);background:rgba(0,0,0,.75);border:1px solid color-mix(in srgb,var(--ok) 50%,transparent);pointer-events:none;white-space:nowrap}.px .srch{color:var(--ink-3);font-size:.86rem;white-space:nowrap}
