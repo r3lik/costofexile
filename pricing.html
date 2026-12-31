@@ -36,6 +36,16 @@
   <h2 id="uniques">Currency and unique items</h2>
   <p>The market price from <a href="https://poe.ninja/poe2/economy">poe.ninja</a>, refreshed through the day.</p>
 
+  <h2 id="confidence">Confidence</h2>
+  <p>Every price has 1 to 4 bars: how close you'd get to that price if you listed the item today. Hover them for the reasons.</p>
+  <table class="bars">
+    <tr><td><span class="conf l4" style="cursor:default"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span> Very high</td><td>A deep, steady market. Expect to sell close to this.</td></tr>
+    <tr><td><span class="conf l3" style="cursor:default"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span> High</td><td>A real market, a little room either way.</td></tr>
+    <tr><td><span class="conf l2" style="cursor:default"><i class="on"></i><i class="on"></i><i></i><i></i></span> Fair</td><td>A reasonable guess. Check the listings before you buy or sell.</td></tr>
+    <tr><td><span class="conf l1" style="cursor:default"><i class="on"></i><i></i><i></i><i></i></span> Low</td><td>A rough guess.</td></tr>
+  </table>
+  <p><a href="confidence">What moves the score, and the likely range ›</a></p>
+
   <h2 id="rares">Rare and magic items</h2>
   <p>Priced from similar items for sale on the official trade site. Each item gets up to six searches, and the price is read from the ten cheapest listings of the search that fits best.</p>
 
@@ -66,16 +76,6 @@
     <li>Otherwise the median.</li>
   </ol>
   <p>Each item page lists the listings behind its price and links to the exact search that produced it.</p>
-
-  <h2 id="confidence">Confidence</h2>
-  <p>Every price has 1 to 4 bars: how close you'd get to that price if you listed the item today. Hover them for the reasons.</p>
-  <table class="bars">
-    <tr><td><span class="conf l4" style="cursor:default"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span> Very high</td><td>A deep, steady market. Expect to sell close to this.</td></tr>
-    <tr><td><span class="conf l3" style="cursor:default"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span> High</td><td>A real market, a little room either way.</td></tr>
-    <tr><td><span class="conf l2" style="cursor:default"><i class="on"></i><i class="on"></i><i></i><i></i></span> Fair</td><td>A reasonable guess. Check the listings before you buy or sell.</td></tr>
-    <tr><td><span class="conf l1" style="cursor:default"><i class="on"></i><i></i><i></i><i></i></span> Low</td><td>A rough guess.</td></tr>
-  </table>
-  <p><a href="confidence">What moves the score, and the likely range ›</a></p>
 
   <h2 id="helper"><span id="install"></span>The helper</h2>
   <p>The searches run in your browser through a small extension, <a href="https://github.com/r3lik/costofexile-helper">open source on GitHub</a>. It runs only on costofexile.com and can reach only the trade search.</p>
