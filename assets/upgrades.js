@@ -151,7 +151,9 @@
       };
       const card = (x, it) => {
         const l = x.l, rar = FRAME[l.frame] || "rare";
-        const mods = [...(l.mods.i || []), ...(l.mods.e || []), ...(l.mods.f || []), ...(l.mods.d || []), ...(l.mods.r || [])];
+        // as on the item card: enchantments, runes and implicits first, a rule, then the item's own mods
+        const sideM = [...(l.mods.n || []).map((t) => [t, "en"]), ...(l.mods.r || []).map((t) => [t, "rn"]), ...(l.mods.i || []).map((t) => [t, "im"])];
+        const mods = [...(l.mods.e || []), ...(l.mods.c || []), ...(l.mods.f || []), ...(l.mods.d || [])];
         // what drops: shown in red so a trade-off is obvious; gains beyond the headline are left out (less to read)
         // a resistance that stays at its cap after the swap is no loss: shown grey. One that drops below it: red, with the new figure.
         const losses = Object.entries(x.diff).filter(([k, v]) => v < 0 && k !== "all" && k !== "esm" && DIFF[k] && !(k === "res" && CS?.res))
@@ -160,12 +162,12 @@
               : ra ? `<span class="dn">${DIFF[k]} ${ra[0]}% → ${ra[1]}%</span>` : `<span class="dn">−${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}</span>`; }).join("");
         const you = CS?.life && x.diff.life && st.goal !== "life" ? `Your life ${T.fmtN(CS.life)} → ${T.fmtN(Math.round(CS.life + x.diff.life))} (${x.diff.life > 0 ? "+" : "−"}${T.fmtN(Math.abs(Math.round(x.diff.life / CS.life * 1000) / 10))}%)` : "";
         return `<li class="ucard">
-          <div class="uh" data-tip="${T.esc(it.slot)}|${T.esc(l.iid || "")}"><span class="unm r-${rar}">${T.esc(l.name || l.base)}</span><span class="upx">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</span></div>
+          <div class="uh" data-tip="${T.esc(it.slot)}|${T.esc(l.iid || "")}"><span class="unm r-${rar}">${T.esc(l.name || l.base)}${l.name && l.base && l.base !== l.name ? ` <small class="ubase">${T.esc(l.base)}</small>` : ""}</span><span class="upx">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</span></div>
           <div class="ugain">${gainTxt(x)}</div>
           ${defLine(x, it)}
           ${losses ? `<div class="uloss">${losses}</div>` : ""}
           ${you ? `<div class="uyou">${you}</div>` : ""}
-          <div class="ufoot"><details class="umods"><summary>${T.esc(l.base)} · mods</summary><ul>${mods.map((m) => `<li>${T.esc(plain(m))}</li>`).join("")}</ul></details>
+          <div class="ufoot"><details class="umods"><summary>Mods</summary>${sideM.length ? `<ul class="uside">${sideM.map(([m, c]) => `<li class="${c}">${T.esc(plain(m))}</li>`).join("")}</ul>` : ""}<ul>${mods.map((m) => `<li>${T.esc(plain(m))}</li>`).join("")}</ul></details>
             ${SH ? "" : `<span class="${l.online ? "on" : "off"}" title="${l.online ? "Seller online" : "Seller offline"}">${l.online ? "●" : "○"}</span>`}
             <a class="btn sm utr" href="https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}/${encodeURIComponent(R(it.slot).searchId)}" target="_blank" rel="noopener" data-one="${T.esc(it.slot)}" data-iid="${T.esc(l.iid || "")}">Trade ↗</a></div>
         </li>`;

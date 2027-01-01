@@ -752,7 +752,10 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   await page.hover("#upg .ucard .uh");
   await page.waitForSelector("#tip:not([hidden]) .tt-mods");
   const tipName = await page.textContent("#tip .tt-h .nm"), cardName = await page.textContent("#upg .ucard .unm");
-  assert.equal(tipName, cardName);
+  assert.equal(cardName, tipName + " Woven Cap");                             // the row names the base type beside the item's name
+  assert.equal(await page.textContent("#upg .ucard .umods summary"), "Mods");
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#upg .ucard .umods ul")].slice(0, 2).map((u) => u.className + ":" + [...u.children].map((l) => l.textContent).join("|"))),
+    ["uside:+12% to Cold Resistance|+20% to Maximum Quality", ":+190 to maximum Life|+40% to Fire Resistance|60% increased Evasion Rating"]);   // rune and implicit lines first, then the item's own mods
   assert.match(await page.textContent("#tip .tt-b"), /to maximum Life/);
   assert.match(await page.textContent("#tip .tt-b"), /Requires: Level 54/);
   assert.match(await page.textContent("#tip .tt-b"), /Quality: \+12%\s*Sockets: 2/);   // helper 1.0.8 and later           // sent by helper 1.0.7 and later
