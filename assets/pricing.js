@@ -75,8 +75,11 @@
           req: it.req || it._reqcap || undefined,
           // socketed runes: part of a weapon's physical DPS (never searched as mods)
           rmods: it.rmods && it.rmods.length ? it.rmods.slice(0, 8) : undefined,
-          // a belt's charm slots ("Has 2 Charm Slots", an implicit): belts are compared with belts that have as many
-          imp: ((l) => (l.length ? l : undefined))((it.imp || []).filter((m) => /charm slots?$/i.test(m)).slice(0, 2)) }));
+          // the item's implicits (a corruption's enchantment is not one): an endgame item is compared with items
+          // that share them, and a belt with belts that have as many charm slots. clvl = the wearer's level,
+          // which decides "endgame" when the item's own requirement is low or unknown.
+          imp: ((l) => (l.length ? l : undefined))((it.imp || []).filter((m) => !(it.ench || []).includes(m)).slice(0, 6)),
+          clvl: it._reqcap || undefined }));
         if (!want.length) return [];
         try {
           const r = await fetch(`${API}/v1/query/batch`, { method: "POST", headers: { "Content-Type": "application/json" },

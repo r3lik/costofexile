@@ -102,11 +102,13 @@ test("a character's rares are searched most valuable first, flasks and charms la
     "offhand ring1 weapon helmet flask1");
 });
 
-test("a belt's charm slots go with its pricing request; other implicits and other items' stay out", async () => {
+test("an item's implicits and its wearer's level go with its pricing request; a corruption's enchantment stays out", async () => {
   const s = site(["pricing.js"]); let sent = null;
   s.ctx.fetch = async (url, o) => { if (/query\/batch/.test(url)) sent = JSON.parse(o.body); return { ok: false, status: 0, json: async () => ({}) }; };
   await s.T.live.load("pob-t", [
-    { base: "Ornate Belt", rarity: "rare", mods: ["+166 to maximum Life"], imp: ["Has 2 Charm Slots", "10% reduced Charm Charges used"] },
+    { base: "Ornate Belt", rarity: "rare", mods: ["+166 to maximum Life"], imp: ["Has 2 Charm Slots", "10% reduced Charm Charges used"], _reqcap: 90 },
+    { base: "Heavy Bow", rarity: "rare", mods: ["+27 to Dexterity"], imp: ["Mark Skills have +1 to Limit"], ench: ["Mark Skills have +1 to Limit"], _reqcap: 90 },
     { base: "Amethyst Ring", rarity: "rare", mods: ["+50 to maximum Life"], imp: ["+8% to Chaos Resistance"] }], "HC L");
-  assert.deepEqual(sent.items.map((i) => i.imp), [["Has 2 Charm Slots"], undefined]);
+  assert.deepEqual(sent.items.map((i) => i.imp), [["Has 2 Charm Slots", "10% reduced Charm Charges used"], undefined, ["+8% to Chaos Resistance"]]);
+  assert.deepEqual(sent.items.map((i) => i.clvl), [90, 90, undefined]);
 });
