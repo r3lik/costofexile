@@ -665,7 +665,7 @@ test("flasks and charms stay out of the automatic run and of Re-price all; their
   await ctx.close();
 });
 
-test("Recently priced (dev and local only): the home page lists characters; 'Don't list this character' keeps one off", async () => {
+test("Recently priced: the home page lists characters; 'Don't list this character' keeps one off", async () => {
   const { ctx, page, errors, calls } = await open();
   await page.goto(server.url + "/");
   await page.waitForSelector("#recent:not([hidden]) #rclist li");

@@ -114,9 +114,9 @@
       d.showModal(); d.querySelector("textarea")?.focus();
     },
     beta: true,
-    // "Recently priced" (a public list of characters, with a "don't list" box on the import form) is being tried
-    // out: on the dev site and local previews only. Our API answers the list to those alone as well.
-    listOn: DEV_HOST || /^(127\.0\.0\.1|localhost)$/.test(location.hostname),
+    // "Recently priced": a public list of characters on the home page, with a "don't list" box on the import form.
+    // One switch for the list, the box and what the character page tells our API (which has its own switch too).
+    listOn: true,
     snap: null, index: null, skull, SKULL_D, markInner,
     /* 7-day sparkline. `pts` = poe.ninja's daily % change (oldest first, nulls = no data).
        Green/red follows `trend` (poe.ninja's 7-day change, the % shown beside it) or else last vs first point. Returns "" when there's too little data. */
@@ -301,7 +301,6 @@
         <span title="CostofExile is a fan-made tool. It isn't affiliated with or endorsed by Grinding Gear Games in any way. Path of Exile 2 is a trademark of Grinding Gear Games.">Fan-made, not affiliated with GGG</span>
         <span class="built">${skull()} Built by <a href="https://r3lik.com" target="_blank" rel="noopener">r3lik</a> · SS GL</span></div>`;
       document.body.append(foot);
-      if (this.listOn) document.querySelectorAll("[data-dev]").forEach((e) => { e.hidden = false; });   // wording for what only dev has
       document.querySelectorAll("[data-feedback]").forEach((b) => b.addEventListener("click", () => this.feedback()));
       if (BETA_HOST) {   // the testing site says what it is on every page
         const note = document.createElement("div"); note.className = "betabar";

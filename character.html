@@ -700,7 +700,7 @@ Cost.boot("character.html", async T => {
     const lg = (C.league || "").startsWith("HC ") || C.diedInHC || localStorage.getItem("cost.died." + key) ? "hc" : "sc";
     const q = "?c=" + encodeURIComponent(key) + "&lg=" + lg;
     if (location.search !== q || location.hash !== "#s=" + id) history.replaceState(null, "", "character.html" + q + "#s=" + id); };
-  // Recently priced (dev only for now): your own characters are listed unless "Don't list this character" was ticked
+  // Recently priced: your own characters are listed unless "Don't list this character" was ticked
   // at import. undefined = say nothing (the live site, a shared copy): the server leaves things as they are.
   const LISTED = T.listOn && !SHARED && key ? !localStorage.getItem("cost.nolist." + key) : undefined;
   putShareInAddress(myShareId);

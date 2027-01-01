@@ -153,7 +153,7 @@ section.chars h2{margin-bottom:14px}
           <input name="cname" maxlength="23" autocomplete="off" aria-label="Character name" placeholder="Character name (optional: build codes don't include it)">
           <label class="lgask"><span><b>Which league is this character in?</b> <small>Build codes don't specify the league.</small></span><select name="league" id="implg"></select></label>
           <div class="irow"><button class="btn primary">Show prices</button>
-            <label class="nolist" data-dev hidden title="Characters priced here show on the Recently priced list, by name. Tick this to keep this one off it; its link still works for anyone you send it to."><input type="checkbox" name="nolist"> Don't list this character</label></div>
+            <label class="nolist" title="Characters priced here show on the Recently priced list, by name. Tick this to keep this one off it; its link still works for anyone you send it to."><input type="checkbox" name="nolist"> Don't list this character</label></div>
           <p class="err" id="poberr" role="alert" hidden></p>
           </form>
         </div>
@@ -287,7 +287,7 @@ Cost.boot("index.html", async T => {
     CostPoB.forget(id); T.emit(); };
   document.querySelector("#addc").onclick = () => setTimeout(() => document.querySelector("#pobform textarea").focus({ preventScroll: true }), 0);
 });
-// Recently priced (dev only for now): characters whose page asked to be listed, newest first. 8 rows (5 on a phone),
+// Recently priced: characters whose page asked to be listed, newest first. 8 rows (5 on a phone),
 // "Show more" for the rest. With #mod in the address and the moderation token typed in, each row gets a remove button.
 async function recentList(T) {
   const box = document.querySelector("#recent");
