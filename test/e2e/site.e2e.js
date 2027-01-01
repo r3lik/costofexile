@@ -802,6 +802,13 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   const tipName = await page.textContent("#tip .tt-h .nm"), cardName = await page.textContent("#upg .ucard .unm");
   assert.equal(cardName, tipName + " Woven Cap");                             // the row names the base type beside the item's name
   assert.equal(await page.textContent("#upg .ucard .umods summary"), "Mods");
+  // each rolled mod ends with its tier, in the fold and on the item card (tier 1 marked; no tag where none is known)
+  assert.deepEqual(await page.$$eval("#upg .ucard:first-child .umods ul:not(.uside) li", (l) => l.map((x) => [x.querySelector(".tier")?.textContent || "", x.querySelector(".tier")?.className || ""])),
+    [["T2", "tier"], ["T1+T3", "tier t1"], ["", ""]]);
+  assert.deepEqual(await page.$$eval("#tip .tt-mods:not(.tt-side) .tier", (l) => l.map((x) => x.textContent)), ["T2", "T1+T3"]);
+  assert.match(await page.getAttribute("#tip .tier", "title"), /^Prefix, tier 2 · rolls 175–199 · item level 60\+/);
+  // ... and so do the mods of the item worn there, from the tiers our API has learned
+  assert.ok((await page.$$eval(".tip.cmp .tt-mods:not(.tt-side) .tier", (l) => l.map((x) => x.textContent))).includes("T3"));
   // Trade opens a search for exactly that listing: its base, level and price, plus its own mods at their rolls
   await page.evaluate(() => { window.__opens = []; window.addEventListener("message", (e) => { if (e.data?.source === "coe-page" && e.data.type === "open") window.__opens.push(e.data.job); }); });
   await page.click("#upg .ucard .utr");
@@ -816,7 +823,7 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   assert.equal(await page.locator("#upg .ucard:has(.uinst) .ufoot :is(.on, .off)").count(), 0);
   assert.ok(await page.evaluate(() => [...document.querySelectorAll("#upg .ucard .ufoot")].every((f) => f.querySelectorAll(".uinst, .on, .off").length === 1)));
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#upg .ucard .umods ul")].slice(0, 2).map((u) => u.className + ":" + [...u.children].map((l) => l.textContent).join("|"))),
-    ["uside:+12% to Cold Resistance|+20% to Maximum Quality", ":+190 to maximum Life|+40% to Fire Resistance|60% increased Evasion Rating"]);   // rune and implicit lines first, then the item's own mods
+    ["uside:+12% to Cold Resistance|+20% to Maximum Quality", ":+190 to maximum Life T2|+40% to Fire Resistance T1+T3|60% increased Evasion Rating"]);   // rune and implicit lines first, then the item's own mods
   assert.match(await page.textContent("#tip .tt-b"), /to maximum Life/);
   assert.match(await page.textContent("#tip .tt-b"), /Requires: Level 54/);
   assert.match(await page.textContent("#tip .tt-b"), /Quality: \+12%\s*Sockets: 2/);   // helper 1.0.8 and later           // sent by helper 1.0.7 and later

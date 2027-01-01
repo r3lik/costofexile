@@ -55,7 +55,7 @@ Item Level: 70
 
 // one trade listing as the helper hands it to the page (sellers already left out)
 const listing = (i, div, life, res, extra = {}) => ({ iid: "id" + i, name: "Test Item " + i, base: "Woven Cap", frame: 2, ilvl: 80, req: 54, quality: 12, sockets: 2, corrupted: false,
-  mods: { e: [`+${life} to maximum [Life]`, `+${res}% to [Resistances|Fire Resistance]`, "60% increased [Evasion|Evasion] Rating"], i: ["+20% to Maximum [Quality]"], r: ["+12% to [Resistances|Cold Resistance]"] }, ext: { ev: 700 },
+  mods: { e: [`+${life} to maximum [Life]`, `+${res}% to [Resistances|Fire Resistance]`, "60% increased [Evasion|Evasion] Rating"], i: ["+20% to Maximum [Quality]"], r: ["+12% to [Resistances|Cold Resistance]"] }, ext: { ev: 700 }, tm: { e: [{ t: "P2", h: "stat_1", l: 60, m: [[175, 199]] }, { t: "S1+S3" }, null] },   // helper 1.0.12+
   amount: Math.round(div * 300), currency: "exalted", div, online: i % 2 === 0, instant: i % 2 === 1 || undefined, ...extra });   // odd rows: instant buyout (helper 1.0.11+)
 const COMPS = [listing(1, 0.6, 118, 40), listing(2, 0.62, 125, 36), listing(3, 0.65, 110, 44), listing(4, 0.7, 130, 38), listing(5, 0.8, 121, 41),
   listing(6, 1.1, 140, 45), listing(7, 1.5, 150, 40), listing(8, 2, 160, 44)];
@@ -78,6 +78,7 @@ function api(route, calls) {
   if (url.pathname === "/v1/pob") return url.searchParams.get("u") === "https://pobb.in/TESTlink1234" ? json({ code: POB_CODE }) : json({ detail: "pobb.in has no build at that link." }, 404);
   if (url.pathname === "/v1/upgrades/query") { const alt = (mode) => ({ mode, query: { query: { status: { option: "available" }, filters: {}, stats: [] }, sort: mode === "cheap" ? { price: "asc" } : { "statgroup.0": "desc" } } });
     return json({ goal: body.goal, label: "x", unit: "life", current: 120, target: 126, now: { dps: 250, life: 120, res: 75, esm: 0, all: 195, ev: 678, spirit: 0, fire: 38, cold: 0, lightning: 37, chaos: 0 }, kept: ["ev"], whole: true, query: alt("bare").query, alts: [alt("bare"), alt("best"), alt("cheap")], url: "" }); }
+  if (url.pathname === "/v1/tiers") return json({ tiers: body.items.map((it) => it.mods.map((m) => (/maximum Life/.test(m) ? { t: "S1", m: [[120, 139]], l: 65 } : /Resistance/.test(m) ? { t: "S4", m: [[21, 25]], l: 30 } : /increased Physical Damage/.test(m) ? { t: "P3", m: [[110, 134]], l: 46 } : null))) });
   if (url.pathname === "/v1/upgrades/implicits") return json({ ok: body.lines.map((l) => !/Limit/.test(l)) });
   if (url.pathname === "/v1/upgrades/score") return json({ scores: body.listings.map((l) => { const life = +/\+(\d+) to maximum/.exec(l.mods.e[0])[1], res = +/\+(\d+)%/.exec(l.mods.e[1])[1];
     return { iid: l.iid, value: life, gain: life - 120, pct: Math.round((life - 120) / 120 * 100), per_div: l.div ? (life - 120) / l.div : null, diff: { life: life - 120, res: res - 75, fire: res - 38, lightning: l.iid === "id13" ? -37 : -10, all: life - 120 + res - 75 }, defs: { ev: 700 + life } }; }) });

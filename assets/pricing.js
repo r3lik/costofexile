@@ -198,6 +198,13 @@
       if (!r.ok) throw new Error(r.status);
       return r.json();
     },
+    /* The tier of each mod on these items, where our API has learned it -> [[{t, m, l} | null]] aligned with items */
+    async tiers(items) {
+      const r = await fetch(`${API}/v1/tiers`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: items.slice(0, 40).map((it) => ({ base: it.base, mods: (it.mods || []).slice(0, 20) })) }), signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error(r.status);
+      return (await r.json()).tiers || [];
+    },
     /* Upgrades: which of these implicit lines the trade site can search for -> [bool] */
     async upImps(lines) {
       const r = await fetch(`${API}/v1/upgrades/implicits`, { method: "POST", headers: { "Content-Type": "application/json" },

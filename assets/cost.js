@@ -248,6 +248,15 @@
     /* An item's lines above its explicit mods, as the game orders them: enchantments (a corruption's added line
        is one), socketed rune lines, then implicits. [[text, "en" | "rn" | "im"]]. Characters imported before
        enchantments were named show them among the implicits. */
+    /* A mod's tier as a small tag after its line: "T2" (1 is the best, as the trade site counts). x = { t: "P2",
+       m: the range(s) it rolls in, l: the item level it needs }; several mods on one line read "T3+T2". */
+    tierTag(x) {
+      if (!x || !/^[PS]\d{1,2}(\+[PS]\d{1,2})*$/.test(x.t || "")) return "";
+      const parts = x.t.split("+"), kind = (c) => (c === "P" ? "Prefix" : "Suffix");
+      const tip = parts.map((p) => `${kind(p[0])}, tier ${p.slice(1)}`).join(" + ") + (parts.length === 1 && Array.isArray(x.m) ? ` · rolls ${x.m.map(([a, b]) => (a === b ? a : `${a}–${b}`)).join(" to ")}` : "")
+        + (parts.length === 1 && x.l ? ` · item level ${x.l}+` : "") + " · tier 1 is the best";
+      return ` <span class="tier${parts.some((p) => +p.slice(1) === 1) ? " t1" : ""}" title="${tip}">${parts.map((p) => "T" + p.slice(1)).join("+")}</span>`;
+    },
     sideMods(it) { const en = new Set(it.ench || []);
       return [...(it.imp || []).filter((m) => en.has(m)).map((m) => [m, "en"]), ...(it.rmods || []).map((m) => [m, "rn"]), ...(it.imp || []).filter((m) => !en.has(m)).map((m) => [m, "im"])]; },
     esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); },
