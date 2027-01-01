@@ -640,6 +640,43 @@ test("with the helper, a fresh import prices its rares; prices carry their evide
   await ctx.close();
 });
 
+test("Recently priced (dev and local only): the home page lists characters; 'Don't list this character' keeps one off", async () => {
+  const { ctx, page, errors, calls } = await open();
+  await page.goto(server.url + "/");
+  await page.waitForSelector("#recent:not([hidden]) #rclist li");
+  assert.equal(await page.locator("#rclist li").count(), 12);
+  assert.equal(await page.locator("#rclist li:visible").count(), 8);                       // eight on a desktop, the rest behind "Show more"
+  assert.match(await page.innerText("#rclist li:first-child"), /SC\s*W{23}\s*Lv 80 Pathfinder\s*1\.5\s*div/i);
+  assert.match(await page.getAttribute("#rclist li:nth-child(2) a", "href"), /^character\.html\?lg=hc#s=TESTrc01$/);
+  assert.equal(await page.locator("#rclist [data-hide]").count(), 0);                        // no remove buttons for visitors
+  await page.click("#rcmore");
+  assert.equal(await page.locator("#rclist li:visible").count(), 12);
+  // importing: listed unless the box is ticked
+  const listFlags = () => calls.filter((c) => c.path === "/v1/share").map((c) => c.body.list);
+  const sent = async (n) => { for (let i = 0; i < 100 && listFlags().length < n; i++) await page.waitForTimeout(100); return listFlags(); };
+  await importPob(page);
+  assert.deepEqual((await sent(1)).slice(0, 1), [true]);
+  const before = listFlags().length;
+  await page.goto(server.url + "/");
+  await page.fill("textarea[name=code]", F.POB_CODE_LATER);
+  await page.fill("input[name=cname]", "Quiet One");
+  assert.equal(await page.getAttribute("input[name=cname]", "maxlength"), "23");           // the game's own name limit
+  await page.check("#pobform [name=nolist]");
+  await page.click("#pobform .btn.primary");
+  await page.waitForURL(/character\.html\?c=pob-/);
+  assert.equal((await sent(before + 1))[before], false);
+  // the operator: #mod shows a token box and a remove button per row
+  await page.goto(server.url + "/#mod");
+  await page.waitForSelector("#rclist [data-hide]");
+  await page.click("#rclist li:first-child [data-hide]");                                   // no token yet: nothing is sent
+  assert.equal(await page.locator("#rclist li").count(), 12);
+  await page.fill("#rctok", "good");
+  await page.click("#rclist li:first-child [data-hide]");
+  await page.waitForFunction(() => document.querySelectorAll("#rclist li").length === 11);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("Upgrades: 'Wearable now' searches gear at the character's level, the default five levels above", async () => {
   const { ctx, page, errors, calls } = await open({ helper: true });
   await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); localStorage.setItem("cost.beta", "1"); });

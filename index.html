@@ -63,6 +63,25 @@
 .err{color:var(--neg);margin:12px 0 0;font-size:.95rem}
 .soonbox{border:1px dashed var(--rule-hi);padding:16px 18px}.soonbox p{margin:6px 0 0;color:var(--ink-3)}
 .how{color:var(--ink-3);font-size:.95rem;margin:12px 0 0}
+/* the quiet "don't list" box beside Show prices: a dark box with a league-colour tick, no browser default */
+.irow label.nolist{margin-left:auto;gap:7px;color:var(--ink-3);font-size:.9rem;cursor:pointer}.irow label.nolist[hidden]{display:none}
+.nolist input{appearance:none;-webkit-appearance:none;box-sizing:border-box;width:16px;height:16px;min-width:0;min-height:0;padding:0;margin:0;border-radius:0;flex:none;cursor:pointer;background:var(--cell);border:1px solid var(--rule-hi);display:inline-grid;place-items:center}
+.nolist input:checked::after{content:"";width:8px;height:8px;background:var(--acc)}.nolist:hover{color:var(--ink-2)}
+@media (max-width:640px){.irow label.nolist{margin-left:0}}
+/* Recently priced: one line per character */
+.recent{margin:22px 0 0}.recent h2{font-size:1.15rem;margin:0 0 6px}
+.recent ol{list-style:none;margin:0;padding:0}
+.recent li{display:flex;align-items:center;border-top:1px solid var(--rule)}
+.recent li a{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) auto 58px 64px;gap:12px;align-items:center;padding:9px 2px;color:inherit;text-decoration:none}
+.recent li a:hover .rn{text-decoration:underline}
+.recent .rn{font-family:var(--f-poe);font-size:1.02rem;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent .rb{color:var(--ink-3);font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent .rv{text-align:right;white-space:nowrap}.recent .ra{color:var(--ink-3);font-size:.86rem;text-align:right;white-space:nowrap}
+.recent .rlg{font:700 .62rem/1.6 var(--f-body);letter-spacing:.05em;padding:0 5px;margin-right:7px;border:1px solid;vertical-align:1px}
+.recent .rlg.hc{color:var(--hc)}.recent .rlg.sc{color:var(--sc)}
+.recent li.more{display:none}.recent.all li.more{display:flex}
+.recent .rrm{margin-left:10px;color:var(--neg)}#rcmore{margin-top:8px}#rcmod{margin:0 0 8px}#rcmod input{max-width:280px}
+@media (max-width:640px){.recent li a{grid-template-columns:minmax(0,1fr) auto 58px;gap:10px}.recent .rb,.recent .ra{display:none}.recent li.mid{display:none}.recent.all li.mid{display:flex}}
 @media (max-width:640px){.tabs button{flex:1;padding:13px 4px}.pane{padding:16px 14px}.irow .btn{width:100%}.irow label{width:100%}.irow select{flex:1}}
 .rates{padding:4px 20px}
 .rate{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:14px 0;border-bottom:1px solid var(--rule);align-items:center}.rate:last-child{border:0}
@@ -131,9 +150,10 @@ section.chars h2{margin-bottom:14px}
         <div class="pane" data-p="pob">
           <form id="pobform">
           <textarea name="code" rows="4" aria-label="Build code" placeholder="Paste a PoB2 build code (Import/Export Build → Generate → Copy) or a pobb.in link" required></textarea>
-          <input name="cname" maxlength="40" autocomplete="off" aria-label="Character name" placeholder="Character name (optional: build codes don't include it)">
+          <input name="cname" maxlength="23" autocomplete="off" aria-label="Character name" placeholder="Character name (optional: build codes don't include it)">
           <label class="lgask"><span><b>Which league is this character in?</b> <small>Build codes don't specify the league.</small></span><select name="league" id="implg"></select></label>
-          <div class="irow"><button class="btn primary">Show prices</button></div>
+          <div class="irow"><button class="btn primary">Show prices</button>
+            <label class="nolist" data-dev hidden title="Characters priced here show on the Recently priced list, by name. Tick this to keep this one off it; its link still works for anyone you send it to."><input type="checkbox" name="nolist"> Don't list this character</label></div>
           <p class="err" id="poberr" role="alert" hidden></p>
           </form>
         </div>
@@ -151,6 +171,12 @@ section.chars h2{margin-bottom:14px}
             <p>Pick a character from your account instead of pasting a build code. This needs an approved app from Grinding Gear Games, and GGG isn't accepting new applications right now. Until then, use a <button class="lnk" data-go="pob">PoB code</button> or <button class="lnk" data-go="item">item text</button>.</p>
           </div>
         </div>
+      </div>
+      <div class="recent" id="recent" hidden aria-labelledby="rch">
+        <h2 id="rch">Recently priced</h2>
+        <div id="rcmod" hidden><input id="rctok" type="password" autocomplete="off" aria-label="Moderation token" placeholder="Moderation token"></div>
+        <ol id="rclist"></ol>
+        <button class="lnk" id="rcmore" hidden>Show more</button>
       </div>
       <p class="how">Uniques use live poe.ninja prices. Rares use similar listings on the trade site. <a href="pricing" style="white-space:nowrap">How pricing works</a></p>
     </section>
@@ -226,6 +252,8 @@ Cost.boot("index.html", async T => {
       char.league = f.league.value;
       if (f.cname.value.trim()) { char.name = f.cname.value.trim(); char.named = true; }
       { const id = CostPoB.save(char, f.code.value);
+        // the "don't list" box: remembered with the character, so updates and re-prices keep it off the list too
+        if (Cost.listOn) { if (f.nolist.checked) localStorage.setItem("cost.nolist." + id, "1"); else localStorage.removeItem("cost.nolist." + id); }
         showLeague(char.league);
         // just imported: the character page starts pricing its rares right away if the helper is installed
         sessionStorage.setItem("cost.fresh", JSON.stringify({ id, at: Date.now() }));
@@ -240,6 +268,7 @@ Cost.boot("index.html", async T => {
       <span class="k">7-day trend, 1 Divine in ex</span><span>${T.spark((s.currency.find(c => c.id === "exalted") || {}).spark, { invert: true, w: 52, h: 16 })}</span></div>`).join("")
     + `<div class="rate"><span class="foot">poe.ninja · updated ${T.ago(rates[0][1].fetched)}</span></div>`;
   CostPoB.dedupe();
+  recentList(T);
   // saved characters, with the gear value the character page last worked out for this league
   const mine = CostPoB.list();
   const ART = ["weapon", "offhand", "helmet", "body", "gloves", "boots", "amulet", "ring1", "ring2", "belt"];
@@ -258,6 +287,32 @@ Cost.boot("index.html", async T => {
     CostPoB.forget(id); T.emit(); };
   document.querySelector("#addc").onclick = () => setTimeout(() => document.querySelector("#pobform textarea").focus({ preventScroll: true }), 0);
 });
+// Recently priced (dev only for now): characters whose page asked to be listed, newest first. 8 rows (5 on a phone),
+// "Show more" for the rest. With #mod in the address and the moderation token typed in, each row gets a remove button.
+async function recentList(T) {
+  const box = document.querySelector("#recent");
+  if (!T.listOn || !T.live || box.dataset.at && Date.now() - box.dataset.at < 60000) return;
+  box.dataset.at = Date.now();
+  let rows = [];
+  try { const r = await fetch(`${T.live.api}/v1/recent`, { signal: AbortSignal.timeout(6000) }); if (r.ok) rows = (await r.json()).rows || []; } catch {}
+  if (!rows.length) { box.hidden = true; return; }
+  const mod = location.hash === "#mod";
+  document.querySelector("#rcmod").hidden = !mod;
+  document.querySelector("#rclist").innerHTML = rows.map((c, i) => { const col = T.clsColor(c.base || c.cls, c.cls);
+    return `<li class="${i >= 8 ? "more" : i >= 5 ? "mid" : ""}"><a href="character.html?lg=${c.hc || c.died ? "hc" : "sc"}#s=${encodeURIComponent(c.id)}">
+      <span class="rn"><span class="rlg ${c.hc ? "hc" : "sc"}">${c.hc ? "HC" : "SC"}</span>${T.esc(c.name)}</span>
+      <span class="rb">${c.level ? "Lv " + T.esc(c.level) + " " : ""}<span${col ? ` style="color:${col}"` : ""}>${T.esc(c.cls || "")}</span></span>
+      <span class="rv">${T.price(c.total)}</span><span>${c.conf ? T.wordBars(c.conf.word) : ""}</span><span class="ra">${c.at ? T.ago(c.at) : ""}</span></a>
+      ${mod ? `<button class="lnk rrm" data-hide="${T.esc(c.id)}">remove</button>` : ""}</li>`; }).join("");
+  const more = document.querySelector("#rcmore");
+  more.hidden = rows.length <= 5; more.classList.toggle("wide", rows.length <= 8);
+  more.onclick = () => { box.classList.add("all"); more.hidden = true; };
+  document.querySelector("#rclist").onclick = async e => { const b = e.target.closest("[data-hide]"); if (!b) return;
+    const tok = document.querySelector("#rctok").value.trim(); if (!tok) return document.querySelector("#rctok").focus();
+    const r = await fetch(`${T.live.api}/v1/recent/${b.dataset.hide}/hide`, { method: "POST", headers: { Authorization: "Bearer " + tok } }).catch(() => null);
+    if (r && r.ok) b.closest("li").remove(); else b.textContent = "not removed (check the token)"; };
+  box.hidden = false;
+}
 // keep the import League pickers in step with the SC/HC toggle
 Cost.onChange(T => { const id = T.snap.league; ["#implg", "#itemlg"].forEach(s => { const el = document.querySelector(s); if (el && [...el.options].some(o => o.value === id)) el.value = id; }); });
 </script>
