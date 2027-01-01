@@ -239,15 +239,19 @@
           <label class="ukeep"><input type="checkbox" id="unouniq"${st.nouniq ? " checked" : ""}> Don't suggest uniques</label>
           ${items.some((it) => impOf(it).length) ? `<label class="ukeep" title="An upgrade must have the same implicits as the item it replaces, at your roll or better. On by default from level 65."><input type="checkbox" id="uimp"${keepImp ? " checked" : ""}> Keep my items' implicits</label>` : ""}
           ${CS?.res ? `<label class="ukeep" title="Uses the resistances PoB worked out for this character"><input type="checkbox" id="usafe"${safeOnly ? " checked" : ""}> Hide items that would uncap a resistance</label>` : ""}
+          ${items.some((it) => !Array.isArray(it.imp)) || (!CS && !ctx.paste) ? `<ul class="unote ubul">
+            ${items.some((it) => !Array.isArray(it.imp)) ? "<li>Imported before implicits were kept: import this character again to count them.</li>" : ""}
+            ${!CS && !ctx.paste ? "<li>Import this character again to see gains as a share of its life and which swaps would uncap a resistance.</li>" : ""}
+          </ul>` : ""}
+          <details class="uhow"><summary>How upgrades are picked</summary>
           <ul class="unote ubul">
             <li>Shows the strongest items within your price, of the same armour type as yours${ctx.level ? `, wearable ${ahead() ? "by level " + Math.min(100, ctx.level + ahead()) : "now (level " + ctx.level + ")"}` : ""}.</li>
             ${st.goal === "all" ? "<li>Life, resistance and energy shield count together, so one may drop a little. Armour counts all its energy shield, not just the mod.</li>" : ""}${st.goal === "dps" ? "<li>The weapon's own physical DPS, not your skills' damage.</li>" : ""}
             <li>Life and resistance from runes isn't counted, yours or theirs: you socket your own.</li>
             ${keeps.length ? `<li>Always kept: ${keeps.join(", ")}.</li>` : ""}
-            ${items.some((it) => !Array.isArray(it.imp)) ? "<li>Imported before implicits were kept: import this character again to count them.</li>" : ""}
-            ${!CS && !ctx.paste ? "<li>Import this character again to see gains as a share of its life and which swaps would uncap a resistance.</li>" : ""}
             <li>Listings sell and change: check an item on the trade site before buying.</li>
           </ul>
+          </details>
         </details>
         ${ctx.RO ? `<p class="unote">Upgrades search with your own trade login: import the character to use them.</p>`
           : !hv ? `<p class="unote">${T.helperNeed()}</p>`
