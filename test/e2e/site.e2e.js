@@ -641,6 +641,30 @@ test("with the helper, a fresh import prices its rares; prices carry their evide
   await ctx.close();
 });
 
+test("flasks and charms stay out of the automatic run and of Re-price all; their own button prices them", async () => {
+  const { ctx, page, errors } = await open({ helper: true });
+  await page.goto(server.url + "/");
+  await page.fill("textarea[name=code]", F.POB_CODE_FLASK);
+  await page.fill("input[name=cname]", "Flask Exile");
+  await page.click("#pobform .btn.primary");
+  await page.waitForURL(/character\.html\?c=pob-/);
+  await page.waitForFunction(() => /6 of 7 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
+  await page.waitForSelector("#repriceall");                                   // the main button has moved on: nothing "left to price"
+  assert.equal(await page.evaluate(() => window.__helperJobs.length), 5);      // the five rares; the flask was not searched
+  assert.match(await page.innerText("#repriceall"), /Re-price all 5/);
+  assert.match(await page.innerText("#todo [data-fc]"), /Price flasks & charms \(1\)/);
+  await page.click("#todo [data-fc]");
+  await page.waitForFunction(() => /7 of 7 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
+  assert.equal(await page.evaluate(() => window.__helperJobs.length), 6);
+  assert.equal(await page.evaluate(() => window.__helperJobs[5].force), false);
+  await page.waitForSelector("#priced .ig-h [data-fc]");                       // priced: a quiet re-price link on the group's heading
+  await page.click("#priced .ig-h [data-fc]");
+  await page.waitForFunction(() => window.__helperJobs.length === 7);
+  assert.equal(await page.evaluate(() => window.__helperJobs[6].force), true);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("Recently priced (dev and local only): the home page lists characters; 'Don't list this character' keeps one off", async () => {
   const { ctx, page, errors, calls } = await open();
   await page.goto(server.url + "/");

@@ -33,6 +33,8 @@ ${ITEMS.map(([slot], i) => `<Slot name="${slot}" itemId="${i + 1}"/>`).join("\n"
 const pack = (xml) => zlib.deflateSync(Buffer.from(xml)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const POB_CODE = pack(XML);
 // the same character two levels later with one item swapped, and somebody else's character (another class)
+// the same build with a magic life flask on the belt (flasks and charms are left out of the automatic pricing run)
+const POB_CODE_FLASK = pack(XML.replace("<ItemSet id=\"1\">", item(7, "Rarity: MAGIC\nSeething Ultimate Life Flask of the Abundant\nUltimate Life Flask\nItem Level: 80\nLevelReq: 60\nImplicits: 0\n{prefix}55% increased Amount Recovered\n{suffix}32% increased Charges") + "\n<ItemSet id=\"1\">\n<Slot name=\"Flask 1\" itemId=\"7\"/>"));
 const POB_CODE_LATER = pack(XML.replace('level="88"', 'level="90"').replace("The Black Cat", "The Black Dog"));
 const POB_CODE_OTHER = pack(XML.replace('className="Mercenary"', 'className="Witch"'));
 
@@ -123,4 +125,4 @@ const HELPER = `(() => {
   });
 })();`;
 
-module.exports = { POB_CODE, POB_CODE_LATER, POB_CODE_OTHER, ITEM_TEXT, api, HELPER, COMPS, UPGRADES, SHARES };
+module.exports = { POB_CODE, POB_CODE_LATER, POB_CODE_FLASK, POB_CODE_OTHER, ITEM_TEXT, api, HELPER, COMPS, UPGRADES, SHARES };

@@ -264,7 +264,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .vl .vbar{grid-column:2/-1;height:4px;background:var(--rule);border-radius:2px;overflow:hidden}.vl .vbar span{display:block;height:100%;background:var(--u)}
 .vl li.r-rare .vbar span{background:var(--rare)}.vl li.r-magic .vbar span{background:var(--magic)}
 .vl .tr{font-weight:600;font-size:.95rem;white-space:nowrap;color:var(--ink-2);cursor:pointer}
-.vl .st{color:var(--ink-2)}.vl li.empty{display:block;color:var(--ink-3);padding:12px 4px}
+.vl .st{color:var(--ink-2)}.vl li.empty{display:block;color:var(--ink-3);padding:12px 4px}.vl li.fcrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ig-h .lnk{font-weight:400;font-size:.88rem}
 .spin{display:inline-block;animation:spin 1.4s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 
 /* below the lists: confidence mix, SC/HC comparison, paid vs market, crafting floor */
@@ -1070,17 +1070,23 @@ Cost.boot("character.html", async T => {
   // a run belongs to the league it was started in: with the other league on screen its progress marks would sit on
   // items that are getting no price here (reported as "9 of 13 priced, but every item still shows ?")
   const HERE = !RUN.league || RUN.league === T.snap.league, ST = HERE ? RUN.state : {}, RUNNING = RUN.active && HERE;
-  const unpriced = priced.filter((p, i) => p.div == null && ST[i] !== "none");
+  // Flasks and charms are a few chaos each yet made up a quarter of all searches, and pushed a full character past
+  // the trade site's five-minute search limit. They are left out of the automatic run and of "Re-price all", and
+  // have their own button in the price list. One already priced (by someone else's search) shows as usual.
+  const MINOR = p => /^(flask|charm)/.test(p.it.slot);
+  const unpriced = priced.filter((p, i) => p.div == null && ST[i] !== "none" && !MINOR(p));
   const runDone = Object.values(RUN.state).filter(v => v === "done" || v === "none").length;
   const live = priced.map((p, i) => ({ p, i })).filter(x => x.p.it._live && x.p.it.rarity !== "unique");
   const liveAt = live.map(x => x.p.it._live.price?.at).filter(Boolean);
   const oldest = liveAt.length ? Math.min(...liveAt) : null;
   const later = liveAt.filter(t => t - oldest > 3600e3).length;   // priced an hour or more after the oldest: "Rares priced 2 h ago, 1 updated just now"
   const canRun = apiOK && !RUN.active;
+  const mainLive = live.filter(x => !MINOR(x.p)), fcLive = live.filter(x => MINOR(x.p));
+  const fcTodo = fcLive.filter(x => x.p.div == null && ST[x.i] !== "none");
   const go = RUN.active ? `<button class="btn" disabled><span class="spin">⧗</span><span class="l">Pricing ${runDone} of ${RUN.total}${HERE ? "" : (RUN.league.startsWith("HC ") ? " in HC" : " in SC")}…</span><span class="s">${runDone}/${RUN.total}</span></button>`
     : !apiOK ? (unpriced.length ? `<span class="warn">Pricing service unreachable: use “check trade” on each item</span>` : "")
     : unpriced.length ? `<button class="btn primary" id="autoprice">${T.mark()}<span class="l">Price ${unpriced.length} item${unpriced.length > 1 ? "s" : ""} automatically</span><span class="s">Price ${unpriced.length}</span></button>`
-    : `${live.length ? `<button class="btn primary" id="repriceall" title="Search the trade site again for every rare and magic item">${T.mark()}<span class="l">Re-price all ${live.length}</span><span class="s">Re-price</span></button>` : ""}${!RO && T.beta ? `<button class="btn primary upgo" data-goup title="Find better items for each slot within your budget"><span class="upar">▲</span><span class="l">Find upgrades</span><span class="s">Upgrades</span></button>` : ""}`;
+    : `${mainLive.length ? `<button class="btn primary" id="repriceall" title="Search the trade site again for every rare and magic item (flasks and charms have their own button in the price list)">${T.mark()}<span class="l">Re-price all ${mainLive.length}</span><span class="s">Re-price</span></button>` : ""}${!RO && T.beta ? `<button class="btn primary upgo" data-goup title="Find better items for each slot within your budget"><span class="upar">▲</span><span class="l">Find upgrades</span><span class="s">Upgrades</span></button>` : ""}`;
   const when = oldest ? `<span class="pstamp" title="Rare prices come from trade searches; uniques and currency from poe.ninja, refreshed hourly">Rares priced ${T.ago(oldest)}${later ? `, ${later} updated ${T.ago(Math.max(...liveAt))}` : ""}${unpriced.length && canRun && live.some(x => x.p.it._live.price) ? ` · <button class="lnk" id="repriceall">re-price all</button>` : ""}</span>` : "";
   const dB = B && total ? (B.total - total) / total * 100 : 0;
   document.querySelector("#band").innerHTML = `<div class="wrap">
@@ -1110,16 +1116,17 @@ Cost.boot("character.html", async T => {
     if (T.live.helper.version) { tipHide(); startPricing(T, T.snap.league, jobs, names); }
     else document.querySelector("#setup").showModal();
   };
-  const priceAll = () => runJobs(priced.map((p, i) => ({ p, i })).filter(x => x.p.div == null && x.p.it._live && ST[x.i] !== "none"), false);
+  const priceAll = () => runJobs(priced.map((p, i) => ({ p, i })).filter(x => x.p.div == null && x.p.it._live && ST[x.i] !== "none" && !MINOR(x.p)), false);
+  const priceFC = () => runJobs(fcTodo.length ? fcTodo : fcLive, !fcTodo.length);   // unpriced ones, or a re-price when all have a price
   // a character just imported starts pricing by itself when the helper is installed (once; the import was the click)
   try { const fr = JSON.parse(sessionStorage.getItem("cost.fresh") || "null");
     if (fr && (fr.id !== key || Date.now() - fr.at > 20000)) sessionStorage.removeItem("cost.fresh");
     else if (fr && T.live.helper.version && apiOK && !RUN.active && !RO) {
       sessionStorage.removeItem("cost.fresh");
-      if (priced.some((p, i) => p.div == null && p.it._live && ST[i] !== "none")) setTimeout(priceAll, 300);
+      if (priced.some((p, i) => p.div == null && p.it._live && ST[i] !== "none" && !MINOR(p))) setTimeout(priceAll, 300);
       else if (sessionStorage.getItem(gyPend)) setTimeout(() => T.emit(), 0);      // nothing to price: send the waiting Graveyard entry now
     } } catch {}
-  const repriceAll = () => runJobs(live, true);
+  const repriceAll = () => runJobs(mainLive, true);
   // ...the click that made the page reload for fresh searches (see runJobs)
   try { const rs = JSON.parse(sessionStorage.getItem("cost.resume") || "null"); sessionStorage.removeItem("cost.resume");
     if (rs && rs.id === key && Date.now() - rs.at < 30000 && T.live.helper.version && apiOK && !RUN.active && !RO)
@@ -1179,13 +1186,14 @@ Cost.boot("character.html", async T => {
   const groupOf = i => /^jewel/.test(priced[i].it.slot) ? "Jewels" : /^(flask|charm)/.test(priced[i].it.slot) ? "Flasks & charms" : "Gear";
   const groups = ["Gear", "Jewels", "Flasks & charms"].map(g => ({ g, ids: order.filter(i => groupOf(i) === g) })).filter(x => x.ids.length);
   document.querySelector("#priced").innerHTML = groups.map(({ g, ids }) =>
-    `${groups.length > 1 ? `<h3 class="ig-h">${T.esc(g)} <span class="num">${ids.length} · ${T.price(ids.reduce((s, i) => s + priced[i].div, 0))}</span></h3>` : ""}<ul class="vl cards">${ids.map(card).join("")}</ul>`).join("")
+    `${groups.length > 1 ? `<h3 class="ig-h">${T.esc(g)} <span class="num">${ids.length} · ${T.price(ids.reduce((s, i) => s + priced[i].div, 0))}</span>${g === "Flasks & charms" && canRun && !RO && fcLive.length && !fcTodo.length ? ` <button class="lnk" data-fc>re-price</button>` : ""}</h3>` : ""}<ul class="vl cards">${ids.map(card).join("")}</ul>`).join("")
     || `<ul class="vl"><li class="empty">Nothing priced yet.</li></ul>`;
   document.querySelector("#todo").innerHTML = todo.map(i => { const p = priced[i], st = ST[i];
     return `<li class="r-${p.it.rarity}" data-slot="${T.esc(p.it.slot)}">${CostIcons.cell(p.it, T)}
       <span class="who"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}</a><span class="sub">${LABEL[p.it.slot]} · ${T.esc(p.it.base)}${st ? ` · <span class="st">${st === "searching" ? '<span class="spin">⧗</span> searching…' : st === "queued" ? "queued" : st === "none" ? "no listings found" : ""}</span>` : ""}${B && B.r[i].div != null ? ` · ${B.lab} ${B.fmt(B.r[i].div)}` : ""}</span></span>
-      <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("") || `<li class="empty allp"><span class="ok">✓</span> Every item on this character has a price.${live.length ? ` Rares priced ${T.ago(oldest)}.` : ""}${live.length && apiOK && !RUN.active ? ` <button class="lnk" id="repriceall2">Re-price all</button>` : ""}${!RO ? `<button class="upnext" data-goup><span class="upar">▲</span> <b>Next: find upgrades</b><small>better gear for each slot, best deals first</small><span class="chev">›</span></button>` : ""}</li>`;
+      <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("")+ (fcTodo.length && canRun && !RO ? `<li class="empty fcrow"><button class="btn sm" data-fc>${T.mark()} Price flasks &amp; charms (${fcTodo.length})</button><span class="sub">Cheap, so they wait for your click</span></li>` : "") || `<li class="empty allp"><span class="ok">✓</span> Every item on this character has a price.${live.length ? ` Rares priced ${T.ago(oldest)}.` : ""}${live.length && apiOK && !RUN.active ? ` <button class="lnk" id="repriceall2">Re-price all</button>` : ""}${!RO ? `<button class="upnext" data-goup><span class="upar">▲</span> <b>Next: find upgrades</b><small>better gear for each slot, best deals first</small><span class="chev">›</span></button>` : ""}</li>`;
   document.querySelector("#repriceall2")?.addEventListener("click", repriceAll);
+  document.querySelectorAll("[data-fc]").forEach(b => b.onclick = priceFC);
   // right-hand column: "Prices" | "Upgrades" (remembered in this browser)
   // (T.beta is on for everyone since Upgrades left beta)
   // A share link can carry its sharer's last upgrade scan: a visitor sees that (read-only) whether or not Beta is on,
