@@ -168,7 +168,8 @@
           ${losses ? `<div class="uloss">${losses}</div>` : ""}
           ${you ? `<div class="uyou">${you}</div>` : ""}
           <div class="ufoot"><details class="umods"><summary>Mods</summary>${sideM.length ? `<ul class="uside">${sideM.map(([m, c]) => `<li class="${c}">${T.esc(plain(m))}</li>`).join("")}</ul>` : ""}<ul>${mods.map((m) => `<li>${T.esc(plain(m))}</li>`).join("")}</ul></details>
-            ${SH ? "" : `<span class="${l.online ? "on" : "off"}" title="${l.online ? "Seller online" : "Seller offline"}">${l.online ? "●" : "○"}</span>`}
+            ${SH ? "" : l.instant ? `<span class="uinst" title="Bought on the spot through the trade site; the seller need not be online">Instant buyout</span>`
+              : `<span class="${l.online ? "on" : "off"}" title="${l.online ? "Seller online" : "Seller offline"} (an in-person trade)">${l.online ? "●" : "○"}</span>`}
             <a class="btn sm utr" href="https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}/${encodeURIComponent(R(it.slot).searchId)}" target="_blank" rel="noopener" data-one="${T.esc(it.slot)}" data-iid="${T.esc(l.iid || "")}">Trade ↗</a></div>
         </li>`;
       };

@@ -754,6 +754,10 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   const tipName = await page.textContent("#tip .tt-h .nm"), cardName = await page.textContent("#upg .ucard .unm");
   assert.equal(cardName, tipName + " Woven Cap");                             // the row names the base type beside the item's name
   assert.equal(await page.textContent("#upg .ucard .umods summary"), "Mods");
+  // an instant buyout says so and shows no seller dot; an in-person listing keeps the dot
+  assert.ok(await page.locator("#upg .ucard .uinst").count() > 0);
+  assert.equal(await page.locator("#upg .ucard:has(.uinst) .ufoot :is(.on, .off)").count(), 0);
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll("#upg .ucard .ufoot")].every((f) => f.querySelectorAll(".uinst, .on, .off").length === 1)));
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#upg .ucard .umods ul")].slice(0, 2).map((u) => u.className + ":" + [...u.children].map((l) => l.textContent).join("|"))),
     ["uside:+12% to Cold Resistance|+20% to Maximum Quality", ":+190 to maximum Life|+40% to Fire Resistance|60% increased Evasion Rating"]);   // rune and implicit lines first, then the item's own mods
   assert.match(await page.textContent("#tip .tt-b"), /to maximum Life/);
