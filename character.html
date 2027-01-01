@@ -572,8 +572,10 @@ function paintPricer() {
     const found = Object.values(RUN.state).filter(v => v === "done").length;
     $("#pnow").textContent = RUN.msg ? RUN.msg : `Done: ${found} of ${total} priced${RUN.took ? " in " + span(RUN.took) : ""}`;
     // a clean finish fades out; a problem stays until the player closes it or retries
-    // (20 s, and never while the pointer is on the card or its Details are open: people want to read how it went)
-    if (!RUN.msg && !RUN.bad) { const bye = () => { if (pricer.matches(":hover") || $("#pdet").open) { pricerHide = setTimeout(bye, 4000); return; }
+    // (20 s; it stays while the pointer is on the card, and with Details open until 45 s after the card was last
+    // touched. Open Details alone used to keep it up for good, which read as a card that would not close.)
+    if (!RUN.msg && !RUN.bad) { pricer._touch = Date.now();
+      const bye = () => { if (pricer.matches(":hover") || ($("#pdet").open && Date.now() - pricer._touch < 45000)) { pricerHide = setTimeout(bye, 2000); return; }
       pricer.classList.add("out"); pricerHide = setTimeout(() => { pricer.hidden = true; }, 520); }; pricerHide = setTimeout(bye, 20000); }
   }
 }
@@ -637,6 +639,7 @@ function retryRest() {
 }
 document.querySelector("#pretry").addEventListener("click", () => { RUN.autoRetried = false; retryRest() || (RUN.retry && RUN.retry()); });
 document.querySelector("#pstop").addEventListener("click", () => window.postMessage({ source: "coe-page", type: "stop" }, location.origin));
+["pointermove", "pointerdown", "wheel", "keydown"].forEach(ev => pricer.addEventListener(ev, () => { pricer._touch = Date.now(); }, { passive: true }));
 document.querySelector("#pclose").addEventListener("click", () => { clearTimeout(pricerHide); pricer.hidden = true; });
 document.querySelector("#pcopy").addEventListener("click", async (e) => {
   const info = { at: new Date().toISOString(), helper: document.documentElement.dataset.coeHelper || null, ua: navigator.userAgent, log: RUN.log, events: (window.__coeEvents || []).slice(-80) };
