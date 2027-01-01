@@ -251,6 +251,7 @@ test("re-pricing from a tab left open reloads first, so it runs today's searches
   await importPob(page);
   await page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
   await page.waitForSelector("#repriceall");
+  assert.match(await page.evaluate(() => document.querySelector("#plog").textContent), /done in \d+ s/);   // Details say how long the run took
   const first = await page.evaluate(() => { window.__sameTab = true; const n = window.__helperJobs.length; window.__loadedAt = Date.now() - 11 * 60e3; return n; });   // as if opened 11 minutes ago
   await page.click("#repriceall");
   await page.waitForFunction(() => !window.__sameTab && (window.__helperJobs || []).length >= 5, null, { timeout: 15000 });   // reloaded, then all five ran

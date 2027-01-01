@@ -541,6 +541,7 @@ const srcLabel = (p) => p.src === "ninja" ? "poe.ninja" : p.src === "est" ? "tra
 const pricer = document.querySelector("#pricer");
 let pricerHide = null, ticker = null;
 const hhmmss = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const span = (ms) => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
 function logLine(text) { RUN.log.push(`${hhmmss()} ${text}`); if (RUN.log.length > 200) RUN.log.shift(); }
 function waitText() {
   const left = Math.max(0, Math.ceil((RUN.until - Date.now()) / 1000));
@@ -569,9 +570,9 @@ function paintPricer() {
   if (RUN.active) $("#pnow").textContent = RUN.until > Date.now() ? waitText() : RUN.cur != null ? `Searching: ${RUN.names[RUN.cur] || "item"}` : "Starting the helper…";
   else {
     const found = Object.values(RUN.state).filter(v => v === "done").length;
-    $("#pnow").textContent = RUN.msg ? RUN.msg : `Done: ${found} of ${total} priced`;
+    $("#pnow").textContent = RUN.msg ? RUN.msg : `Done: ${found} of ${total} priced${RUN.took ? " in " + span(RUN.took) : ""}`;
     // a clean finish fades out; a problem stays until the player closes it or retries
-    if (!RUN.msg && !RUN.bad) pricerHide = setTimeout(() => { pricer.classList.add("out"); pricerHide = setTimeout(() => { pricer.hidden = true; }, 520); }, 2200);
+    if (!RUN.msg && !RUN.bad) pricerHide = setTimeout(() => { pricer.classList.add("out"); pricerHide = setTimeout(() => { pricer.hidden = true; }, 520); }, 5000);
   }
 }
 let T_ESC = (s) => s;
@@ -586,6 +587,7 @@ function startPricing(T, league, jobs, names) {
   if (jobs.some(j => j.force)) RUN.state = {};   // a re-price counts only the items it searches
   RUN.jobs = jobs; RUN.names = names; RUN.total = jobs.length + settled;
   if (!RUN.retrying) RUN.autoRetried = false;   // a run the player started gets its own automatic retry
+  if (!RUN.retrying) { RUN.t0 = Date.now(); RUN.waited = 0; RUN.took = 0; }   // a retry carries on the same clock
   RUN.retrying = false; RUN.T = T; RUN.league = league;
   RUN.active = true; RUN.msg = ""; RUN.bad = false; RUN.until = 0; RUN.why = null; RUN.cur = null; RUN.last = Date.now();
   jobs.forEach(j => { if (j.force || !["done", "none"].includes(RUN.state[j.index])) RUN.state[j.index] = "queued"; });
@@ -595,6 +597,7 @@ function startPricing(T, league, jobs, names) {
   // once a second: tick the countdown; if the helper goes quiet well past any pause it announced, say so
   ticker = setInterval(() => {
     if (!RUN.active) return clearInterval(ticker);
+    if (RUN.until > Date.now()) RUN.waited += 1000;   // time spent sitting out the trade site's limits
     const quiet = Date.now() - Math.max(RUN.last, RUN.until);
     if (quiet > 45000) {
       logLine("no word from the helper for 45 s");
@@ -616,7 +619,8 @@ function startPricing(T, league, jobs, names) {
       logLine(`${RUN.names[j.index] || "item"}: ${ev.prices?.length ? `${ev.total} listings, priced` : "no comparable listings"}${ev.mode === "loose" ? " (wider search)" : ev.mode === "widest" ? " (widest search)" : ev.mode === "tight" ? " (tighter search)" : ev.mode === "mid" ? " (middle search)" : ""}${ev.cached ? " (helper reused its earlier search: update the helper to 0.2.4 to re-price)" : ""}`); }
     if (ev.type === "stopped") { logLine(`stopped: ${ev.code} ${ev.message}`); stopRun(ev.code === "user" ? "Stopped. Retry the rest whenever you like." : ev.message + (ev.retry ? ` Try again in ${ev.retry} s.` : ""), ev.code !== "user"); }
     if (ev.type === "disconnected" && RUN.active) { logLine("helper disconnected"); stopRun("The helper stopped (the browser may have paused it). Retry the rest.", true); }
-    if (ev.type === "done") { logLine("done"); stopRun("", false); }
+    if (ev.type === "done") { RUN.took = Date.now() - RUN.t0;
+      logLine(`done in ${span(RUN.took)}${RUN.waited >= 5000 ? `, ${span(RUN.waited)} of it waiting for GGG's limits` : ""}`); stopRun("", false); }
     T.emit(); paintPricer();
   });
 }
