@@ -88,12 +88,14 @@
       // what a search was run with: results found with other settings (or by the old cheapest-first search) are due again
       // how far above the character's level gear may be: 5 levels (a session's worth) or 0, "wearable now"
       const ahead = () => (st.wear === 0 ? 0 : 5);
-      const cfg = (g = st.goal) => [st.gain, st.budget, st.keep && g !== "all" && g !== "res" ? 1 : 0, st.nouniq ? 1 : 0, ahead()].join("|");
+      const JEWELLERY = /^(ring\d*|amulet)$/;                 // "Keep base types" applies to these slots only
+      const cfg = (g = st.goal, slot = "") => [st.gain, st.budget, st.keep && g !== "all" && g !== "res" ? 1 : 0, st.nouniq ? 1 : 0, ahead()].join("|") + (st.base && JEWELLERY.test(slot) ? "|base" : "");
       // A weapon has no life or resistance to beat. Under those goals it is searched by its own physical DPS, so
       // one Scan covers every slot (a wand or staff has none to beat and gets a plain note instead).
       const hasPhys = (it) => it.slot === "weapon" && !SH && !ctx.RO && T.weapon && T.weapon(it)?.pdps > 0;
       const G = (it) => (["all", "life", "res"].includes(st.goal) && hasPhys(it) ? "dps" : st.goal);
-      const due = (r, g = st.goal) => !r || r.goal !== g || r.rescored || r.cfg !== cfg(g);
+      const nShown = (slot) => (UP.more && UP.more.slot === slot ? UP.more.n : 4);   // cards shown in an open slot: "Show more" adds eight
+      const due = (r, g = st.goal, slot = "") => !r || r.goal !== g || r.rescored || r.cfg !== cfg(g, slot);
       const goalName = (g) => GOALS.find((x) => x[0] === g)[1];
       // "+30 life, +25% res" for the combined goal; "+41 life (+59%)" for one stat
       // one stat: with the character's totals, a life or ES gain reads as a share of the character's own ("+197 life,
@@ -176,7 +178,7 @@
       const row = (x) => {
         const r = x.r, b = best(x), open = UP.open === x.it.slot && x.list.length;
         const stale = r && r.goal !== x.g;
-        const old = r && !stale && due(r, x.g);     // same goal, other settings
+        const old = r && !stale && due(r, x.g, x.it.slot);     // same goal, other settings
         const st2 = UP.busy && UP.state?.[x.it.slot];
         const hid = r && !stale ? better(r).length - x.list.length : 0;     // better, but would uncap a resistance
         const why = r && !stale && !x.list.length ? (r.err ? "couldn't read the results" : !r.total ? "nothing better listed"
@@ -195,8 +197,8 @@
           ${!UP.busy && ok && !ctx.RO ? `<button data-go="${T.esc(x.it.slot)}" class="ugo${old ? " due" : ""}" title="${old ? "Settings changed since this search: search again" : r && !stale ? "Search again" : "Find upgrades for this slot"}" aria-label="${r && !stale ? "Search again" : "Find upgrades"}">${r && !stale ? "↻" : "Search"}</button>` : ""}
           ${open ? `<div class="unow">${r?.now ? T.esc(nowTxt(r.now, x.g)) : ""} · ${x.list.length} better found${r.mode === "cheap" ? " (cheapest first)" : ""}${hid ? ` · ${hid} more would uncap a resistance` : ""}</div>
             <div class="usort"><span class="seg useg">${[["value", "Best value", "Most gained for the price"], ["gain", "Biggest gain", ""], ["cheap", "Cheapest", ""]].map(([k, t, tip]) => `<button aria-pressed="${UP.sort === k}" data-sort="${k}"${tip ? ` title="${tip}"` : ""}>${t}</button>`).join("")}</span></div>
-            <ul class="ucards">${x.list.slice(0, UP.all === x.it.slot ? 12 : 4).map((c) => card(c, x.it)).join("")}</ul>
-            ${x.list.length > 4 && UP.all !== x.it.slot ? `<button class="lnk umore" data-all="${T.esc(x.it.slot)}">Show ${Math.min(12, x.list.length) - 4} more</button>` : ""}` : ""}
+            <ul class="ucards">${x.list.slice(0, nShown(x.it.slot)).map((c) => card(c, x.it)).join("")}</ul>
+            ${x.list.length > nShown(x.it.slot) ? `<button class="lnk umore" data-all="${T.esc(x.it.slot)}">Show ${Math.min(8, x.list.length - nShown(x.it.slot))} more</button><span class="muted umoreof"> of ${x.list.length - nShown(x.it.slot)}</span>` : ""}` : ""}
         </li>`;
       };
       // across slots: the three best buys for this goal, and what taking every slot's best would add
@@ -208,11 +210,11 @@
       // a resistance under its cap matters more than anything this panel can add: say so
       const low = CS?.res ? ELE.filter((k) => CS.res[k] && CS.res[k][0] < 75 && !CS.res[k][1]).map((k) => `${k} ${CS.res[k][0]}%`) : [];
       const lowHtml = low.length && st.goal !== "res" ? `<p class="unote ulow">Your ${low.join(", ")} resistance is under the 75% cap. <button class="lnk" data-goal="res">Search for resistances</button></p>` : "";
-      const todo = rows.filter((x) => !x.skip && due(x.r, x.g));
+      const todo = rows.filter((x) => !x.skip && due(x.r, x.g, x.it.slot));
       const n = todo.length || rows.filter((x) => !x.skip).length;
-      const olds = rows.some((x) => x.r && x.r.goal === x.g && due(x.r, x.g));
+      const olds = rows.some((x) => x.r && x.r.goal === x.g && due(x.r, x.g, x.it.slot));
       const gl = GOALS.find((g) => g[0] === st.goal)[1];
-      const summary = `${gl} · best up to ${st.budget} div each · at least +${Math.round(st.gain * 100)}%${st.keep && st.goal !== "all" && st.goal !== "res" ? " · keeps your res" : ""}${st.nouniq ? " · no uniques" : ""}${ctx.level && !ahead() ? " · wearable now" : ""}`;
+      const summary = `${gl} · best up to ${st.budget} div each · at least +${Math.round(st.gain * 100)}%${st.keep && st.goal !== "all" && st.goal !== "res" ? " · keeps your res" : ""}${st.nouniq ? " · no uniques" : ""}${st.base && items.some((it) => JEWELLERY.test(it.slot)) ? " · same ring and amulet bases" : ""}${ctx.level && !ahead() ? " · wearable now" : ""}`;
       // each setting stays whole: the line breaks between settings, never inside one ("no / uniques")
       const sumHtml = summary.split(" · ").map((s, i, all) => `<span style="white-space:nowrap">${T.esc(s)}${i < all.length - 1 ? " ·" : ""}</span>`).join(" ");
       const keeps = [st.goal !== "all" && st.goal !== "life" && "at least half an item's life",
@@ -231,6 +233,7 @@
           ${ctx.level ? `<div class="uopt"><span class="ul">Wearable</span>${chips("wear", [0, 5], ahead(), (v) => (v ? "within 5 levels" : "now"))}</div>` : ""}
           ${st.goal !== "all" && st.goal !== "res" ? `<label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>` : ""}
           <label class="ukeep"><input type="checkbox" id="unouniq"${st.nouniq ? " checked" : ""}> Don't suggest uniques</label>
+          ${items.some((it) => JEWELLERY.test(it.slot)) ? `<label class="ukeep" title="A Sapphire Ring is only swapped for Sapphire Rings, an Unset Ring for Unset Rings: for when you need the base's implicit"><input type="checkbox" id="ubase"${st.base ? " checked" : ""}> Keep ring and amulet base types</label>` : ""}
           ${CS?.res ? `<label class="ukeep" title="Uses the resistances PoB worked out for this character"><input type="checkbox" id="usafe"${safeOnly ? " checked" : ""}> Hide items that would uncap a resistance</label>` : ""}
           <ul class="unote ubul">
             <li>Shows the strongest items within your price, of the same armour type as yours${ctx.level ? `, wearable ${ahead() ? "by level " + Math.min(100, ctx.level + ahead()) : "now (level " + ctx.level + ")"}` : ""}.</li>
@@ -269,14 +272,15 @@
       // excluding uniques: hide them from results already found now; new searches leave them out entirely
       box.querySelector("#usafe")?.addEventListener("change", (e) => { st.safe = e.target.checked; save(); rer(); });
       box.querySelector("#unouniq")?.addEventListener("change", (e) => { st.nouniq = e.target.checked; save(); rer(); });
+      box.querySelector("#ubase")?.addEventListener("change", (e) => { st.base = e.target.checked; save(); rer(); });
       box.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { UP.open = UP.open === b.dataset.open ? null : b.dataset.open; rer(); });
-      box.querySelectorAll("[data-all]").forEach((b) => b.onclick = () => { UP.all = b.dataset.all; rer(); });
-      box.querySelectorAll("[data-buy]").forEach((b) => b.onclick = () => { UP.open = b.dataset.buy; UP.all = null; rer();
+      box.querySelectorAll("[data-all]").forEach((b) => b.onclick = () => { UP.more = { slot: b.dataset.all, n: nShown(b.dataset.all) + 8 }; rer(); });
+      box.querySelectorAll("[data-buy]").forEach((b) => b.onclick = () => { UP.open = b.dataset.buy; UP.more = null; rer();
         box.querySelector(`.urow[data-slot="${CSS.escape(b.dataset.buy)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); });
       // pointing at an upgrade's name shows the item as the character sheet shows yours (phones keep the mod list)
       box.querySelectorAll("[data-tip]").forEach((h) => { if (!ctx.tip) return;
         h.addEventListener("mouseenter", () => { const [slot, iid] = h.dataset.tip.split("|"), r = R(slot), i = (r?.listings || []).findIndex((l) => (l.iid || "") === iid);
-          if (i >= 0) ctx.tip.show(h, itemCard(r.listings[i], r.scores?.[i], slot)); });
+          if (i >= 0) ctx.tip.show(h, itemCard(r.listings[i], r.scores?.[i], slot), slot); });
         h.addEventListener("mouseleave", () => ctx.tip.hide()); });
       box.querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { UP.sort = b.dataset.sort; rer(); });
       // "Trade": the trade site has no link to one listing, so search for exactly it: its base type, rarity, item level,
@@ -319,9 +323,9 @@
         UP.busy = true; UP.state = {}; UP.msg = "Building searches…"; rer();
         for (const s of slots) {
           const it = items.find((x) => x.slot === s), g = G(it);
-          try { const q = await T.live.upQuery(it, league, g, st.gain, st.budget, st.keep, st.nouniq, ahead());
+          try { const q = await T.live.upQuery(it, league, g, st.gain, st.budget, st.keep, st.nouniq, ahead(), !!st.base && JEWELLERY.test(s));
             const f = form(q);
-            jobs.push({ key: s, goal: g, ran: cfg(g), base: it.base, query: f.query, mode: f.mode, more: (q.alts || []).length - 1 > lvl, meta: q }); UP.state[s] = "queued"; }
+            jobs.push({ key: s, goal: g, ran: cfg(g, s), base: it.base, query: f.query, mode: f.mode, more: (q.alts || []).length - 1 > lvl, meta: q }); UP.state[s] = "queued"; }
           catch { /* API didn't answer for this one: skip it */ }
         }
         // nothing to search (no slot, or our API refused every item): say so rather than doing nothing

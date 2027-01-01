@@ -730,6 +730,35 @@ test("Upgrades: 'Wearable now' searches gear at the character's level, the defau
   await ctx.close();
 });
 
+test("Upgrades: 'Show more' reveals everything found, and rings and amulets can keep their base type", async () => {
+  const { page, calls } = await open({ helper: true });
+  await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); window.__moreUp = true; });
+  await importPob(page);
+  await page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
+  await page.waitForSelector("#uscan");
+  // the setting: off by default, named in the summary when on, and sent for rings and amulets only
+  await page.click("#upg .uset summary");
+  assert.equal(await page.isChecked("#ubase"), false);
+  await page.check("#ubase");
+  assert.match(await page.textContent("#upg .uset summary"), /same ring and amulet bases/);
+  await page.click("#uscan");
+  await page.waitForFunction(() => document.querySelectorAll("#upg .urow.has").length >= 4, null, { timeout: 15000 });
+  const qs = calls.filter((x) => x.path === "/v1/upgrades/query");
+  assert.ok(qs.some((x) => /Ring|Amulet/.test(x.body.item.base)));
+  for (const q of qs) assert.equal(!!q.body.same_base, /Ring|Amulet/.test(q.body.item.base), q.body.item.base);
+  // four cards, then eight more at a time until all that were found are shown
+  await page.click("#upg .urow.has .uhead");
+  await page.waitForSelector("#upg .ucard");
+  const found = +/(\d+) better found/.exec(await page.textContent("#upg .unow"))[1];
+  assert.ok(found > 12, "enough found to page through twice: " + found);
+  assert.equal(await page.locator("#upg .ucard").count(), 4);
+  assert.match(await page.textContent("#upg .umore"), /^Show 8 more$/);
+  await page.click("#upg .umore");
+  assert.equal(await page.locator("#upg .ucard").count(), Math.min(12, found));
+  while (await page.locator("#upg .umore").count()) await page.click("#upg .umore");
+  assert.equal(await page.locator("#upg .ucard").count(), found);
+});
+
 test("Upgrades: a scan lists better items, with the gain against the character and resistance warnings", async () => {
   const { ctx, page, errors, calls } = await open({ helper: true });
   await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); localStorage.setItem("cost.beta", "1"); });
@@ -751,6 +780,13 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   // pointing at an upgrade's name shows it as an item card, like the character sheet's
   await page.hover("#upg .ucard .uh");
   await page.waitForSelector("#tip:not([hidden]) .tt-mods");
+  // the item worn in that slot is drawn beside it, to read one against the other
+  await page.waitForSelector(".tip.cmp:not([hidden])");
+  assert.match(await page.textContent(".tip.cmp"), /^Equipped/);
+  assert.equal(await page.locator(".tip.cmp :is(.acts, .x)").count(), 0);
+  assert.ok(await page.evaluate(() => { const a = document.querySelector("#tip").getBoundingClientRect(), b = document.querySelector(".tip.cmp").getBoundingClientRect();
+    return (b.right <= a.left || b.left >= a.right || b.top >= a.bottom || b.bottom <= a.top) && b.left >= 0 && b.right <= innerWidth; }), "the two cards don't overlap");
+  if (process.env.COE_SHOT) await page.screenshot({ path: process.env.COE_SHOT });
   const tipName = await page.textContent("#tip .tt-h .nm"), cardName = await page.textContent("#upg .ucard .unm");
   assert.equal(cardName, tipName + " Woven Cap");                             // the row names the base type beside the item's name
   assert.equal(await page.textContent("#upg .ucard .umods summary"), "Mods");
@@ -772,9 +808,9 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   assert.match(await page.textContent("#tip .tt-b"), /to maximum Life/);
   assert.match(await page.textContent("#tip .tt-b"), /Requires: Level 54/);
   assert.match(await page.textContent("#tip .tt-b"), /Quality: \+12%\s*Sockets: 2/);   // helper 1.0.8 and later           // sent by helper 1.0.7 and later
-  if (process.env.COE_SHOT) await page.screenshot({ path: process.env.COE_SHOT });
   await page.mouse.move(2, 2);
   await page.waitForSelector("#tip", { state: "hidden" });
+  await page.waitForSelector(".tip.cmp", { state: "hidden" });
   const cards = await page.textContent("#upg .ucards");
   assert.match(cards, /Your life 2.381 → /);
   assert.match(cards, /still capped/);                                           // −10 lightning with 24 to spare

@@ -60,6 +60,8 @@ const listing = (i, div, life, res, extra = {}) => ({ iid: "id" + i, name: "Test
 const COMPS = [listing(1, 0.6, 118, 40), listing(2, 0.62, 125, 36), listing(3, 0.65, 110, 44), listing(4, 0.7, 130, 38), listing(5, 0.8, 121, 41),
   listing(6, 1.1, 140, 45), listing(7, 1.5, 150, 40), listing(8, 2, 160, 44)];
 const UPGRADES = [listing(11, 0.4, 190, 40), listing(12, 1, 230, 20), listing(13, 2.5, 260, 45), listing(14, 0.2, 100, 10)];
+// a longer result, for "Show more" (used when the page sets window.__moreUp)
+const MORE_UP = Array.from({ length: 16 }, (_, i) => listing(30 + i, 0.3 + i / 100, 200 + i, 40));
 
 // our API, as the pages use it (shapes as in costofexile-api app/main.py)
 function api(route, calls) {
@@ -99,7 +101,7 @@ function api(route, calls) {
 // the helper extension's side of the page protocol (content.js + background.js), answering from the lists above
 const HELPER = `(() => {
   const set = () => { if (document.documentElement) document.documentElement.dataset.coeHelper = "1.0.3"; else setTimeout(set, 0); }; set();
-  const COMPS = ${JSON.stringify(COMPS)}, UPGRADES = ${JSON.stringify(UPGRADES)};
+  const COMPS = ${JSON.stringify(COMPS)}, UPGRADES = ${JSON.stringify(UPGRADES)}, MORE_UP = ${JSON.stringify(MORE_UP)};
   window.__helperJobs = [];
   addEventListener("message", async (e) => {
     const m = e.data; if (e.source !== window || !m || m.source !== "coe-page") return;
@@ -120,7 +122,7 @@ const HELPER = `(() => {
       for (let i = 0; i < m.jobs.length; i++) { const j = m.jobs[i]; window.__helperJobs.push(j);
         send({ type: "up-progress", key: j.key, index: i, count: m.jobs.length, state: "searching" });
         await new Promise((r) => setTimeout(r, 30));
-        send({ type: "up-result", key: j.key, index: i, listings: UPGRADES, total: 500, searchId: "U" + i }); }
+        send({ type: "up-result", key: j.key, index: i, listings: window.__moreUp ? MORE_UP : UPGRADES, total: 500, searchId: "U" + i }); }
       send({ type: "up-done" });
     }
   });

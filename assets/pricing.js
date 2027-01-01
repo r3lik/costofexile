@@ -187,11 +187,11 @@
         body: JSON.stringify({ league, base, grp, listings: clean.slice(0, 30), key: key || undefined, mode: key ? mode || "strict" : undefined }) }).catch(() => {});
     },
     /* Upgrades: the trade search for one equipped item and goal (our API builds it). */
-    async upQuery(item, league, goal, gain, budgetDiv, keepRes, noUniques, ahead = 5) {
+    async upQuery(item, league, goal, gain, budgetDiv, keepRes, noUniques, ahead = 5, sameBase = false) {
       const ex = T.snap.currency.find((c) => c.id === "exalted")?.div;
       const budget_ex = budgetDiv && ex ? budgetDiv / ex : null;
       const r = await fetch(`${API}/v1/upgrades/query`, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ league, goal, gain, budget_ex, keep_res: !!keepRes, no_uniques: !!noUniques,
+        body: JSON.stringify({ league, goal, gain, budget_ex, keep_res: !!keepRes, no_uniques: !!noUniques, same_base: sameBase || undefined,
           item: { ...upItem(item),
             // upgrades: gear this character can wear now, or within `ahead` levels (5: it'll get there in a session)
             req: item._reqcap ? Math.min(100, item._reqcap + ahead) : undefined } }), signal: AbortSignal.timeout(8000) });

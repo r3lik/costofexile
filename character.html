@@ -229,6 +229,8 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 #upg .ufoot{display:flex;align-items:center;gap:10px;margin-top:10px}
 #upg .umods{flex:1;min-width:0;font-size:.88rem;color:var(--ink-3)}#upg .umods summary{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #upg .umods ul{margin:6px 0 0;padding-left:16px;color:var(--ink-2);white-space:normal}
+.tip.cmp{z-index:59}.tip .tt-cmp{padding:3px 0;font:600 .7rem var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);background:var(--panel-2)}
+#upg .umoreof{font-size:.86rem}
 #upg .uinst{color:var(--ink-3);font-size:.82rem;white-space:nowrap}
 #upg .unm .ubase{font:400 .86rem var(--f-body);color:var(--ink-3);margin-left:6px}
 #upg .umods ul.uside{padding-bottom:6px;border-bottom:1px solid var(--rule)}#upg .umods .uside .en,#upg .umods .uside .rn{color:#b4dcf0}
@@ -715,10 +717,35 @@ function tipPlace(el) {
 function tipShow(el, pin = false, out = TIP.html && TIP.html(el.dataset.slot)) {   // out: a card built elsewhere (an upgrade's item)
   if (!out) return;
   if (TIP.open && TIP.open !== el) TIP.open.setAttribute("aria-expanded", "false");
+  if (TIP.el2) TIP.el2.hidden = true;
+  TIP.el.style.width = "";
   TIP.el.className = "tip r-" + out.rarity; TIP.el.innerHTML = out.html; TIP.el.hidden = false;
   TIP.open = el; TIP.pinned = pin || narrow.matches; TIP.el.classList.toggle("pinned", TIP.pinned); el.setAttribute("aria-expanded", "true"); tipPlace(el);
 }
-function tipHide() { if (!TIP.el) return; TIP.el.hidden = true; TIP.scrim.hidden = true; if (TIP.open) TIP.open.setAttribute("aria-expanded", "false"); TIP.open = null; TIP.pinned = false; }
+/* Upgrades: the item worn in that slot, drawn beside an upgrade's card so the two can be read against each other.
+   It goes on the far side of the upgrade's card, or under it; with no room for either it is left out. */
+function tipBeside(slot) {
+  const own = slot && TIP.html && TIP.html(slot); if (!own || TIP.el.hidden) return;
+  if (!TIP.el2) { TIP.el2 = Object.assign(document.createElement("div"), { hidden: true }); TIP.el2.setAttribute("role", "tooltip"); document.body.append(TIP.el2); }
+  const b = TIP.el2, el = TIP.open, gap = 8; b.className = "tip cmp r-" + own.rarity; b.innerHTML = `<div class="tt-cmp">Equipped</div>` + own.html;
+  b.querySelectorAll(".x, .acts, .note").forEach((e) => e.remove()); b.style.width = ""; b.hidden = false;
+  const row = el.getBoundingClientRect(), full = TIP.el.offsetWidth;
+  // side by side on the side the upgrade's card is on; both get a little narrower when that is what it takes
+  const room = Math.max(row.left - 12, innerWidth - row.right - 12) - 8 - gap, w = Math.min(full, Math.floor(room / 2));
+  if (w >= 250) {
+    TIP.el.style.width = b.style.width = w + "px"; tipPlace(el);
+    const a = TIP.el.getBoundingClientRect(), left = a.right <= row.left;
+    if (left) { TIP.el.style.left = row.left - 12 - w + "px"; b.style.left = row.left - 12 - w - gap - w + "px"; }
+    else b.style.left = a.right + gap + "px";
+    b.style.top = Math.max(8, Math.min(a.top, innerHeight - b.offsetHeight - 8)) + "px"; return;
+  }
+  // no room beside: under the upgrade's card, or above it; failing both it is left out
+  const a = TIP.el.getBoundingClientRect(), h = b.offsetHeight;
+  let y = a.bottom + gap; if (y + h > innerHeight - 8) y = a.top - h - gap;
+  if (y < 8) { b.hidden = true; return; }
+  b.style.left = a.left + "px"; b.style.top = y + "px";
+}
+function tipHide() { if (!TIP.el) return; if (TIP.el2) TIP.el2.hidden = true; TIP.el.hidden = true; TIP.scrim.hidden = true; if (TIP.open) TIP.open.setAttribute("aria-expanded", "false"); TIP.open = null; TIP.pinned = false; }
 // band: shadow once it's pinned (its height never changes)
 const bandEl = document.querySelector("#band");
 const bandStuck = () => bandEl && bandEl.classList.toggle("stuck", bandEl.getBoundingClientRect().top <= (parseFloat(getComputedStyle(bandEl).top) || 0) + 0.5);
@@ -1257,7 +1284,7 @@ Cost.boot("character.html", async T => {
     requestAnimationFrame(() => document.querySelector(".side")?.scrollIntoView({ behavior: "smooth", block: "start" })); });
   document.querySelector("#h-up")?.classList.toggle("fresh", !localStorage.getItem("cost.upseen"));
   if (tab === "up") localStorage.setItem("cost.upseen", "1");
-  if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { tip: { show: (el, out) => { if (!narrow.matches && !TIP.pinned) tipShow(el, false, out); }, hide: () => { if (!TIP.pinned && !narrow.matches) tipHide(); } }, T, key, league: T.snap.league, RO, shared: upShared, level: lvlCap, stats: C.stats || null, paste: C.source === "paste", total,
+  if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { tip: { show: (el, out, slot) => { if (!narrow.matches && !TIP.pinned) { tipShow(el, false, out); tipBeside(slot); } }, hide: () => { if (!TIP.pinned && !narrow.matches) tipHide(); } }, T, key, league: T.snap.league, RO, shared: upShared, level: lvlCap, stats: C.stats || null, paste: C.source === "paste", total,
     items: priced.map(p => p.it) });
   else document.querySelectorAll("#dollbox .upmark").forEach(e => e.remove());
   // "check trade": with the helper the search opens by id with every filter; otherwise the long link
