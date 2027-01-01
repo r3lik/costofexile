@@ -43,3 +43,11 @@ test("days are the visitor's own: an evening is still today, and an older UTC-da
   H.record("pob-tz", "HC L", [uni], eve);
   assert.deepStrictEqual(H.get("pob-tz", "HC L").map(p => [p.d, p.t]), [["2026-12-27", 1], ["2026-12-28", 2]]);
 });
+
+test("restart keeps only today's point in each league", () => {
+  const now = new Date(2026, 11, 31, 12).getTime(), d = (n) => H.day(now - n * 864e5);
+  store["cost.hist.rs"] = JSON.stringify({ A: [{ d: d(2), t: 90 }, { d: d(1), t: 80 }, { d: d(0), t: 13 }], B: [{ d: d(3), t: 5 }] });
+  H.restart("rs", now);
+  assert.deepEqual(H.get("rs", "A"), [{ d: d(0), t: 13 }]);
+  assert.deepEqual(H.get("rs", "B"), []);
+});

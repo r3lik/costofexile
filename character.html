@@ -264,7 +264,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 .vl .vbar{grid-column:2/-1;height:4px;background:var(--rule);border-radius:2px;overflow:hidden}.vl .vbar span{display:block;height:100%;background:var(--u)}
 .vl li.r-rare .vbar span{background:var(--rare)}.vl li.r-magic .vbar span{background:var(--magic)}
 .vl .tr{font-weight:600;font-size:.95rem;white-space:nowrap;color:var(--ink-2);cursor:pointer}
-.vl .st{color:var(--ink-2)}.vl li.empty{display:block;color:var(--ink-3);padding:12px 4px}.vl li.fcrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ig-h .lnk{font-weight:400;font-size:.88rem}
+.vl .st{color:var(--ink-2)}.vl li.empty{display:block;color:var(--ink-3);padding:12px 4px}.vl li.allp .fcline{display:block;margin-top:4px;color:var(--ink-3)}.vl li.fcrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ig-h .lnk{font-weight:400;font-size:.88rem}
 .spin{display:inline-block;animation:spin 1.4s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 
 /* below the lists: confidence mix, SC/HC comparison, paid vs market, crafting floor */
@@ -467,7 +467,9 @@ async function drawHistory(T, id, league) {
     tip.style.left = x + "px"; tip.style.top = y + "px"; };
   if (!drawHistory.away) { drawHistory.away = true;   // a tap anywhere else puts the box away
     document.addEventListener("click", (e) => { if (!e.target.closest("#vot-chart circle, #vot-chart text[data-upd]")) document.querySelector("#vot-tip").hidden = true; }); }
-  const changes = CostPoB.changes(id);
+  // "Start over": earlier days are dropped (a wrong price once sat in them), and so are the update steps from before
+  const from = +localStorage.getItem("cost.hist.from." + id) || 0;
+  const changes = CostPoB.changes(id).filter(c => (c.at || 0) > from);
   const draw = () => CostHistory.chart(document.querySelector("#vot-chart"), pts, T, { onPoint: say, changes, league });
   draw();
   if (!drawHistory.ro) { let w0 = 0;   // redraw on width changes only (a redraw changes the height)
@@ -476,7 +478,10 @@ async function drawHistory(T, id, league) {
   drawHistory.redraw = draw;
   read.innerHTML = pts.length < 2
     ? "One point so far. A point is saved each day you open this character, and uniques fill in daily on their own. Re-price now and then to keep the rares current."
-    : changes.length ? "Hover or tap a point for that day, or a step's label for what changed." : "Hover or tap a point for that day.";
+    : `${changes.length ? "Hover or tap a point for that day, or a step's label for what changed." : "Hover or tap a point for that day."} <button class="lnk" id="vot-reset" title="Drop the earlier days and track from today's value (for when an old price was wrong)">Start over from today</button>`;
+  const rs = document.querySelector("#vot-reset");
+  if (rs) rs.onclick = () => { if (!confirm("Drop this character's earlier value history and start again from today's value? This can't be undone.")) return;
+    CostHistory.restart(id); localStorage.setItem("cost.hist.from." + id, Date.now()); drawHistory(T, id, league); };
 }
 let key = new URLSearchParams(location.search).get("c") || SAVED[0]?.id || null;
 let C = key ? CostPoB.load(key) : null;
@@ -1201,7 +1206,7 @@ Cost.boot("character.html", async T => {
   document.querySelector("#todo").innerHTML = todo.map(i => { const p = priced[i], st = ST[i];
     return `<li class="r-${p.it.rarity}" data-slot="${T.esc(p.it.slot)}">${CostIcons.cell(p.it, T)}
       <span class="who"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}</a><span class="sub">${LABEL[p.it.slot]} · ${T.esc(p.it.base)}${st ? ` · <span class="st">${st === "searching" ? '<span class="spin">⧗</span> searching…' : st === "queued" ? "queued" : st === "none" ? "no listings found" : ""}</span>` : ""}${B && B.r[i].div != null ? ` · ${B.lab} ${B.fmt(B.r[i].div)}` : ""}</span></span>
-      <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("")+ (fcTodo.length && canRun && !RO ? `<li class="empty fcrow"><button class="btn sm" data-fc>${T.mark()} Price flasks &amp; charms (${fcTodo.length})</button><span class="sub">Cheap, so they wait for your click</span></li>` : "") || `<li class="empty allp"><span class="ok">✓</span> Every item on this character has a price.${live.length ? ` Rares priced ${T.ago(oldest)}.` : ""}${live.length && apiOK && !RUN.active ? ` <button class="lnk" id="repriceall2">Re-price all</button>${fcLive.length && !RO ? ` · <button class="lnk" data-fc>flasks &amp; charms</button>${fcAt.length && Math.min(...fcAt) < oldest - 3600e3 ? ` <span class="muted">(${T.ago(Math.min(...fcAt))})</span>` : ""}` : ""}` : ""}${!RO ? `<button class="upnext" data-goup><span class="upar">▲</span> <b>Next: find upgrades</b><small>better gear for each slot, best deals first</small><span class="chev">›</span></button>` : ""}</li>`;
+      <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("")+ (fcTodo.length && canRun && !RO ? `<li class="empty fcrow"><button class="btn sm" data-fc>${T.mark()} Price flasks &amp; charms (${fcTodo.length})</button><span class="sub">Cheap, so they wait for your click</span></li>` : "") || `<li class="empty allp"><span class="ok">✓</span> Every item on this character has a price.${live.length ? ` Rares priced ${T.ago(oldest)}.` : ""}${live.length && apiOK && !RUN.active ? ` <button class="lnk" id="repriceall2">Re-price all</button>${fcLive.length && !RO ? `<span class="fcline">Flasks &amp; charms${fcAt.length ? ` priced ${T.ago(Math.min(...fcAt))}` : ""}. <button class="lnk" data-fc>Re-price</button></span>` : ""}` : ""}${!RO ? `<button class="upnext" data-goup><span class="upar">▲</span> <b>Next: find upgrades</b><small>better gear for each slot, best deals first</small><span class="chev">›</span></button>` : ""}</li>`;
   document.querySelector("#repriceall2")?.addEventListener("click", repriceAll);
   document.querySelectorAll("[data-fc]").forEach(b => b.onclick = priceFC);
   // right-hand column: "Prices" | "Upgrades" (remembered in this browser)

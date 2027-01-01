@@ -42,6 +42,12 @@
       return pt;
     },
     forget(id) { try { localStorage.removeItem(PREFIX + id); } catch {} },
+    /* Start over: keep only today's point in each league (an earlier day held a price that was wrong). */
+    restart(id, now = Date.now()) {
+      const all = read(id), today = day(now);
+      for (const lg in all) all[lg] = (all[lg] || []).filter(p => p.d === today);
+      try { localStorage.setItem(PREFIX + id, JSON.stringify(all)); } catch {}
+    },
 
     /* Fill days without a visit: uniques from the API's daily prices (/v1/history), rares carried forward from
        the last visit. Uses the unique keys of the gear worn at that time (the latest point with keys). */

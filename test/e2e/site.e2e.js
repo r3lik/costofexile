@@ -240,6 +240,11 @@ test("Update: a newer build code goes into the same character and its value hist
   assert.doesNotMatch(await page.textContent("#vot-read"), /Updated/);
   await page.click("#h-vot");                                                   // a tap elsewhere puts it away
   assert.equal(await page.isHidden("#vot-tip"), true);
+  // "Start over from today": the earlier day and the update's step go, today's point stays
+  page.once("dialog", (d) => d.accept());
+  await page.click("#vot-reset");
+  await page.waitForFunction(() => !document.querySelector("#vot-chart text[data-upd]") && !document.querySelector("#vot-reset"));
+  assert.equal(await page.evaluate((id) => Object.values(JSON.parse(localStorage.getItem("cost.hist." + id)))[0].length, id), 1);
   await page.click("#updnoteclose");
   assert.equal(await page.locator("#updnoteclose").count(), 0);
   assert.deepEqual(errors, []);
@@ -658,7 +663,7 @@ test("flasks and charms stay out of the automatic run and of Re-price all; their
   assert.equal(await page.evaluate(() => window.__helperJobs.length), 6);
   assert.equal(await page.evaluate(() => window.__helperJobs[5].force), false);
   await page.waitForSelector("#priced .ig-h [data-fc]");                       // priced: a quiet re-price link on the group's heading
-  assert.match(await page.innerText("#todo .allp"), /Re-price all · flasks & charms/);   // and beside "Re-price all" in the Prices tab
+  assert.match(await page.innerText("#todo .allp"), /Re-price all\s*\n\s*Flasks & charms priced .+\. Re-price/);   // and on its own line under "Re-price all"
   await page.click("#priced .ig-h [data-fc]");
   await page.waitForFunction(() => window.__helperJobs.length === 7);
   assert.equal(await page.evaluate(() => window.__helperJobs[6].force), true);
