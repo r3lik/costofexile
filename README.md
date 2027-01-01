@@ -55,6 +55,19 @@ softcore and hardcore). Not affiliated with or endorsed by Grinding Gear Games.
 `market.html` Market · `ledger.html` Purchases · `scripts/snapshot.py` + `.github/workflows/snapshot.yml`.
 Local preview: `python3 scripts/snapshot.py && python3 -m http.server`.
 
+## Contributing
+
+All contributions are welcome: bug reports, wrong prices, ideas and pull requests.
+
+- Open an [issue](https://github.com/r3lik/costofexile/issues) first for anything larger than a small fix, so the approach can be agreed before you write it.
+- Keep a pull request to one change, describe what it does and why, and add or update a test for it.
+- Run `npm install` once, then `npm run check` (unit and browser tests) before opening the pull request. The same tests run on every push.
+- Be kind and constructive in issues and reviews.
+
+New to open source? GitHub's [How to Contribute to Open Source](https://opensource.guide/how-to-contribute/) covers the usual etiquette.
+
+The pricing service and the browser extension live in their own repositories: [costofexile-api](https://github.com/r3lik/costofexile-api) and [costofexile-helper](https://github.com/r3lik/costofexile-helper).
+
 ## Licence
 
 [MIT](LICENSE) for the code in this repository. It does not cover Path of Exile item names, art and game data, which belong to Grinding Gear Games, or price data from poe.ninja. CostofExile is a fan-made tool, not affiliated with or endorsed by Grinding Gear Games.
