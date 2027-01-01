@@ -38,6 +38,9 @@ jobs:
       - run: python scripts/snapshot.py
         env:
           COST_UA: "CostofExile/0.1 (+https://costofexile.com; <redacted:owner-email>)"
+      # Market and Graveyard draw their tables with a script; this writes the current rows into the deployed copies
+      # so search engines read real content (the pages' scripts replace them on load). It never fails the deploy.
+      - run: python scripts/prerender.py
       # GitHub Pages lets browsers cache files for 10 min; stamping each deploy's assets with the commit id
       # makes visitors get the new JS/CSS right away instead of mixing old code with new data
       - run: |
