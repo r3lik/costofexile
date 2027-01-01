@@ -1,4 +1,4 @@
-# Cost: PoE2 gear prices (plan)
+# Cost: PoE2 character gear prices
 
 Static site on GitHub Pages. Prices every item a Path of Exile 2 character wears, in
 Exalted, Chaos or Divine Orbs, for the current challenge league (Conquerors of Wraeclast,
