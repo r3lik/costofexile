@@ -78,6 +78,7 @@ function api(route, calls) {
   if (url.pathname === "/v1/pob") return url.searchParams.get("u") === "https://pobb.in/TESTlink1234" ? json({ code: POB_CODE }) : json({ detail: "pobb.in has no build at that link." }, 404);
   if (url.pathname === "/v1/upgrades/query") { const alt = (mode) => ({ mode, query: { query: { status: { option: "available" }, filters: {}, stats: [] }, sort: mode === "cheap" ? { price: "asc" } : { "statgroup.0": "desc" } } });
     return json({ goal: body.goal, label: "x", unit: "life", current: 120, target: 126, now: { dps: 250, life: 120, res: 75, esm: 0, all: 195, ev: 678, spirit: 0, fire: 38, cold: 0, lightning: 37, chaos: 0 }, kept: ["ev"], whole: true, query: alt("bare").query, alts: [alt("bare"), alt("best"), alt("cheap")], url: "" }); }
+  if (url.pathname === "/v1/upgrades/implicits") return json({ ok: body.lines.map((l) => !/Limit/.test(l)) });
   if (url.pathname === "/v1/upgrades/score") return json({ scores: body.listings.map((l) => { const life = +/\+(\d+) to maximum/.exec(l.mods.e[0])[1], res = +/\+(\d+)%/.exec(l.mods.e[1])[1];
     return { iid: l.iid, value: life, gain: life - 120, pct: Math.round((life - 120) / 120 * 100), per_div: l.div ? (life - 120) / l.div : null, diff: { life: life - 120, res: res - 75, fire: res - 38, lightning: l.iid === "id13" ? -37 : -10, all: life - 120 + res - 75 }, defs: { ev: 700 + life } }; }) });
   if (url.pathname === "/v1/share") { SHARES.last = body.payload; return json({ id: "TESTshare" }); }

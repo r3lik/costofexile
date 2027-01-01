@@ -31,7 +31,7 @@
     return it.slot !== "weapon";
   };
 
-  const UP = { busy: false, open: null, sort: "value" };
+  const UP = { busy: false, open: null, sort: "value", impOk: {} };
 
   window.CostUpgrades = {
     /* The last scan, cut down to travel in a share link: per slot, the `per` best buys for the chosen goal (name,
@@ -88,12 +88,17 @@
       // what a search was run with: results found with other settings (or by the old cheapest-first search) are due again
       // how far above the character's level gear may be: 5 levels (a session's worth) or 0, "wearable now"
       const ahead = () => (st.wear === 0 ? 0 : 5);
-      // "Keep my items' implicits": an upgrade must carry the implicits of the item it replaces (a corruption's
-      // enchantment is not one). On by default from level 65, where a base's implicit starts to matter.
+      // "Keep implicit on": chosen per item (an Unset Ring's skill slot matters, a Sapphire Ring's resistance may
+      // not). An upgrade for a chosen slot must carry that item's implicits (a corruption's enchantment is not
+      // one). Only implicits the trade site can search for are offered: our API says which (asked once per line).
       const impOf = (it) => (it.imp || []).filter((m) => !(it.ench || []).includes(m)).slice(0, 6);
-      const keepImp = st.imp ?? (ctx.level >= 65);
-      const slotImp = (slot) => { const it = items.find((x) => x.slot === slot); return keepImp && it ? impOf(it) : []; };
-      const cfg = (g = st.goal, slot = "") => [st.gain, st.budget, st.keep && g !== "all" && g !== "res" ? 1 : 0, st.nouniq ? 1 : 0, ahead()].join("|") + (slotImp(slot).length ? "|imp" : "");
+      const impS = (it) => impOf(it).filter((l) => UP.impOk[l]);
+      const impItems = items.filter((it) => impS(it).length);
+      const slotImp = (slot) => { const it = items.find((x) => x.slot === slot); return st.impKeep?.[slot] && it ? impS(it) : []; };
+      { const ask = [...new Set(items.flatMap(impOf))].filter((l) => !(l in UP.impOk));
+        if (ask.length && !SH && !ctx.RO) { ask.forEach((l) => { UP.impOk[l] = false; });
+          T.live.upImps(ask).then((ok) => { ask.forEach((l, i) => { UP.impOk[l] = !!ok[i]; }); if (ok.some(Boolean)) CostUpgrades.render(box, ctx); }).catch(() => {}); } }
+      const cfg = (g = st.goal, slot = "") => [st.gain, st.budget, st.keep && g !== "all" && g !== "res" ? 1 : 0, st.nouniq ? 1 : 0, ahead()].join("|") + (slotImp(slot).length ? "|imp" : "");   // (a slot's own choice: changing it leaves the other slots' results current)
       // A weapon has no life or resistance to beat. Under those goals it is searched by its own physical DPS, so
       // one Scan covers every slot (a wand or staff has none to beat and gets a plain note instead).
       const hasPhys = (it) => it.slot === "weapon" && !SH && !ctx.RO && T.weapon && T.weapon(it)?.pdps > 0;
@@ -218,7 +223,7 @@
       const n = todo.length || rows.filter((x) => !x.skip).length;
       const olds = rows.some((x) => x.r && x.r.goal === x.g && due(x.r, x.g, x.it.slot));
       const gl = GOALS.find((g) => g[0] === st.goal)[1];
-      const summary = `${gl} · best up to ${st.budget} div each · at least +${Math.round(st.gain * 100)}%${st.keep && st.goal !== "all" && st.goal !== "res" ? " · keeps your res" : ""}${st.nouniq ? " · no uniques" : ""}${keepImp && items.some((it) => impOf(it).length) ? " · keeps implicits" : ""}${ctx.level && !ahead() ? " · wearable now" : ""}`;
+      const summary = `${gl} · best up to ${st.budget} div each · at least +${Math.round(st.gain * 100)}%${st.keep && st.goal !== "all" && st.goal !== "res" ? " · keeps your res" : ""}${st.nouniq ? " · no uniques" : ""}${((k) => (k.length ? ` · keeps ${k.map((it) => LBL[it.slot]).join(", ")} implicit${k.length > 1 ? "s" : ""}` : ""))(impItems.filter((it) => st.impKeep?.[it.slot]))}${ctx.level && !ahead() ? " · wearable now" : ""}`;
       // each setting stays whole: the line breaks between settings, never inside one ("no / uniques")
       const sumHtml = summary.split(" · ").map((s, i, all) => `<span style="white-space:nowrap">${T.esc(s)}${i < all.length - 1 ? " ·" : ""}</span>`).join(" ");
       const keeps = [st.goal !== "all" && st.goal !== "life" && "at least half an item's life",
@@ -237,7 +242,8 @@
           ${ctx.level ? `<div class="uopt"><span class="ul">Wearable</span>${chips("wear", [0, 5], ahead(), (v) => (v ? "within 5 levels" : "now"))}</div>` : ""}
           ${st.goal !== "all" && st.goal !== "res" ? `<label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>` : ""}
           <label class="ukeep"><input type="checkbox" id="unouniq"${st.nouniq ? " checked" : ""}> Don't suggest uniques</label>
-          ${items.some((it) => impOf(it).length) ? `<label class="ukeep" title="An upgrade must have the same implicits as the item it replaces, at your roll or better. On by default from level 65."><input type="checkbox" id="uimp"${keepImp ? " checked" : ""}> Keep my items' implicits</label>` : ""}
+          ${impItems.length ? `<div class="uopt uimps"><span class="ul">Keep implicit on</span><span class="uchips">${impItems.map((it) =>
+            `<button class="uchip" aria-pressed="${!!st.impKeep?.[it.slot]}" data-imp="${T.esc(it.slot)}" title="Upgrades for this slot must have this implicit, at your roll or better">${LBL[it.slot]} · ${T.esc(impS(it).map(plain).join(", "))}</button>`).join("")}</span></div>` : ""}
           ${CS?.res ? `<label class="ukeep" title="Uses the resistances PoB worked out for this character"><input type="checkbox" id="usafe"${safeOnly ? " checked" : ""}> Hide items that would uncap a resistance</label>` : ""}
           ${items.some((it) => !Array.isArray(it.imp)) || (!CS && !ctx.paste) ? `<ul class="unote ubul">
             ${items.some((it) => !Array.isArray(it.imp)) ? "<li>Imported before implicits were kept: import this character again to count them.</li>" : ""}
@@ -280,7 +286,7 @@
       // excluding uniques: hide them from results already found now; new searches leave them out entirely
       box.querySelector("#usafe")?.addEventListener("change", (e) => { st.safe = e.target.checked; save(); rer(); });
       box.querySelector("#unouniq")?.addEventListener("change", (e) => { st.nouniq = e.target.checked; save(); rer(); });
-      box.querySelector("#uimp")?.addEventListener("change", (e) => { st.imp = e.target.checked; save(); rer(); });
+      box.querySelectorAll("[data-imp]").forEach((b) => b.onclick = () => { st.impKeep = { ...(st.impKeep || {}), [b.dataset.imp]: !st.impKeep?.[b.dataset.imp] }; save(); rer(); });
       box.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { UP.open = UP.open === b.dataset.open ? null : b.dataset.open; rer(); });
       box.querySelectorAll("[data-all]").forEach((b) => b.onclick = () => { UP.more = { slot: b.dataset.all, n: nShown(b.dataset.all) + 8 }; rer(); });
       box.querySelectorAll("[data-buy]").forEach((b) => b.onclick = () => { UP.open = b.dataset.buy; UP.more = null; rer();

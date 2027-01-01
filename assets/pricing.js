@@ -198,6 +198,13 @@
       if (!r.ok) throw new Error(r.status);
       return r.json();
     },
+    /* Upgrades: which of these implicit lines the trade site can search for -> [bool] */
+    async upImps(lines) {
+      const r = await fetch(`${API}/v1/upgrades/implicits`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lines: lines.slice(0, 60) }), signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error(r.status);
+      return (await r.json()).ok || [];
+    },
     async upScore(item, goal, listings) {
       const r = await fetch(`${API}/v1/upgrades/score`, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ goal, listings: listings.slice(0, 30),

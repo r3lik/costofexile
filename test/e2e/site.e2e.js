@@ -730,23 +730,34 @@ test("Upgrades: 'Wearable now' searches gear at the character's level, the defau
   await ctx.close();
 });
 
-test("Upgrades: 'Show more' reveals everything found, and upgrades can keep an item's implicits", async () => {
+test("Upgrades: 'Show more' reveals everything found, and an implicit can be kept per item", async () => {
   const { page, calls } = await open({ helper: true });
   await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); window.__moreUp = true; });
   await importPob(page);
   await page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
   await page.waitForSelector("#uscan");
-  // the setting: on from level 65, named in the summary when on, and each search then names its item's implicits
+  // "Keep implicit on": one chip per item with a searchable implicit, none chosen at first; choosing one sends
+  // that item's implicits with its search only, and the summary names it
   await page.click("#upg .uset summary");
-  assert.equal(await page.isChecked("#uimp"), true);                               // the test character is level 88
-  assert.match(await page.textContent("#upg .uset summary"), /keeps implicits/);
+  await page.waitForSelector("#upg .uchip");
+  const chips = await page.$$eval("#upg .uchip", (l) => l.map((b) => [b.dataset.imp, b.getAttribute("aria-pressed"), b.textContent]));
+  assert.ok(chips.length >= 1 && chips.every((c) => c[1] === "false"), JSON.stringify(chips));
+  assert.ok(!chips.some((c) => /Frenzy Charges/.test(c[2])), "a corruption's enchantment is not an implicit");
+  const pick = chips[0][0];
+  await page.click(`#upg .uchip[data-imp="${pick}"]`);
+  assert.equal(await page.getAttribute(`#upg .uchip[data-imp="${pick}"]`, "aria-pressed"), "true");
+  assert.match(await page.textContent("#upg .uset summary"), /keeps \w[\w ]* implicit/);
+  if (process.env.COE_SHOT2) await page.locator("#upg .uset").screenshot({ path: process.env.COE_SHOT2 });
   await page.click("#uscan");
   await page.waitForFunction(() => document.querySelectorAll("#upg .urow.has").length >= 4, null, { timeout: 15000 });
-  const qs = calls.filter((x) => x.path === "/v1/upgrades/query");
-  assert.ok(qs.some((x) => (x.body.keep_imp || []).length), "an item with implicits sends them");
-  for (const q of qs) { assert.equal(q.body.same_base, undefined);
-    for (const l of q.body.keep_imp || []) assert.ok(q.body.item.imp.includes(l), l); }
-  assert.ok(!qs.some((x) => (x.body.keep_imp || []).some((l) => /Frenzy Charges/.test(l))), "a corruption's enchantment is not an implicit");
+  const qs = calls.filter((x) => x.path === "/v1/upgrades/query"), kept = qs.filter((x) => (x.body.keep_imp || []).length);
+  assert.equal(kept.length, 1, "only the chosen item's search keeps its implicit");
+  for (const l of kept[0].body.keep_imp) assert.ok(kept[0].body.item.imp.includes(l), l);
+  // un-choosing marks that one slot as needing a new search, not the others
+  await page.click(`#upg .uchip[data-imp="${pick}"]`);
+  assert.equal(await page.locator("#upg .ugo.due").count(), 1);
+  await page.click(`#upg .uchip[data-imp="${pick}"]`);
+  assert.equal(await page.locator("#upg .ugo.due").count(), 0);
   // four cards, then eight more at a time until all that were found are shown
   await page.click("#upg .urow.has .uhead");
   await page.waitForSelector("#upg .ucard");
