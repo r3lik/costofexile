@@ -3,3 +3,5 @@
 ^mail@iginomarini\.com$
 # Font author contact in the Marcellus SC licence (assets/fonts/OFL-MarcellusSC.txt): public, must stay verbatim (OFL).
 ^astigma@astigmatic\.com$
+# The owner's address as author of a commit made on github.com (8ab1c9b): already public in the history, allowed on his say.
+^mikeczarny@gmail\.com$
