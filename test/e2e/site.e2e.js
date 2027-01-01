@@ -658,6 +658,7 @@ test("flasks and charms stay out of the automatic run and of Re-price all; their
   assert.equal(await page.evaluate(() => window.__helperJobs.length), 6);
   assert.equal(await page.evaluate(() => window.__helperJobs[5].force), false);
   await page.waitForSelector("#priced .ig-h [data-fc]");                       // priced: a quiet re-price link on the group's heading
+  assert.match(await page.innerText("#todo .allp"), /Re-price all · flasks & charms/);   // and beside "Re-price all" in the Prices tab
   await page.click("#priced .ig-h [data-fc]");
   await page.waitForFunction(() => window.__helperJobs.length === 7);
   assert.equal(await page.evaluate(() => window.__helperJobs[6].force), true);
