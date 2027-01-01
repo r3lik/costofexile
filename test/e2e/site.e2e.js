@@ -676,6 +676,8 @@ test("Recently priced: the home page lists characters; 'Don't list this characte
   assert.equal(await page.locator("#rclist [data-hide]").count(), 0);                        // no remove buttons for visitors
   await page.click("#rcmore");
   assert.equal(await page.locator("#rclist li:visible").count(), 12);
+  // a short list has no "Show more" (a hidden button must really be hidden: .lnk sets its own display)
+  assert.equal(await page.evaluate(() => { const b = document.querySelector("#rcmore"); b.hidden = true; return getComputedStyle(b).display; }), "none");
   // importing: listed unless the box is ticked
   const listFlags = () => calls.filter((c) => c.path === "/v1/share").map((c) => c.body.list);
   const sent = async (n) => { for (let i = 0; i < 100 && listFlags().length < n; i++) await page.waitForTimeout(100); return listFlags(); };
