@@ -677,7 +677,7 @@ test("Recently priced: the home page lists characters; 'Don't list this characte
   await page.waitForSelector("#recent:not([hidden]) #rclist li");
   assert.equal(await page.locator("#rclist li").count(), 12);
   assert.equal(await page.locator("#rclist li:visible").count(), 8);                       // eight on a desktop, the rest behind "Show more"
-  assert.match(await page.innerText("#rclist li:first-child"), /SC\s*W{23}\s*Lv 80 Pathfinder\s*1\.5\s*div/i);
+  assert.match(await page.innerText("#rclist li:first-child"), /SC\s*W{23}\s*Lv 80 Pathfinder Ranger\s*1\.5\s*div/i);   // the ascendancy, then its class in small
   assert.match(await page.getAttribute("#rclist li:nth-child(2) a", "href"), /^character\.html\?lg=hc#s=TESTrc01$/);
   assert.equal(await page.locator("#rclist [data-hide]").count(), 0);                        // no remove buttons for visitors
   await page.click("#rcmore");
