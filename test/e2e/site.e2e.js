@@ -730,22 +730,23 @@ test("Upgrades: 'Wearable now' searches gear at the character's level, the defau
   await ctx.close();
 });
 
-test("Upgrades: 'Show more' reveals everything found, and rings and amulets can keep their base type", async () => {
+test("Upgrades: 'Show more' reveals everything found, and upgrades can keep an item's implicits", async () => {
   const { page, calls } = await open({ helper: true });
   await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); window.__moreUp = true; });
   await importPob(page);
   await page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
   await page.waitForSelector("#uscan");
-  // the setting: off by default, named in the summary when on, and sent for rings and amulets only
+  // the setting: on from level 65, named in the summary when on, and each search then names its item's implicits
   await page.click("#upg .uset summary");
-  assert.equal(await page.isChecked("#ubase"), false);
-  await page.check("#ubase");
-  assert.match(await page.textContent("#upg .uset summary"), /same ring and amulet bases/);
+  assert.equal(await page.isChecked("#uimp"), true);                               // the test character is level 88
+  assert.match(await page.textContent("#upg .uset summary"), /keeps implicits/);
   await page.click("#uscan");
   await page.waitForFunction(() => document.querySelectorAll("#upg .urow.has").length >= 4, null, { timeout: 15000 });
   const qs = calls.filter((x) => x.path === "/v1/upgrades/query");
-  assert.ok(qs.some((x) => /Ring|Amulet/.test(x.body.item.base)));
-  for (const q of qs) assert.equal(!!q.body.same_base, /Ring|Amulet/.test(q.body.item.base), q.body.item.base);
+  assert.ok(qs.some((x) => (x.body.keep_imp || []).length), "an item with implicits sends them");
+  for (const q of qs) { assert.equal(q.body.same_base, undefined);
+    for (const l of q.body.keep_imp || []) assert.ok(q.body.item.imp.includes(l), l); }
+  assert.ok(!qs.some((x) => (x.body.keep_imp || []).some((l) => /Frenzy Charges/.test(l))), "a corruption's enchantment is not an implicit");
   // four cards, then eight more at a time until all that were found are shown
   await page.click("#upg .urow.has .uhead");
   await page.waitForSelector("#upg .ucard");
