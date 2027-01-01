@@ -1082,7 +1082,12 @@ Cost.boot("character.html", async T => {
   const unpriced = priced.filter((p, i) => p.div == null && ST[i] !== "none" && !MINOR(p));
   const runDone = Object.values(RUN.state).filter(v => v === "done" || v === "none").length;
   const live = priced.map((p, i) => ({ p, i })).filter(x => x.p.it._live && x.p.it.rarity !== "unique");
-  const liveAt = live.map(x => x.p.it._live.price?.at).filter(Boolean);
+  // the "Rares priced ..." stamp speaks for the gear the main run prices: flasks and charms keep their own age
+  // (after a Re-price all it read "5 h ago, 8 updated just now" because of five untouched flasks)
+  const ages = l => l.map(x => x.p.it._live.price?.at).filter(Boolean);
+  const gearLive = live.filter(x => !/^(flask|charm)/.test(x.p.it.slot));
+  const liveAt = ages(gearLive).length ? ages(gearLive) : ages(live);
+  const fcAt = ages(live.filter(x => /^(flask|charm)/.test(x.p.it.slot)));
   const oldest = liveAt.length ? Math.min(...liveAt) : null;
   const later = liveAt.filter(t => t - oldest > 3600e3).length;   // priced an hour or more after the oldest: "Rares priced 2 h ago, 1 updated just now"
   const canRun = apiOK && !RUN.active;
@@ -1196,7 +1201,7 @@ Cost.boot("character.html", async T => {
   document.querySelector("#todo").innerHTML = todo.map(i => { const p = priced[i], st = ST[i];
     return `<li class="r-${p.it.rarity}" data-slot="${T.esc(p.it.slot)}">${CostIcons.cell(p.it, T)}
       <span class="who"><a class="nm" href="${href(p)}">${T.esc(p.it.name)}</a><span class="sub">${LABEL[p.it.slot]} · ${T.esc(p.it.base)}${st ? ` · <span class="st">${st === "searching" ? '<span class="spin">⧗</span> searching…' : st === "queued" ? "queued" : st === "none" ? "no listings found" : ""}</span>` : ""}${B && B.r[i].div != null ? ` · ${B.lab} ${B.fmt(B.r[i].div)}` : ""}</span></span>
-      <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("")+ (fcTodo.length && canRun && !RO ? `<li class="empty fcrow"><button class="btn sm" data-fc>${T.mark()} Price flasks &amp; charms (${fcTodo.length})</button><span class="sub">Cheap, so they wait for your click</span></li>` : "") || `<li class="empty allp"><span class="ok">✓</span> Every item on this character has a price.${live.length ? ` Rares priced ${T.ago(oldest)}.` : ""}${live.length && apiOK && !RUN.active ? ` <button class="lnk" id="repriceall2">Re-price all</button>${fcLive.length && !RO ? ` · <button class="lnk" data-fc>flasks &amp; charms</button>` : ""}` : ""}${!RO ? `<button class="upnext" data-goup><span class="upar">▲</span> <b>Next: find upgrades</b><small>better gear for each slot, best deals first</small><span class="chev">›</span></button>` : ""}</li>`;
+      <a class="tr" href="${T.esc(tradeUrl(p))}" target="_blank" rel="noopener" data-i="${i}"${p.it._live ? "" : ' title="The pricing service didn\'t answer, so this search only filters the base type"'}>${p.it._live ? "Check trade ↗" : "Base type only ↗"}</a></li>`; }).join("")+ (fcTodo.length && canRun && !RO ? `<li class="empty fcrow"><button class="btn sm" data-fc>${T.mark()} Price flasks &amp; charms (${fcTodo.length})</button><span class="sub">Cheap, so they wait for your click</span></li>` : "") || `<li class="empty allp"><span class="ok">✓</span> Every item on this character has a price.${live.length ? ` Rares priced ${T.ago(oldest)}.` : ""}${live.length && apiOK && !RUN.active ? ` <button class="lnk" id="repriceall2">Re-price all</button>${fcLive.length && !RO ? ` · <button class="lnk" data-fc>flasks &amp; charms</button>${fcAt.length && Math.min(...fcAt) < oldest - 3600e3 ? ` <span class="muted">(${T.ago(Math.min(...fcAt))})</span>` : ""}` : ""}` : ""}${!RO ? `<button class="upnext" data-goup><span class="upar">▲</span> <b>Next: find upgrades</b><small>better gear for each slot, best deals first</small><span class="chev">›</span></button>` : ""}</li>`;
   document.querySelector("#repriceall2")?.addEventListener("click", repriceAll);
   document.querySelectorAll("[data-fc]").forEach(b => b.onclick = priceFC);
   // right-hand column: "Prices" | "Upgrades" (remembered in this browser)
