@@ -215,7 +215,8 @@
       const summary = `${gl} · best up to ${st.budget} div each · at least +${Math.round(st.gain * 100)}%${st.keep && st.goal !== "all" && st.goal !== "res" ? " · keeps your res" : ""}${st.nouniq ? " · no uniques" : ""}${ctx.level && !ahead() ? " · wearable now" : ""}`;
       // each setting stays whole: the line breaks between settings, never inside one ("no / uniques")
       const sumHtml = summary.split(" · ").map((s, i, all) => `<span style="white-space:nowrap">${T.esc(s)}${i < all.length - 1 ? " ·" : ""}</span>`).join(" ");
-      const keeps = [items.some((it) => it.slot === "boots") && "movement speed on boots",
+      const keeps = [st.goal !== "all" && st.goal !== "life" && "at least half an item's life",
+        items.some((it) => it.slot === "boots") && "movement speed on boots",
         items.some((it) => (R(it.slot)?.now?.spirit || 0) > 0 || [...(it.mods || []), ...(it.imp || [])].some((m) => /to Spirit/i.test(m))) && "spirit",
         items.some((it) => (it.mods || []).some((m) => /to Level of/i.test(m))) && "+skill levels"].filter(Boolean);
       box.innerHTML = SH ? `
