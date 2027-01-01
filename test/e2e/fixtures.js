@@ -71,6 +71,7 @@ function api(route, calls) {
   if (url.pathname === "/v1/query/batch") return json({ items: body.items.map((it, i) => ({ key: ("k" + it.base.replace(/\W/g, "") + it.mods.length).padEnd(24, "0").slice(0, 24), matched: it.mods.length, unmatched: [],
     category: "armour.helmet", filters: [{ text: "+120 total maximum Life", min: 96, pseudo: true, level: false }], strict: q("strict"), loose: q("loose"), widest: null, ceil: q("ceil"), tight: q("tight"), tight_from: 300, widen_below: 8, widen_max: 300,
     key_trial: ("t" + it.base.replace(/\W/g, "") + it.mods.length).padEnd(24, "0").slice(0, 24), url: "https://www.pathofexile.com/trade2/search/poe2/x", cached: SHARES.cached || null, left: null, own: { ev: 678 } })) });
+  if (url.pathname === "/v1/query") return json({ key: "kpeek", ceil: { query: { stats: [{ type: "and", filters: [{ id: "pseudo.test_exact", value: { min: 190 } }] }] } } });
   if (url.pathname === "/v1/own") return json({ own: body.items.map(() => ({ ar: 321 })) });
   if (url.pathname === "/v1/pob") return url.searchParams.get("u") === "https://pobb.in/TESTlink1234" ? json({ code: POB_CODE }) : json({ detail: "pobb.in has no build at that link." }, 404);
   if (url.pathname === "/v1/upgrades/query") { const alt = (mode) => ({ mode, query: { query: { status: { option: "available" }, filters: {}, stats: [] }, sort: mode === "cheap" ? { price: "asc" } : { "statgroup.0": "desc" } } });

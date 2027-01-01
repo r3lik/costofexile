@@ -754,6 +754,15 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   const tipName = await page.textContent("#tip .tt-h .nm"), cardName = await page.textContent("#upg .ucard .unm");
   assert.equal(cardName, tipName + " Woven Cap");                             // the row names the base type beside the item's name
   assert.equal(await page.textContent("#upg .ucard .umods summary"), "Mods");
+  // Trade opens a search for exactly that listing: its base, level and price, plus its own mods at their rolls
+  await page.evaluate(() => { window.__opens = []; window.addEventListener("message", (e) => { if (e.data?.source === "coe-page" && e.data.type === "open") window.__opens.push(e.data.job); }); });
+  await page.click("#upg .ucard .utr");
+  await page.waitForFunction(() => window.__opens.length === 1);
+  const oq = await page.evaluate(() => window.__opens[0].strict.query);
+  assert.ok(oq.stats.some((g) => g.filters.some((f) => f.id === "pseudo.test_exact")), "the listing's own mods are required");
+  assert.ok(oq.filters.trade_filters.filters.price.min > 0 && oq.type === "Woven Cap");
+  const peek = calls.filter((c) => c.path === "/v1/query").at(-1).body;
+  assert.equal(peek.peek, true); assert.deepEqual(peek.item.mods.slice(0, 1), ["+190 to maximum Life"]);   // read plain, and not counted as worn gear
   // an instant buyout says so and shows no seller dot; an in-person listing keeps the dot
   assert.ok(await page.locator("#upg .ucard .uinst").count() > 0);
   assert.equal(await page.locator("#upg .ucard:has(.uinst) .ufoot :is(.on, .off)").count(), 0);

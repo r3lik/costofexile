@@ -280,7 +280,7 @@
       box.querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { UP.sort = b.dataset.sort; rer(); });
       // "Trade": the trade site has no link to one listing, so search for exactly it: its base type, rarity, item level,
       // name (uniques) and exact asking price, plus the scan's own filters when we have them. That leaves that listing.
-      box.querySelectorAll("[data-one]").forEach((a) => a.onclick = (e) => {
+      box.querySelectorAll("[data-one]").forEach((a) => a.onclick = async (e) => {
         const r = R(a.dataset.one), l = r?.listings?.find((x) => x.iid === a.dataset.iid);
         if (!l || !(l.amount > 0) || !l.currency) return;   // nothing to pin it down by: open the whole search (the link)
         e.preventDefault();
@@ -291,8 +291,21 @@
         f.type_filters = { filters: { ...(f.type_filters?.filters || {}), rarity: { option: l.frame === 3 ? "unique" : l.frame === 1 ? "magic" : "rare" } } };
         if (l.ilvl) f.misc_filters = { filters: { ...(f.misc_filters?.filters || {}), ilvl: { min: l.ilvl, max: l.ilvl } } };
         f.trade_filters = { filters: { price: { option: l.currency, min: l.amount, max: l.amount } } };
-        const url = `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(q))}`;
-        T.live.openTrade({ key: "up-" + a.dataset.one, strict: q }, league, url);
+        const link = () => `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(q))}`;
+        // without the helper the tab must open on the click itself (a later window.open is blocked as a pop-up)
+        if (!T.live.helper.version) return void T.live.openTrade({ key: "up-" + a.dataset.one, strict: q }, league, link());
+        // Same base, level and price still left several rings to look through: also require the listing's own mods
+        // at its own rolls (our API's "as good as this one" search for it), which leaves that listing.
+        const own = [...(l.mods?.e || []), ...(l.mods?.c || []), ...(l.mods?.f || []), ...(l.mods?.d || [])].map(plain).slice(0, 20);
+        if (own.length && l.frame !== 3) {
+          try {
+            const res = await fetch(`${T.live.api}/v1/query`, { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(2500),
+              body: JSON.stringify({ league, peek: true, item: { base: l.base, rarity: l.frame === 1 ? "magic" : "rare", mods: own } }) });
+            const exact = res.ok ? (await res.json()).ceil?.query?.stats : null;
+            if (Array.isArray(exact) && exact.length) q.query.stats = [...(q.query.stats || []), ...exact];
+          } catch { /* our API didn't answer in time: the search by base, level and price opens as before */ }
+        }
+        T.live.openTrade({ key: "up-" + a.dataset.one, strict: q }, league, link());
       });
       box.querySelector("#ustop")?.addEventListener("click", () => window.postMessage({ source: "coe-page", type: "stop" }, location.origin));
 
