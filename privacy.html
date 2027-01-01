@@ -30,38 +30,46 @@
   <h1>Privacy</h1>
   <p>CostofExile is built so it doesn't need to know who you are.</p>
   <aside class="pw-key">
-    <h3>No personal data is logged or stored</h3>
+    <h3>In short</h3>
     <ul>
-      <li><b>No accounts.</b> CostofExile has no sign-up and never asks for your PoE login. Your trade-site login stays on pathofexile.com.</li>
-      <li><b>Your characters are saved in your browser.</b> Path of Building codes, pasted items, purchases and notes are read and saved in this browser; never your PoB code or purchases. So that a character's address works as a link, a copy of its name, class, level, gear and prices is kept on our server under a random code (see <a href="#share-links">Share links</a>).</li>
-      <li><b>No IP addresses stored.</b> Our servers keep no access logs. Shared prices are counted per contributor with a salted, one-way hash, never the address itself.</li>
-      <li><b>What the price service receives:</b> an item's base type and mods, and the asking prices the helper saw. Nothing about you or your account.</li>
-      <li><b>Analytics without tracking.</b> Country-level visit counts, no cookies, no IPs. Details below.</li>
+      <li><b>No accounts.</b> No sign-up, and we never ask for your PoE login: it stays on pathofexile.com.</li>
+      <li><b>No IP addresses stored.</b> Our servers keep no access logs.</li>
+      <li><b>Your PoB code, purchases and notes stay in your browser.</b></li>
+      <li><b>An imported character is public by link.</b> Anyone with its link can open it, and it shows on the Recently priced list unless you tick <b>Don't list this character</b>.</li>
+      <li><b>Visit counts without tracking.</b> No cookies, country level only.</li>
     </ul>
-    <p class="small">The site files themselves are served by GitHub Pages, which keeps its own standard server logs under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>. The fonts are part of those files, so no request goes to a font service.</p>
+    <p class="small">The site's files are served by GitHub Pages, which keeps its own standard server logs under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>. Fonts are part of those files, so no request goes to a font service.</p>
   </aside>
 
-  <h2 id="shared">What's shared</h2>
-  <p>When your helper prices an item, the asking prices it saw (in Divine Orbs) and a fingerprint of the item (base type, which mods, rolls rounded to about 10%) are sent to CostofExile. The next player with a similar item sees that price without searching. Shared prices expire after 24 hours, and the confidence bars drop a little once a price is more than half a day old.</p>
-  <p>Never shared: your account name, login or IP address, your Path of Building code, and anything about your characters beyond the copy described under Share links below. Contributors are counted with a scrambled code so one person can't outvote everyone, and the shared price is the middle value across contributors, so one bad submission can't drag it far.</p>
+  <h2 id="share-links">Characters and share links</h2>
+  <p>When you open one of your characters, a copy of its name, class, level, gear and prices is stored on our server under a random 8-character code, so its address works as a link. There's no switch for this: if a character should never leave your browser, don't import it here.</p>
+  <ul>
+    <li>Anyone with the link can open the character. Links stop working a year after they're made.</li>
+    <li>Stored with the copy: the day it was made. No IP address, no account.</li>
+    <li>Views are a plain number, counted at most once a day per visitor through a salted, one-way hash kept in memory only.</li>
+    <li>Links are kept out of search engines. The page behind one is plain text, so an AI agent given the link can read what a person would see (<a href="llms.txt">llms.txt</a>).</li>
+    <li>If our server is down, the link carries the whole character instead and nothing is stored.</li>
+  </ul>
+  <p id="recently-priced"><b>Recently priced.</b> A character you price is shown on the home page's list: name, class, level, league, gear value and price confidence, with its link. Tick <b>Don't list this character</b> on the import form to keep one off; its link still works. We remove offensive names, and Feedback gets one of yours taken off.</p>
 
-  <h2 id="share-links">Share links</h2>
-  <p>When you open one of your characters, its name, class, level, gear and the prices on the page are packed into a link, so the address in your browser bar can be sent to someone as it is. <b>Share</b> copies a shorter form of the same link. There's no switch for this: if you'd rather a character never leaves your browser, don't import it here. To keep links short, that packed copy is stored on our server under a random 8-character code, with nothing else attached: no IP address, no account, just the day it was made. Anyone with the link can see that character. Each link has a view counter: a plain number, counted at most once a day per visitor using the same scrambled code as above, kept in memory only. Links stop working a year after they're made. If our server is down, the link carries the whole character instead and nothing is stored.</p>
-  <p id="recently-priced"><b>Recently priced.</b> A character you import and price is shown on the home page's Recently priced list: its name, class, level, league, gear value and price confidence, with a link that opens it. Tick <b>Don't list this character</b> on the import form to keep one off the list; its link still works for anyone you send it to. Only characters priced since the list began appear. We remove entries with offensive names; to have one of yours taken off, use Feedback.</p>
-  <p>A share link can be read by programs as well as people. The page behind it lists the character's gear, mods and prices as plain text, so an AI agent given the link can read it (for example "here's my character, what should I upgrade?"). It shows a program nothing a person opening the link wouldn't see. Share links are kept out of search engines. How agents should read them is described in <a href="llms.txt">llms.txt</a>.</p>
-
-  <h2 id="market-data">Market data from searches</h2>
-  <p>When the helper searches the trade site (to price a rare or to look for upgrades), the listings it found are sent to our server: each item's base type, its mods and its asking price. That's public market data, used to learn which mods actually move prices, so searches get more accurate over time. Nothing about the sellers is kept (no account or character names, no whisper text), and nothing about you: listings are stored without any link to who searched. They're deleted after 60 days. For pricing searches we also note which listings are gone the next time the same search runs (bought, taken down or re-priced): only the listing's id and price, used to tell what similar items actually sell for.</p>
-  <p id="worn-gear">When a character's items are sent to be priced, we also count which kinds of mods gear is worn with: the item's category (boots, ring…) and its mod types without the numbers, such as "increased Movement Speed". Nothing about the character, the player or the item's rolls is kept. Comparing that with what is for sale shows which mods players actually look for, so searches can put those first. The counts are deleted after 60 days.</p>
-
-  <h2 id="feedback">Feedback</h2>
-  <p>The <b>Feedback</b> link at the bottom of every page sends us what you type, the page you were on and your setup (league, helper version, window size), plus an email address only if you choose to leave one for a reply. Nothing else is kept with it: no IP address, no account. Messages are emailed to the person who builds the site and deleted from our server 90 days after they've been read.</p>
+  <h2 id="shared">What the helper sends</h2>
+  <p>When the helper searches the trade site, to price a rare or scan for upgrades, our server receives:</p>
+  <ul>
+    <li><b>Prices.</b> The asking prices it saw and a fingerprint of your item (base type, which mods, rolls rounded to about 10%), so the next player with a similar item gets a price without searching. Kept 24 hours.</li>
+    <li id="market-data"><b>Listings.</b> Each found item's base type, mods and asking price, with nothing about the seller (no names, no whisper text). Used to learn which mods move prices. Deleted after 60 days. When a pricing search runs again we note which listings are gone, by id and price only.</li>
+    <li id="worn-gear"><b>Mod types worn.</b> The item's category (boots, ring…) and its mod types without the numbers, to learn which mods players look for. Deleted after 60 days.</li>
+  </ul>
+  <p>None of it is linked to you: no account name, login, IP address or character. Contributors are counted with a salted, one-way hash so one person can't outvote everyone, and the shared price is the middle value across contributors.</p>
 
   <h2 id="graveyard">The Graveyard</h2>
-  <p>Marking a Hardcore character as dead offers to add it to the public <a href="graveyard">Graveyard</a>; the box starts ticked and you can untick it. A listed character works like a share link: anyone can open it. The list shows its name, level, class, gear and its value, the date of death, the killer and the epitaph you typed, and the time played if you entered it. Nothing about you or your account is stored.</p>
-  <p>To take it off the list, click <b>remove</b> next to "In the Graveyard" on the character page, or untick <b>Died in HC</b>. Removing needs a key that only the browser you listed it from keeps; if you've cleared that browser's data, email <a href="mailto:<redacted:owner-email>"><redacted:owner-email></a> with the character's name and we'll remove it.</p>
+  <p>Marking a Hardcore character as dead offers to add it to the public <a href="graveyard">Graveyard</a>; the box starts ticked. The list shows its name, level, class, gear and value, the date of death, the killer, your epitaph, and time played if you entered it. Anyone can open it.</p>
+  <p>To take it off, click <b>remove</b> next to "In the Graveyard" on the character page, or untick <b>Died in HC</b>. That needs a key kept by the browser you listed it from; if that's gone, email <a href="mailto:<redacted:owner-email>"><redacted:owner-email></a> with the character's name.</p>
+
+  <h2 id="feedback">Feedback</h2>
+  <p>The <b>Feedback</b> link sends what you type, the page you were on and your setup (league, helper version, window size), plus an email address only if you leave one. No IP address, no account. Messages are emailed to the person who builds the site and deleted from our server 90 days after they're read.</p>
+
   <h2 id="analytics">Analytics</h2>
-  <p>We count visits with <a href="https://umami.is">Umami</a>, running on our own server: page, browser, screen size and country. No cookies, no IP addresses stored, nothing shared with anyone. Browsers that send Do Not Track or Global Privacy Control aren't counted at all, and visit data is deleted after 13 months.</p>
+  <p>Visits are counted with <a href="https://umami.is">Umami</a> on our own server: page, browser, screen size and country. No cookies, no IP addresses, nothing shared with anyone. Browsers that send Do Not Track or Global Privacy Control aren't counted, and visit data is deleted after 13 months.</p>
   <p class="small muted">More on how prices are found: <a href="pricing">How pricing works</a>.</p>
 </article></main>
 <script src="assets/cost.js"></script>
