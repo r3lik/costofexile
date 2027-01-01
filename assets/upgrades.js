@@ -314,8 +314,10 @@
         if (!jobs.length) { UP.busy = false; UP.msg = ""; rer();
           return document.querySelector("#upg")?.insertAdjacentHTML("afterbegin", `<p class="unote neg">${slots.length ? "Couldn't build a search for " + slots.map((s) => LBL[s].toLowerCase()).join(", ") + ". Try again in a minute." : "Nothing here to search for this goal."}</p>`); }
         UP.msg = `Searching 1 of ${jobs.length}…`; rer();
+        window.CoeCard?.start(jobs.map((x) => LBL[x.key]));        // the same progress card as a pricing run
         T.live.upgrade(jobs, league, async (ev) => {
           const j = jobs[ev.index];
+          if (!(ev.type === "stopped" && ev.code === "http" && jobs[ev.index || 0]?.more)) window.CoeCard?.event(ev);   // (a refused form is retried below)
           if (ev.type === "progress" && j) { UP.state[j.key] = "searching"; UP.msg = `Searching ${LBL[j.key]} (${ev.index + 1} of ${jobs.length})…`; rer(); }
           if (ev.type === "waiting") { UP.msg = `Waiting ${ev.seconds} s for the trade site's limit…`; rer(); }
           if (ev.type === "result" && j) {
