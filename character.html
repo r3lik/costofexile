@@ -572,7 +572,9 @@ function paintPricer() {
     const found = Object.values(RUN.state).filter(v => v === "done").length;
     $("#pnow").textContent = RUN.msg ? RUN.msg : `Done: ${found} of ${total} priced${RUN.took ? " in " + span(RUN.took) : ""}`;
     // a clean finish fades out; a problem stays until the player closes it or retries
-    if (!RUN.msg && !RUN.bad) pricerHide = setTimeout(() => { pricer.classList.add("out"); pricerHide = setTimeout(() => { pricer.hidden = true; }, 520); }, 5000);
+    // (20 s, and never while the pointer is on the card or its Details are open: people want to read how it went)
+    if (!RUN.msg && !RUN.bad) { const bye = () => { if (pricer.matches(":hover") || $("#pdet").open) { pricerHide = setTimeout(bye, 4000); return; }
+      pricer.classList.add("out"); pricerHide = setTimeout(() => { pricer.hidden = true; }, 520); }; pricerHide = setTimeout(bye, 20000); }
   }
 }
 let T_ESC = (s) => s;
