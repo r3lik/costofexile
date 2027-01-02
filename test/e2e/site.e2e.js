@@ -163,6 +163,10 @@ test("a share link shows the prices its owner saw, not our cache's; its notice c
   const ownConf = await own.page.evaluate(confs);
   assert.equal(await own.page.locator(".ap-overall .conf i.on").count(), ["low", "fair", "high", "very high"].indexOf(await own.page.textContent(".ap-overall b")) + 1, "the overall rating shows its bars");
   assert.match(await own.page.textContent("#mixkey"), /By value: .*high [\d.]+% \(\d+ items?\).*low [\d.]+% \(\d+ items?\)/);
+  // the entries line up in columns: one that wraps starts under the first entry, not under "By value:"
+  { const xs = await own.page.$$eval("#mixkey > *", (l) => l.map((e) => [Math.round(e.getBoundingClientRect().left), Math.round(e.getBoundingClientRect().top)]));
+    const first = xs[1], wrapped = xs.slice(2).filter((p) => p[1] > first[1] + 4);
+    assert.ok(wrapped.every((p) => xs.slice(1).some((q) => q[1] === first[1] && q[0] === p[0])), JSON.stringify(xs)); }
   await own.page.click("#share");                                                // shares the character as it looks now, prices included
   await own.page.waitForFunction(() => /Link copied/.test(document.querySelector("#share")?.textContent || ""));
   await own.ctx.close();
