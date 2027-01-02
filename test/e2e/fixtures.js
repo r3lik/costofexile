@@ -82,7 +82,7 @@ function api(route, calls) {
   if (url.pathname === "/v1/upgrades/implicits") return json({ ok: body.lines.map((l) => !/Limit/.test(l)) });
   if (url.pathname === "/v1/upgrades/score") return json({ scores: body.listings.map((l) => { const life = +/\+(\d+) to maximum/.exec(l.mods.e[0])[1], res = +/\+(\d+)%/.exec(l.mods.e[1])[1];
     return { iid: l.iid, value: life, gain: life - 120, pct: Math.round((life - 120) / 120 * 100), per_div: l.div ? (life - 120) / l.div : null, diff: { life: life - 120, res: res - 75, fire: res - 38, lightning: l.iid === "id13" ? -37 : -10, all: life - 120 + res - 75 }, defs: { ev: 700 + life } }; }) });
-  if (url.pathname === "/v1/share") { SHARES.last = body.payload; return json({ id: "TESTshare" }); }
+  if (url.pathname === "/v1/share") { SHARES.last = body.payload; (SHARES.all = SHARES.all || []).push(body.payload); if (SHARES.all.length > 30) SHARES.all.shift(); return json({ id: "TESTshare" }); }
   if (url.pathname === "/v1/recent") return json({ rows: Array.from({ length: 12 }, (_, i) => ({ id: "TESTrc" + String(i).padStart(2, "0"), name: i ? "Exile " + i : "W".repeat(23), cls: "Pathfinder", base: "Ranger", level: 80 + i,
     league: i % 2 ? "HC Conquerors of Wraeclast" : "Conquerors of Wraeclast", hc: i % 2 === 1, died: false, total: 1.5 + i, conf: { word: "high", score: 60 }, at: Date.now() - i * 3600e3 })) });
   if (/^\/v1\/recent\/\w+\/hide$/.test(url.pathname)) return route.request().headers().authorization === "Bearer good" ? json({ ok: true }) : json({ detail: "Not Found" }, 404);

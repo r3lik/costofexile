@@ -546,7 +546,7 @@ test("on a phone the summary band shows its lines whole (nothing cut off by its 
   await ctx.close();
 });
 
-test("the character strip: one row of the saved characters, 'All N' for the rest; 'Characters' opens the newest import", async () => {
+test("the character strip: one row of the saved characters, 'All N' for the rest; 'Characters' opens the one last looked at", async () => {
   const { ctx, page, errors } = await open();
   await importPob(page);
   const id = new URL(page.url()).searchParams.get("c");
@@ -589,7 +589,11 @@ test("the character strip: one row of the saved characters, 'All N' for the rest
   await page.click('#cspanel a[href*="pob-x0"]');
   await page.waitForURL(/c=pob-x0/); await page.waitForSelector("#cname");
   assert.match(await page.textContent("#cname"), /Second Exile/);
-  // "Characters" with no character named opens the newest import, whichever was looked at last
+  // "Characters" with no character named opens the one last looked at, not the newest import
+  await page.goto(new URL("character.html", page.url()).href); await page.waitForSelector("#cname");
+  assert.match(await page.textContent("#cname"), /Second Exile/);
+  // ... and the newest import once that one is gone
+  await page.evaluate(() => localStorage.removeItem("cost.char.pob-x0"));
   await page.goto(new URL("character.html", page.url()).href); await page.waitForSelector("#cname");
   assert.match(await page.textContent("#cname"), /Test Exile/);
   assert.deepEqual(errors, []);
@@ -863,13 +867,17 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.click("#share");
   await page.waitForFunction(() => /Link copied/.test(document.querySelector("#share")?.textContent || ""));
-  assert.ok(F.SHARES.last.length <= 24000, "the link fits: " + F.SHARES.last.length);
-  const sent = JSON.parse(require("node:zlib").inflateRawSync(Buffer.from(F.SHARES.last, "base64url")));
+  // The copy the Share click sent, not "the last one the server got": the page also keeps a plain copy of the
+  // character there (so its address works as a link), sent on its own timer, and that one can arrive later.
+  const unpack = (p) => JSON.parse(require("node:zlib").inflateRawSync(Buffer.from(p, "base64url")));
+  const link = [...F.SHARES.all].reverse().find((p) => unpack(p).tab === "up");
+  assert.ok(link, "the Share click sent a copy with the scan");
+  assert.ok(link.length <= 24000, "the link fits: " + link.length);
+  const sent = unpack(link);
   assert.ok(sent.tab === "up" && Object.keys(sent.up.res).length >= 4 && !JSON.stringify(sent.up).includes('"query"'), "the scan is in the link, without its searches");
-  // Serve exactly that link to the visitor. The page also keeps a plain copy of the character on the server (so
-  // its address works as a link), sent on its own timer: on a slow machine that arrived after the Share click,
-  // became "the last share", and the visitor got a character with no scan (this test timed out on GitHub).
-  F.SHARES.pin = F.SHARES.last; t.after(() => { F.SHARES.pin = null; });
+  // ...and the visitor is served exactly that link (with the plain copy as "the last share", the visitor got a
+  // character with no scan: this test timed out on GitHub, and failed here once)
+  F.SHARES.pin = link; t.after(() => { F.SHARES.pin = null; });
   const v = await open();
   await v.page.goto(server.url + "/character.html?lg=hc#s=TESTshr1");   // a link with the league label opens like any other
   await v.page.waitForSelector("#upg .urow.has");
