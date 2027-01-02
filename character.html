@@ -689,6 +689,8 @@ document.querySelector("#pclose").addEventListener("click", () => { clearTimeout
 document.querySelector("#pcopy").addEventListener("click", async (e) => {
   const info = { at: new Date().toISOString(), helper: document.documentElement.dataset.coeHelper || null, ua: navigator.userAgent, log: PR.log, events: (window.__coeEvents || []).slice(-80) };
   try { await navigator.clipboard.writeText(JSON.stringify(info, null, 1)); e.target.textContent = "Copied"; } catch { e.target.textContent = "Couldn't copy"; }
+  // back to the button's own words: left on "Copied", a second run's details looked as if they couldn't be copied
+  clearTimeout(e.target._t); e.target._t = setTimeout(() => { e.target.textContent = "Copy details for a bug report"; }, 2000);
 });
 
 /* equipment doll: where each slot sits on the 8 x 7 grid, and the most cells it may take */
