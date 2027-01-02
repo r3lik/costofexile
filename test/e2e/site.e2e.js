@@ -576,6 +576,14 @@ test("'Switch character' on the character page lists the saved characters, once 
   await page.click("#charmenu a:nth-child(2)");
   await page.waitForURL(/c=pob-second/); await page.waitForSelector("#cname");
   assert.match(await page.textContent("#cname"), /Second Exile/);
+  // "Characters" in the top bar opens the character last looked at, not the newest import
+  await page.click('.bar a[href="character.html"]');
+  await page.waitForSelector("#cname");
+  assert.match(await page.textContent("#cname"), /Second Exile/);
+  // ... and the newest import again once that one is gone
+  await page.evaluate(() => localStorage.removeItem("cost.char.pob-second"));
+  await page.goto(new URL("character.html", page.url()).href); await page.waitForSelector("#cname");
+  assert.match(await page.textContent("#cname"), /Test Exile/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
