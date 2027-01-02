@@ -546,7 +546,7 @@ test("on a phone the summary band shows its lines whole (nothing cut off by its 
   await ctx.close();
 });
 
-test("the character strip lists the saved characters, once there are two; 'Characters' opens the one last looked at", async () => {
+test("the character strip lists the saved characters, once there are two; 'Characters' opens the newest import", async () => {
   const { ctx, page, errors } = await open();
   await importPob(page);
   const id = new URL(page.url()).searchParams.get("c");
@@ -571,11 +571,7 @@ test("the character strip lists the saved characters, once there are two; 'Chara
   await page.click("#cstrip a:nth-child(2)");
   await page.waitForURL(/c=pob-second/); await page.waitForSelector("#cname");
   assert.match(await page.textContent("#cname"), /Second Exile/);
-  // "Characters" with no character named opens the one last looked at, not the newest import
-  await page.goto(new URL("character.html", page.url()).href); await page.waitForSelector("#cname");
-  assert.match(await page.textContent("#cname"), /Second Exile/);
-  // ... and the newest import again once that one is gone
-  await page.evaluate(() => localStorage.removeItem("cost.char.pob-second"));
+  // "Characters" with no character named opens the newest import, whichever was looked at last
   await page.goto(new URL("character.html", page.url()).href); await page.waitForSelector("#cname");
   assert.match(await page.textContent("#cname"), /Test Exile/);
   assert.deepEqual(errors, []);

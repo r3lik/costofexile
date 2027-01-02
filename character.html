@@ -499,10 +499,8 @@ async function drawHistory(T, id, league) {
   if (rs) rs.onclick = () => { if (!confirm("Drop this character's earlier value history and start again from today's value? This can't be undone.")) return;
     CostHistory.restart(id); localStorage.setItem("cost.hist.from." + id, Date.now()); drawHistory(T, id, league); };
 }
-// "Characters" with no character named: the one last looked at here, else the newest import. (It used to be the
-// newest import always, so trying out someone else's build made that the page "Characters" kept opening.)
-const LAST_OPEN = (() => { try { const id = localStorage.getItem("cost.open"); return id && SAVED.some(c => c.id === id) ? id : null; } catch { return null; } })();
-let key = new URLSearchParams(location.search).get("c") || LAST_OPEN || SAVED[0]?.id || null;
+// "Characters" with no character named opens the newest import: the owner's ruling (it is the one people came for)
+let key = new URLSearchParams(location.search).get("c") || SAVED[0]?.id || null;
 let C = key ? CostPoB.load(key) : null;
 // Opened from a share link (#share=...): the character comes from the link, read-only, kept in this tab only.
 let SHARED = null, SHARE_ERR = false, VIEWS = null;
@@ -859,7 +857,6 @@ Cost.boot("character.html", async T => {
     return { r, total: t, fmt: v => T2.price(v), lab: tag(other.league) }; });
   const nPriced = priced.filter(p => p.div != null).length;
   // remember this league's total for the "Your characters" cards on the home page
-  if (!SHARED && localStorage.getItem("cost.char." + key)) try { localStorage.setItem("cost.open", key); } catch {}
   if (!SHARED) try { const k = "cost.last." + key, o = JSON.parse(localStorage.getItem(k) || "{}") || {};
     o[T.snap.league] = { div: Math.round(total * 1000) / 1000, priced: nPriced, n: priced.length, at: Date.now() }; localStorage.setItem(k, JSON.stringify(o)); } catch {}
   // value over time: today's point for this character and league (one per day, the latest view wins)
