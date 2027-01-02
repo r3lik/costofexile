@@ -56,7 +56,7 @@ Item Level: 70
 // one trade listing as the helper hands it to the page (sellers already left out)
 const listing = (i, div, life, res, extra = {}) => ({ iid: "id" + i, name: "Test Item " + i, base: "Woven Cap", frame: 2, ilvl: 80, req: 54, quality: 12, sockets: 2, corrupted: false,
   mods: { e: [`+${life} to maximum [Life]`, `+${res}% to [Resistances|Fire Resistance]`, "60% increased [Evasion|Evasion] Rating"], i: ["+20% to Maximum [Quality]"], r: ["+12% to [Resistances|Cold Resistance]"] }, ext: { ev: 700 }, tm: { e: [{ t: "P2", h: "stat_1", l: 60, m: [[175, 199]] }, { t: "S1+S3" }, null] },   // helper 1.0.12+
-  amount: Math.round(div * 300), currency: "exalted", div, online: i % 2 === 0, instant: i % 2 === 1 || undefined, ...extra });   // odd rows: instant buyout (helper 1.0.11+)
+  amount: Math.round(div * 300), currency: "exalted", div, online: i % 2 === 0, instant: i % 2 === 1 || undefined, fee: i % 2 === 1 ? 27180 : undefined, ...extra });   // odd rows: instant buyout (helper 1.0.11+)
 const COMPS = [listing(1, 0.6, 118, 40), listing(2, 0.62, 125, 36), listing(3, 0.65, 110, 44), listing(4, 0.7, 130, 38), listing(5, 0.8, 121, 41),
   listing(6, 1.1, 140, 45), listing(7, 1.5, 150, 40), listing(8, 2, 160, 44)];
 const UPGRADES = [listing(11, 0.4, 190, 40), listing(12, 1, 230, 20), listing(13, 2.5, 260, 45), listing(14, 0.2, 100, 10)];

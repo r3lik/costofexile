@@ -822,6 +822,7 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   assert.equal(peek.peek, true); assert.deepEqual(peek.item.mods.slice(0, 1), ["+190 to maximum Life"]);   // read plain, and not counted as worn gear
   // an instant buyout says so and shows no seller dot; an in-person listing keeps the dot
   assert.ok(await page.locator("#upg .ucard .uinst").count() > 0);
+  assert.match(await page.locator("#upg .ucard .uinst").first().textContent(), /^Instant buyout · 27[\u202f,. ]?180 gold$/);   // with its gold fee (helper 1.0.13+)
   assert.equal(await page.locator("#upg .ucard:has(.uinst) .ufoot :is(.on, .off)").count(), 0);
   assert.ok(await page.evaluate(() => [...document.querySelectorAll("#upg .ucard .ufoot")].every((f) => f.querySelectorAll(".uinst, .on, .off").length === 1)));
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#upg .ucard .umods ul")].slice(0, 2).map((u) => u.className + ":" + [...u.children].map((l) => l.textContent).join("|"))),
@@ -836,7 +837,7 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   assert.match(cards, /Your life 2.381 → /);
   assert.match(cards, /still capped/);                                           // −10 lightning with 24 to spare
   if (process.env.COE_SHOT3) await page.locator("#upg .ucard").first().screenshot({ path: process.env.COE_SHOT3.replace(".png", "-card.png") });
-  assert.match(await page.textContent("#upg .ucard .udef"), /^\d[\d\u202f,. ]* evasion \(yours 678\)$/);   // the listing's own evasion next to the equipped item's
+  assert.match(await page.textContent("#upg .ucard .udef"), /^\d[\d\u202f,. ]* evasion [+−]\d[\d\u202f,. ]* \([+−]\d+%\) from 678$/);   // the listing's own evasion, and what that is against the equipped item's
   assert.match(await page.textContent("#upg .unow"), /1 more would uncap a resistance/);   // −18 fire with 5 to spare: hidden by default
   assert.match(await page.textContent("#upg .uset summary"), /up to 1 div each/);    // first budget follows what the gear is worth (about 3 div)
   assert.match(await page.textContent("#upg .ubuys"), /Best buys/);

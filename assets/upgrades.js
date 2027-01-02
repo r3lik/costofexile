@@ -139,7 +139,9 @@
       const DEFN = { ar: "armour", ev: "evasion", es: "ES" };
       const defLine = (x, it) => { const now = R(it.slot)?.now || {};
         const parts = Object.keys(DEFN).filter((k) => x.defs?.[k] > 0 || now[k] > 0).map((k) => { const a = Math.round(x.defs?.[k] || 0), b = Math.round(now[k] || 0);
-          return `<b class="num">${T.fmtN(a)}</b> ${DEFN[k]}${b && a !== b ? ` <span class="${a < b ? "dn" : "up"}">(yours ${T.fmtN(b)})</span>` : b ? " (same as yours)" : ""}`; });
+          // the change itself, coloured: "832 evasion −32 (−4%) from 864". A defence is what an armour piece is for.
+          const d = a - b, pct = b ? Math.round(Math.abs(d) / b * 100) : 0;
+          return `<b class="num">${T.fmtN(a)}</b> ${DEFN[k]}${b && d ? ` <b class="${d < 0 ? "dn" : "up"}">${d < 0 ? "−" : "+"}${T.fmtN(Math.abs(d))}${pct ? ` (${d < 0 ? "−" : "+"}${pct}%)` : ""}</b> <span class="fr">from ${T.fmtN(b)}</span>` : b ? " (same as yours)" : !b && a ? ` <b class="up">new</b>` : ""}`; });
         return x.defs && parts.length ? `<div class="udef">${parts.join(" · ")}</div>` : ""; };
       // the listing drawn like an item on the character sheet: name, what it is, defences or damage, then its mods
       const itemCard = (l, s, slot) => {
@@ -168,7 +170,8 @@
         const mods = ["e", "c", "f", "d"].flatMap((k) => (l.mods[k] || []).map((m, i) => [m, l.tm?.[k]?.[i]]));   // [line, its tier]
         // what drops: shown in red so a trade-off is obvious; gains beyond the headline are left out (less to read)
         // a resistance that stays at its cap after the swap is no loss: shown grey. One that drops below it: red, with the new figure.
-        const losses = Object.entries(x.diff).filter(([k, v]) => v < 0 && k !== "all" && k !== "esm" && DIFF[k] && !(k === "res" && CS?.res))
+        const dl = defLine(x, it);   // says what armour, evasion and ES do: those aren't repeated among the losses
+        const losses = Object.entries(x.diff).filter(([k, v]) => v < 0 && k !== "all" && k !== "esm" && DIFF[k] && !(k === "res" && CS?.res) && !(dl && ["ar", "ev", "es", "esp"].includes(k)))
           .slice(0, 4).map(([k, v]) => { const ra = resAfter(k, v);
             return ra === false ? `<span class="okd">−${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}, still capped</span>`
               : ra ? `<span class="dn">${DIFF[k]} ${ra[0]}% → ${ra[1]}%</span>` : `<span class="dn">−${T.fmtN(vNum(Math.abs(v)))} ${DIFF[k]}</span>`; }).join("");
@@ -176,11 +179,11 @@
         return `<li class="ucard">
           <div class="uh" data-tip="${T.esc(it.slot)}|${T.esc(l.iid || "")}"><span class="unm r-${rar}">${T.esc(l.name || l.base)}${l.name && l.base && l.base !== l.name ? ` <small class="ubase">${T.esc(l.base)}</small>` : ""}</span><span class="upx">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</span></div>
           <div class="ugain">${gainTxt(x)}</div>
-          ${defLine(x, it)}
+          ${dl}
           ${losses ? `<div class="uloss">${losses}</div>` : ""}
           ${you ? `<div class="uyou">${you}</div>` : ""}
           <div class="ufoot"><details class="umods"><summary>Mods</summary>${sideM.length ? `<ul class="uside">${sideM.map(([m, c]) => `<li class="${c}">${T.esc(plain(m))}</li>`).join("")}</ul>` : ""}<ul>${mods.map(([m, t]) => `<li>${T.esc(plain(m))}${T.tierTag(t)}</li>`).join("")}</ul></details>
-            ${SH ? "" : l.instant ? `<span class="uinst" title="Bought on the spot through the trade site; the seller need not be online">Instant buyout</span>`
+            ${SH ? "" : l.instant ? `<span class="uinst" title="Bought on the spot through the trade site; the seller need not be online">Instant buyout${l.fee > 0 ? ` · <b class="num">${T.fmtN(l.fee)}</b> gold` : ""}</span>`
               : `<span class="${l.online ? "on" : "off"}" title="${l.online ? "Seller online" : "Seller offline"} (an in-person trade)">${l.online ? "●" : "○"}</span>`}
             <a class="btn sm utr" href="https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}/${encodeURIComponent(R(it.slot).searchId)}" target="_blank" rel="noopener" data-one="${T.esc(it.slot)}" data-iid="${T.esc(l.iid || "")}">Trade ↗</a></div>
         </li>`;
