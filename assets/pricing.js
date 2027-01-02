@@ -179,12 +179,16 @@
     /* Market data: the listings a search saw (item + price; the helper already left out everything about the
        seller) go to our API, which learns from them which mods move prices. */
     observe(league, base, grp, listings, key, mode) {
-      if (!base || !grp || !listings?.length) return;
+      // what became of each report shows in the run's Details: this feed once went quiet without anyone noticing
+      const say = (line) => window.dispatchEvent(new CustomEvent("coe-market", { detail: line }));
+      if (!base || !grp || !listings?.length) return void say(`market data not sent: no ${!base ? "base" : !grp ? "search id" : "listings"}`);
       const clean = listings.map(({ online, ...l }) => l);
       // key + mode: pricing searches only (cheapest first). Our API notices which of an item's cheapest
       // comparables are gone the next time the same search runs: sold, taken down or re-priced.
       fetch(`${API}/v1/market`, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ league, base, grp, listings: clean.slice(0, 30), key: key || undefined, mode: key ? mode || "strict" : undefined }) }).catch(() => {});
+        body: JSON.stringify({ league, base, grp, listings: clean.slice(0, 30), key: key || undefined, mode: key ? mode || "strict" : undefined }) })
+        .then(async (r) => say(r.ok ? `market data: ${clean.length} listings sent, ${(await r.json()).stored ?? 0} kept` : `market data refused (${r.status})`))
+        .catch((e) => say(`market data not sent: ${String(e.message || e).slice(0, 80)}`));
     },
     /* Upgrades: the trade search for one equipped item and goal (our API builds it). */
     async upQuery(item, league, goal, gain, budgetDiv, keepRes, noUniques, ahead = 5, keepImp = []) {

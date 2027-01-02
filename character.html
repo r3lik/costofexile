@@ -558,6 +558,7 @@ const hhmmss = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute
 const span = (ms) => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
 function logLine(text, R = RUN) { R.log.push(`${hhmmss()} ${text}`); if (R.log.length > 200) R.log.shift(); }
 let PR = RUN;   // the run the card shows: a pricing run (RUN) or an upgrade scan (UPRUN)
+window.addEventListener("coe-market", e => logLine(String(e.detail), PR));
 function waitText() {
   const left = Math.max(0, Math.ceil((PR.until - Date.now()) / 1000));
   const w = PR.why || {};
