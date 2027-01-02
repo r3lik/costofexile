@@ -546,30 +546,48 @@ test("on a phone the summary band shows its lines whole (nothing cut off by its 
   await ctx.close();
 });
 
-test("the character strip lists the saved characters, once there are two; 'Characters' opens the newest import", async () => {
+test("the character strip: one row of the saved characters, 'All N' for the rest; 'Characters' opens the newest import", async () => {
   const { ctx, page, errors } = await open();
   await importPob(page);
   const id = new URL(page.url()).searchParams.get("c");
   assert.equal(await page.isVisible("#cstrip"), false);                           // one character: no strip, "Import another" stays
   assert.match(await page.textContent(".acts .pick"), /Import another/);
-  await page.evaluate((id) => { const c = JSON.parse(localStorage.getItem("cost.char." + id)); localStorage.setItem("cost.char.pob-second", JSON.stringify({ ...c, name: "Second Exile", level: 12, savedAt: 1 })); }, id);
+  const add = (n) => page.evaluate(([id, n]) => { const c = JSON.parse(localStorage.getItem("cost.char." + id));
+    for (let i = 0; i < n; i++) localStorage.setItem("cost.char.pob-x" + i, JSON.stringify({ ...c, name: i ? "Exile Number " + i : "Second Exile", level: 12 + i, savedAt: 100 - i })); }, [id, n]);
+  await add(1);
+  await page.setViewportSize({ width: 1300, height: 900 });
+  await page.reload(); await page.waitForSelector("#cname"); await page.evaluate(() => document.fonts.ready);
+  // two characters fit: both on show, no "All" button, no dropdown
+  assert.equal(await page.locator("#swchar, #charmenu").count(), 0);
+  assert.deepEqual(await page.$$eval("#cstrip .cs-row a[data-c]:not([hidden]) .cs-n", (els) => els.map((x) => x.textContent)), ["Test Exile", "Second Exile"]);
+  assert.equal(await page.isVisible("#csall"), false);
+  assert.equal(await page.$eval("#cstrip .cs-row a[aria-current] .cs-dot", (d) => getComputedStyle(d).backgroundColor + " " + d.offsetWidth), "rgb(150, 175, 200) 8");   // a dot in the class's colour
+  assert.match(await page.textContent("#cstrip .cs-row a:last-child"), /Import another/);
+  assert.equal(await page.locator(".acts .pick a[href='./#import']").count(), 0);   // said once, in the strip
+  // twelve: the row stays one row with no sideways scrolling; the rest are behind "All 13"
+  await add(12);
   for (const [w, h] of [[1300, 900], [390, 800]]) {
     await page.setViewportSize({ width: w, height: h });
-    await page.reload(); await page.waitForSelector("#cname");
-    await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.isVisible("#cstrip"), true);
-    assert.equal(await page.locator("#swchar, #charmenu").count(), 0);            // the strip replaced the dropdown
-    assert.deepEqual(await page.$$eval("#cstrip .cs-n", (els) => els.map((x) => x.textContent)), ["Test Exile", "Second Exile"]);
-    assert.equal(await page.$eval("#cstrip a[aria-current] .cs-n", (a) => a.textContent), "Test Exile");
-    assert.equal(await page.$eval("#cstrip a[aria-current] .cs-dot", (d) => getComputedStyle(d).backgroundColor + " " + d.offsetWidth), "rgb(150, 175, 200) 8");   // a dot in the class's colour
-    assert.match(await page.textContent("#cstrip a:last-child"), /Import another/);
-    assert.equal(await page.locator(".acts .pick a[href='./#import']").count(), 0);   // said once, in the strip
-    const box = await page.evaluate(() => ({ iw: innerWidth, sw: document.documentElement.scrollWidth, h: document.querySelector("#cstrip").offsetHeight }));
-    assert.ok(box.sw <= box.iw && box.h < 70, `one row that never widens the page at ${w}px: ${JSON.stringify(box)}`);
-    if (process.env.COE_SHOT3) await page.screenshot({ path: process.env.COE_SHOT3.replace(".png", `-${w}.png`), clip: { x: 0, y: 0, width: w, height: 420 } });
+    await page.reload(); await page.waitForSelector("#cname"); await page.evaluate(() => document.fonts.ready);
+    const row = await page.$eval("#cstrip .cs-row", (r) => ({ h: r.offsetHeight, over: r.scrollWidth - r.clientWidth, ox: getComputedStyle(r).overflowX,
+      shown: [...r.querySelectorAll("a[data-c]:not([hidden])")].length, cur: !r.querySelector("a[aria-current]").hidden, sw: document.documentElement.scrollWidth, iw: innerWidth }));
+    assert.ok(row.h < 60 && row.over <= 1 && row.ox === "hidden" && row.sw <= row.iw, `one row, nothing to scroll at ${w}px: ${JSON.stringify(row)}`);
+    assert.ok(row.shown >= 1 && row.shown < 13 && row.cur, `some fit, the open one always: ${JSON.stringify(row)}`);
+    assert.match(await page.textContent("#csall"), /^All 13/);
+    await page.click("#csall");
+    assert.equal(await page.isVisible("#cspanel"), true);
+    assert.equal(await page.locator("#cspanel a:not(.cs-add)").count(), 13);
+    assert.equal(await page.$eval("#cspanel a[aria-current] .cs-n", (a) => a.textContent), "Test Exile");
+    const box = await page.$eval("#cspanel", (p) => { const r = p.getBoundingClientRect(); return { l: r.left, r: r.right, iw: innerWidth, sw: document.documentElement.scrollWidth }; });
+    assert.ok(box.l >= 0 && box.r <= box.iw && box.sw <= box.iw, `the panel fits at ${w}px: ${JSON.stringify(box)}`);
+    if (process.env.COE_SHOT3) await page.screenshot({ path: process.env.COE_SHOT3.replace(".png", `-${w}.png`), clip: { x: 0, y: 0, width: w, height: 640 } });
+    await page.keyboard.press("Escape");
+    assert.equal(await page.isVisible("#cspanel"), false);
   }
-  await page.click("#cstrip a:nth-child(2)");
-  await page.waitForURL(/c=pob-second/); await page.waitForSelector("#cname");
+  await page.setViewportSize({ width: 1300, height: 900 });
+  await page.click("#csall");
+  await page.click('#cspanel a[href*="pob-x0"]');
+  await page.waitForURL(/c=pob-x0/); await page.waitForSelector("#cname");
   assert.match(await page.textContent("#cname"), /Second Exile/);
   // "Characters" with no character named opens the newest import, whichever was looked at last
   await page.goto(new URL("character.html", page.url()).href); await page.waitForSelector("#cname");

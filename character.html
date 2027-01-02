@@ -35,13 +35,22 @@
 .build .cl{font-size:1.55rem;line-height:1.1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.build .cl small{font-size:1.05rem;color:var(--ink-2)}
 @media (max-width:700px){.build{gap:10px}.build .lvl b,.build .cl{font-size:1.25rem}}
 .acts{margin-left:auto;display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
-.cstrip{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:thin}.cstrip[hidden]{display:none}
-.cstrip a{flex:none;display:flex;align-items:center;gap:8px;padding:6px 11px;border:1px solid var(--rule);background:var(--panel);color:var(--ink-2);text-decoration:none;font-size:.9rem;white-space:nowrap;box-shadow:none}
-.cstrip a:hover,.cstrip a:focus-visible{color:var(--ink);border-color:var(--rule-hi)}
-.cstrip a[aria-current]{color:var(--ink);border-color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
-.cstrip .cs-dot{width:8px;height:8px;border-radius:50%;flex:none}.cstrip .cs-n{font-weight:600;max-width:15em;overflow:hidden;text-overflow:ellipsis}
+.cstrip{position:relative;padding:14px 0 4px}.cstrip[hidden]{display:none}
+.cs-row{display:flex;gap:8px;overflow:hidden}.cs-row [hidden],.cs-panel[hidden]{display:none}
+.cs-row a,.cs-all{flex:none;display:flex;align-items:center;gap:8px;padding:6px 11px;border:1px solid var(--rule);background:var(--panel);color:var(--ink-2);text-decoration:none;font:inherit;font-size:.9rem;white-space:nowrap;box-shadow:none;min-height:0;cursor:pointer}
+.cs-row a:hover,.cs-row a:focus-visible,.cs-all:hover,.cs-all:focus-visible{color:var(--ink);border-color:var(--rule-hi)}
+.cs-row a[aria-current],.cs-panel a[aria-current]{color:var(--ink);border-color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
+.cs-all{color:var(--ink);background:var(--panel-2);border-color:var(--rule-hi)}.cs-all span{font-size:.85em;color:var(--ink-2)}
+.cstrip .cs-dot{width:8px;height:8px;border-radius:50%;flex:none}.cs-row .cs-n{font-weight:600;max-width:15em;overflow:hidden;text-overflow:ellipsis}
 .cstrip small{color:var(--ink-3);font-size:.84rem}.cstrip .cs-lg{font:700 .62rem/1.6 var(--f-body);letter-spacing:.05em;padding:0 5px;border:1px solid}.cstrip .cs-lg.hc{color:var(--hc)}.cstrip .cs-lg.sc{color:var(--sc)}
 .cstrip .cs-v{color:var(--ink-3)}.cstrip .cs-add{color:var(--ink-3);border-style:dashed}
+/* "All N": every saved character as a card, two to a row */
+.cs-panel{position:absolute;left:0;top:100%;z-index:60;width:min(680px,100%);max-height:70vh;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;background:var(--panel-2);border:1px solid var(--rule-hi);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.cs-panel a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:8px 10px;border:1px solid var(--rule);color:var(--ink);text-decoration:none;font-size:.9rem;box-shadow:none}
+.cs-panel a:hover,.cs-panel a:focus-visible{border-color:var(--rule-hi);background:rgba(255,255,255,.04)}
+.cs-panel .cs-n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cs-panel .cs-v{color:var(--ink-2);white-space:nowrap}
+.cs-panel small{grid-column:2/4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cs-panel a.cs-add{display:block;text-align:center}
+@media (max-width:640px){.cs-panel{grid-template-columns:1fr}}
 .acts .pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 /* after Share: the link itself, so the player sees what was copied */
 .sharepop{position:absolute;z-index:31;width:min(360px,calc(100vw - 32px));padding:14px;background:var(--bg-2,#141518);border:1px solid var(--rule-hi);box-shadow:0 10px 30px rgba(0,0,0,.5);text-align:left}
@@ -707,6 +716,22 @@ document.querySelector("#pcopy").addEventListener("click", async (e) => {
 /* equipment doll: where each slot sits on the 8 x 7 grid, and the most cells it may take */
 const POS = { weapon: [1, 2, 2, 4], offhand: [7, 2, 2, 4], helmet: [4, 1, 2, 2], body: [4, 3, 2, 3], amulet: [6, 2, 1, 1], ring1: [3, 4, 1, 1], ring2: [6, 4, 1, 1], belt: [4, 6, 2, 1], gloves: [1, 6, 2, 2], boots: [7, 6, 2, 2] };
 // tooltip + list<->doll highlight state lives outside render(), which repaints the page on every change
+// the character strip: how many chips fit, and the "All N" panel
+const CSTRIP = { open: false,
+  fit() { const row = document.querySelector("#cstrip .cs-row"); if (!row) return;
+    const chips = [...row.querySelectorAll("a[data-c]")], btn = row.querySelector("#csall"), add = row.querySelector(".cs-add");
+    [...chips, btn, add].forEach(e => { e.hidden = false; });
+    const over = () => row.scrollWidth > row.clientWidth + 1;
+    for (let i = chips.length - 1; i >= 0 && over(); i--) if (!chips[i].hasAttribute("aria-current")) chips[i].hidden = true;
+    if (over()) add.hidden = true;                                   // a phone: the panel has "Import another" too
+    if (!chips.some(c => c.hidden) && !add.hidden) { btn.hidden = true; if (over()) btn.hidden = false; } },
+  shut(focus) { if (!CSTRIP.open) return; CSTRIP.open = false; const p = document.querySelector("#cspanel"), b = document.querySelector("#csall");
+    if (p) p.hidden = true; b?.setAttribute("aria-expanded", "false"); if (focus) b?.focus(); } };
+document.addEventListener("click", e => { const b = e.target.closest?.("#csall");
+  if (b) { CSTRIP.open = !CSTRIP.open; document.querySelector("#cspanel").hidden = !CSTRIP.open; b.setAttribute("aria-expanded", String(CSTRIP.open)); return; }
+  if (!e.target.closest?.("#cspanel")) CSTRIP.shut(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") CSTRIP.shut(true); });
+window.addEventListener("resize", () => CSTRIP.fit());
 const MODTIERS = new Map();   // slot -> [tier | null] per mod line of the item worn there, from our API
 const TIP = { el: null, scrim: null, open: null, pinned: false, html: null };
 const narrow = matchMedia("(max-width:700px)");
@@ -893,16 +918,23 @@ Cost.boot("character.html", async T => {
         <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
       <div class="pick">${C.items.length ? `<button class="btn sm primary sharebtn" id="share" title="Copy a link to this character (shows a preview card in Discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"/></svg> Share</button>` : ""}${!RO && C.source !== "paste" ? `<button class="btn sm" id="updchar" title="Leveled up or changed gear? Paste a new PoB code into this character: its value history, notes and share link carry over.">Update</button>` : ""}${!RO && T.savedChars().length > 1 ? "" : `<a class="btn sm" href="./#import">Import ${RO ? "yours" : "another"}</a>`}</div>
     </div>`;
-  // The characters saved in this browser, as a row above the header: one click switches (two or more saved; not
-  // on someone else's shared character). Newest import first; the row scrolls sideways when they don't fit.
+  // The characters saved in this browser, as one row above the header: one click switches (two or more saved;
+  // not on someone else's shared character). Newest import first. The row never scrolls or wraps: it shows as
+  // many as fit (always the open one) and "All N" opens every one of them as cards.
   { const strip = document.querySelector("#cstrip"), all = RO ? [] : T.savedChars();
     strip.hidden = all.length < 2;
     if (all.length > 1) {
-      strip.innerHTML = all.map(c => { let last = null; try { last = (JSON.parse(localStorage.getItem("cost.last." + c.id) || "null") || {})[T.snap.league] || null; } catch {}
-        const hc = (c.league || "").startsWith("HC "), col = T.clsColor(c.cls, c.asc);
-        return `<a href="character.html?c=${encodeURIComponent(c.id)}"${c.id === key ? ' aria-current="true"' : ""} title="${T.esc([c.asc && c.asc !== "—" ? c.asc : "", c.cls].filter(Boolean).join(" · "))}">${col ? `<i class="cs-dot" style="background:${col}"></i>` : ""}<span class="cs-n">${T.esc(c.name || "Unnamed")}</span>${c.level ? `<small>Lv ${T.esc(c.level)}</small>` : ""}${c.league ? `<b class="cs-lg ${hc ? "hc" : "sc"}">${hc ? "HC" : "SC"}</b>` : ""}${last && last.priced ? `<span class="cs-v">${T.price(last.div)}</span>` : ""}</a>`; }).join("")
-        + `<a class="cs-add" href="./#import">+ Import another</a>`;
-      const cur = strip.querySelector("[aria-current]"); if (cur) strip.scrollLeft = Math.max(0, cur.offsetLeft - strip.offsetLeft - 40);
+      const bits = c => { let last = null; try { last = (JSON.parse(localStorage.getItem("cost.last." + c.id) || "null") || {})[T.snap.league] || null; } catch {}
+        const hc = (c.league || "").startsWith("HC ");
+        return { col: T.clsColor(c.cls, c.asc), what: [c.asc && c.asc !== "—" ? c.asc : "", c.cls].filter(Boolean).join(" · "), lg: c.league ? `<b class="cs-lg ${hc ? "hc" : "sc"}">${hc ? "HC" : "SC"}</b>` : "",
+          v: last && last.priced ? T.price(last.div) : "", href: `character.html?c=${encodeURIComponent(c.id)}`, cur: c.id === key ? ' aria-current="true"' : "" }; };
+      const dot = b => (b.col ? `<i class="cs-dot" style="background:${b.col}"></i>` : "");
+      strip.innerHTML = `<div class="cs-row">${all.map(c => { const b = bits(c);
+          return `<a data-c href="${b.href}"${b.cur} title="${T.esc(b.what)}">${dot(b)}<span class="cs-n">${T.esc(c.name || "Unnamed")}</span>${c.level ? `<small>Lv ${T.esc(c.level)}</small>` : ""}${b.lg}${b.v ? `<span class="cs-v">${b.v}</span>` : ""}</a>`; }).join("")}
+        <button class="cs-all" id="csall" type="button" aria-haspopup="true" aria-expanded="${!!CSTRIP.open}">All ${all.length} <span aria-hidden="true">▾</span></button><a class="cs-add" href="./#import">+ Import another</a></div>
+        <div class="cs-panel" id="cspanel"${CSTRIP.open ? "" : " hidden"}>${all.map(c => { const b = bits(c);
+          return `<a href="${b.href}"${b.cur}>${dot(b) || "<i></i>"}<span class="cs-n">${T.esc(c.name || "Unnamed")}</span><span class="cs-v">${b.v}</span><small>${[c.level ? "Lv " + T.esc(c.level) : "", T.esc(b.what)].filter(Boolean).join(" · ")} ${b.lg}</small></a>`; }).join("")}<a class="cs-add" href="./#import">+ Import another</a></div>`;
+      CSTRIP.fit();
     } }
   // only explain the price league for a dead character; a live one switched with the nav keeps the page identical
   // (the band's label says which prices are shown)
