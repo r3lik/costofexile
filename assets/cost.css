@@ -187,7 +187,10 @@ footer.foot a{color:var(--ink-2)}
 .tip[hidden]{display:none}
 .tip.r-unique,.it-card.r-unique{--line:var(--u-line);--hd:var(--u-hd)}.tip.r-rare,.it-card.r-rare{--line:var(--rare-line);--hd:var(--rare-hd)}
 .tip.r-magic,.it-card.r-magic{--line:var(--magic-line);--hd:var(--magic-hd)}.tip.r-normal,.it-card.r-normal{--line:var(--normal-line);--hd:var(--normal-hd)}
-.tier{margin-left:5px;font:600 .72rem var(--f-body);letter-spacing:.03em;color:var(--ink-3);white-space:nowrap;cursor:help}.tier.t1{color:var(--div)}
+.tier{display:flex;flex-direction:column;gap:2px;align-items:flex-start;font:700 .68rem/1.2 var(--f-body);letter-spacing:.04em;white-space:nowrap;cursor:help;text-align:left}
+.tier.pre{color:#d98a6a}.tier.suf{color:#6aa5d9}.tier.t1{color:var(--div)}
+.tier .tb{display:block;width:26px;height:3px;background:rgba(255,255,255,.12);position:relative}.tier .tb i{position:absolute;left:0;top:0;bottom:0;background:currentColor}
+.tt-mods.tg{margin-left:-6px}.tt-mods.tg>div{display:grid;grid-template-columns:minmax(28px,max-content) 1fr 6px;column-gap:4px;align-items:center}   /* tier gutter | the mod | the same width again, so the text stays centred */
 .tt-h{padding:9px 12px 8px;background:var(--hd,var(--panel));border-bottom:1px solid var(--line,var(--rule-hi))}
 .tt-h .nm{font:400 1.18rem/1.2 var(--f-head)}.tt-h .bs{font:400 1rem/1.25 var(--f-head)}
 .r-unique .tt-h .nm,.r-unique .tt-h .bs{color:var(--u)}.r-rare .tt-h .nm,.r-rare .tt-h .bs{color:var(--rare)}.r-magic .tt-h .nm,.r-magic .tt-h .bs{color:var(--magic)}

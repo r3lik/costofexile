@@ -252,15 +252,22 @@
     /* An item's lines above its explicit mods, as the game orders them: enchantments (a corruption's added line
        is one), socketed rune lines, then implicits. [[text, "en" | "rn" | "im"]]. Characters imported before
        enchantments were named show them among the implicits. */
-    /* A mod's tier as a small tag after its line: "T2" (1 is the best, as the trade site counts). x = { t: "P2",
-       m: the range(s) it rolls in, l: the item level it needs }; several mods on one line read "T3+T2". */
-    tierTag(x) {
+    /* A mod's tier, drawn in a gutter left of its line: "P2" = second-best prefix, "S4" a suffix (1 is the best, as
+       the trade site counts), with a small bar for where the roll sits inside that tier's range. Gold for tier 1,
+       else one colour for prefixes and one for suffixes. x = { t: "P2", m: the range(s) it rolls in, l: the item
+       level it needs }; several mods on one line read "S1+S3" and get no bar. line = the mod's text (its numbers). */
+    tierTag(x, line) {
       if (!x || !/^[PS]\d{1,2}(\+[PS]\d{1,2})*$/.test(x.t || "")) return "";
-      const parts = x.t.split("+"), kind = (c) => (c === "P" ? "Prefix" : "Suffix");
-      const tip = parts.map((p) => `${kind(p[0])}, tier ${p.slice(1)}`).join(" + ") + (parts.length === 1 && Array.isArray(x.m) ? ` · rolls ${x.m.map(([a, b]) => (a === b ? a : `${a}–${b}`)).join(" to ")}` : "")
-        + (parts.length === 1 && x.l ? ` · item level ${x.l}+` : "") + " · tier 1 is the best";
-      return ` <span class="tier${parts.some((p) => +p.slice(1) === 1) ? " t1" : ""}" title="${tip}">${parts.map((p) => "T" + p.slice(1)).join("+")}</span>`;
+      const parts = x.t.split("+"), kind = (c) => (c === "P" ? "Prefix" : "Suffix"), one = parts.length === 1 && Array.isArray(x.m);
+      const nums = (String(line || "").match(/\d+(?:\.\d+)?/g) || []).map(Number);
+      let roll = null;
+      if (one && nums.length >= x.m.length) { const f = x.m.map(([a, b], k) => (b > a ? (nums[k] - a) / (b - a) : 1)); roll = Math.max(0, Math.min(1, f.reduce((s, v) => s + v, 0) / f.length)); }
+      const tip = parts.map((p) => `${kind(p[0])}, tier ${p.slice(1)}`).join(" + ") + (one ? ` · rolls ${x.m.map(([a, b]) => (a === b ? a : `${a}–${b}`)).join(" to ")}` : "")
+        + (one && x.l ? ` · item level ${x.l}+` : "") + (roll != null ? ` · this roll is ${Math.round(roll * 100)}% of the way up the tier` : "") + " · tier 1 is the best";
+      return `<span class="tier ${parts[0][0] === "P" ? "pre" : "suf"}${parts.some((p) => +p.slice(1) === 1) ? " t1" : ""}" title="${tip}">${parts.join("+")}${roll != null ? `<i class="tb"><i style="width:${Math.max(8, Math.round(roll * 100))}%"></i></i>` : ""}</span>`;
     },
+    /* One mod line of a card whose mods carry tiers: the tier gutter, then the text (already escaped). */
+    tierRow(cls, text, x, raw) { return `<div class="${cls}">${this.tierTag(x, raw ?? text) || "<i></i>"}<span>${text}</span></div>`; },
     sideMods(it) { const en = new Set(it.ench || []);
       return [...(it.imp || []).filter((m) => en.has(m)).map((m) => [m, "en"]), ...(it.rmods || []).map((m) => [m, "rn"]), ...(it.imp || []).filter((m) => !en.has(m)).map((m) => [m, "im"])]; },
     esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); },

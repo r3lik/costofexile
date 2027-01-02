@@ -155,12 +155,13 @@
         const defs = Object.entries({ ar: "Armour", ev: "Evasion Rating", es: "Energy Shield" }).filter(([k]) => (s?.defs?.[k] ?? l.ext?.[k]) > 0).map(([k, n]) => [n, T.fmtN(Math.round(s?.defs?.[k] ?? l.ext[k]))]);   // the figure the card compares with yours
         const side = [...(m.n || []).map((t) => [t, "en"]), ...(m.r || []).map((t) => [t, "rn"]), ...(m.i || []).map((t) => [t, "im"])];
         const div = (t, c) => `<div class="${c}">${T.esc(plain(t))}</div>`;
-        const tdiv = (t, c, k, i) => `<div class="${c}">${T.esc(plain(t))}${T.tierTag(l.tm?.[k]?.[i])}</div>`;   // helper 1.0.12+ sends tiers
+        const TG = ["e", "f", "d"].some((k) => (l.tm?.[k] || []).some(Boolean));   // helper 1.0.12+ sends tiers: then every line gets the tier gutter
+        const tdiv = (t, c, k, i) => (TG ? T.tierRow(c, T.esc(plain(t)), l.tm?.[k]?.[i], plain(t)) : div(t, c));
         return { rarity: rar, html: `<div class="tt-h"><div class="nm">${T.esc(l.name || l.base)}</div>${l.name && l.base !== l.name ? `<div class="bs">${T.esc(l.base)}</div>` : ""}</div>
           <div class="tt-b"><div><span class="k">${rar[0].toUpperCase() + rar.slice(1)} · </span><span class="w">${LBL[slot] || ""}</span>${l.ilvl ? `<span class="k"> · item level ${l.ilvl}</span>` : ""}</div>
           ${defs.map(line).join("")}${(T.gearLines ? T.gearLines(as) : []).map(line).join("")}${l.sockets > 0 ? line(["Sockets", l.sockets]) : ""}${l.req ? `<div class="tt-def"><span class="k">Requires: </span><span class="w">Level <span class="num"${ctx.level && l.req > ctx.level ? ' style="color:var(--neg)"' : ""}>${l.req}</span></span></div>` : ""}<hr>
           ${side.length ? `<div class="tt-mods tt-side">${side.map(([t, c]) => div(t, c)).join("")}</div><hr>` : ""}
-          <div class="tt-mods">${(m.e || []).map((t, i) => tdiv(t, "", "e", i)).join("")}${(m.c || []).map((t) => div(t, "")).join("")}${(m.f || []).map((t, i) => tdiv(t, "fr", "f", i)).join("")}${(m.d || []).map((t, i) => tdiv(t, "ds", "d", i)).join("")}${l.corrupted ? '<div class="cor">Corrupted</div>' : ""}</div><hr>
+          <div class="tt-mods${TG ? " tg" : ""}">${(m.e || []).map((t, i) => tdiv(t, "", "e", i)).join("")}${(m.c || []).map((t) => tdiv(t, "", "c", -1)).join("")}${(m.f || []).map((t, i) => tdiv(t, "fr", "f", i)).join("")}${(m.d || []).map((t, i) => tdiv(t, "ds", "d", i)).join("")}${l.corrupted ? (TG ? T.tierRow("cor", "Corrupted") : '<div class="cor">Corrupted</div>') : ""}</div><hr>
           <div class="big">${l.div != null ? T.price(l.div) : `${T.esc(String(l.amount))} ${T.esc(l.currency || "")}`}</div></div>` };
       };
       const card = (x, it) => {
@@ -182,7 +183,7 @@
           ${dl}
           ${losses ? `<div class="uloss">${losses}</div>` : ""}
           ${you ? `<div class="uyou">${you}</div>` : ""}
-          <div class="ufoot"><details class="umods"><summary>Mods</summary>${sideM.length ? `<ul class="uside">${sideM.map(([m, c]) => `<li class="${c}">${T.esc(plain(m))}</li>`).join("")}</ul>` : ""}<ul>${mods.map(([m, t]) => `<li>${T.esc(plain(m))}${T.tierTag(t)}</li>`).join("")}</ul></details>
+          <div class="ufoot"><details class="umods"><summary>Mods</summary>${sideM.length ? `<ul class="uside">${sideM.map(([m, c]) => `<li class="${c}">${T.esc(plain(m))}</li>`).join("")}</ul>` : ""}${mods.some(([, t]) => t) ? `<ul class="utl">${mods.map(([m, t]) => `<li>${T.tierTag(t, plain(m)) || "<i></i>"}<span>${T.esc(plain(m))}</span></li>`).join("")}</ul>` : `<ul>${mods.map(([m]) => `<li>${T.esc(plain(m))}</li>`).join("")}</ul>`}</details>
             ${SH ? "" : l.instant ? `<span class="uinst" title="Bought on the spot through the trade site; the seller need not be online">Instant buyout${l.fee > 0 ? ` · <b class="num">${T.fmtN(l.fee)}</b> gold` : ""}</span>`
               : `<span class="${l.online ? "on" : "off"}" title="${l.online ? "Seller online" : "Seller offline"} (an in-person trade)">${l.online ? "●" : "○"}</span>`}
             <a class="btn sm utr" href="https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(league)}/${encodeURIComponent(R(it.slot).searchId)}" target="_blank" rel="noopener" data-one="${T.esc(it.slot)}" data-iid="${T.esc(l.iid || "")}">Trade ↗</a></div>
