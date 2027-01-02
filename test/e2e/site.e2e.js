@@ -769,7 +769,7 @@ test("Upgrades: 'Show more' reveals everything found, and an implicit can be kep
   assert.equal(await page.locator("#upg .ucard").count(), found);
 });
 
-test("Upgrades: a scan lists better items, with the gain against the character and resistance warnings", async () => {
+test("Upgrades: a scan lists better items, with the gain against the character and resistance warnings", async (t) => {
   const { ctx, page, errors, calls } = await open({ helper: true });
   await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); localStorage.setItem("cost.beta", "1"); });
   await importPob(page);
@@ -848,6 +848,10 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   assert.ok(F.SHARES.last.length <= 24000, "the link fits: " + F.SHARES.last.length);
   const sent = JSON.parse(require("node:zlib").inflateRawSync(Buffer.from(F.SHARES.last, "base64url")));
   assert.ok(sent.tab === "up" && Object.keys(sent.up.res).length >= 4 && !JSON.stringify(sent.up).includes('"query"'), "the scan is in the link, without its searches");
+  // Serve exactly that link to the visitor. The page also keeps a plain copy of the character on the server (so
+  // its address works as a link), sent on its own timer: on a slow machine that arrived after the Share click,
+  // became "the last share", and the visitor got a character with no scan (this test timed out on GitHub).
+  F.SHARES.pin = F.SHARES.last; t.after(() => { F.SHARES.pin = null; });
   const v = await open();
   await v.page.goto(server.url + "/character.html?lg=hc#s=TESTshr1");   // a link with the league label opens like any other
   await v.page.waitForSelector("#upg .urow.has");

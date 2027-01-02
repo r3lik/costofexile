@@ -88,7 +88,7 @@ function api(route, calls) {
   if (/^\/v1\/recent\/\w+\/hide$/.test(url.pathname)) return route.request().headers().authorization === "Bearer good" ? json({ ok: true }) : json({ detail: "Not Found" }, 404);
   if (url.pathname === "/v1/feedback") return body.message.includes("FAIL") ? json({ detail: "That doesn't look like an email address. Leave it empty if you don't want a reply." }, 400) : json({ ok: true });
   if (url.pathname === "/v1/share/TESTgone") return json({ detail: "No such share." }, 404);
-  if (url.pathname.startsWith("/v1/share/")) return json({ views: 3, payload: SHARES.last || undefined });   // the view count redraws the header; a visitor gets the character
+  if (url.pathname.startsWith("/v1/share/")) return json({ views: 3, payload: SHARES.pin || SHARES.last || undefined });   // the view count redraws the header; a visitor gets the character
   if (url.pathname === "/v1/market") return json({ stored: body.listings.length, gone: 0 });
   if (url.pathname === "/v1/prices") return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
   if (url.pathname === "/v1/history") return json({ days: [], series: {} });
