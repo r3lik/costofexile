@@ -40,8 +40,8 @@
 @media (max-width:900px){.mast .sub{flex-wrap:wrap}.rite{flex-basis:100%;border-left:0;border-top:1px solid var(--t-rule);margin-top:4px}}
 @media (max-width:640px){.rite{display:none}.mast .sub{display:block}}
 /* phones: the import box comes right after the headline; the description follows it */
-.lede.below{display:none}
-@media (max-width:640px){.mast .lede,.mast .facts{display:none}.lede.below{display:block;margin:22px 0 0}.home{margin-top:18px}}
+.lede.below{display:none}.lede b{color:var(--ink-2);font-weight:600}.mast p.lede+p.lede{margin-top:8px}
+@media (max-width:640px){.mast .lede,.mast .facts{display:none}.lede.below{display:block;margin:22px 0 0}.lede.below p{margin:8px 0 0;color:var(--ink-3)}.lede.below p:first-child{margin:0}.home{margin-top:18px}}
 
 /* import + rates */
 .home{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:36px;align-items:start;margin-top:28px}
@@ -130,14 +130,16 @@ section.chars h2{margin-bottom:14px}
     <div class="sub">
       <div><h1>What is your Exile worth?</h1>
         <p class="tagline">Track the market value of any character</p>
-        <p class="lede">Paste a Path of Building (PoB) code and see what every piece of gear a character wears is worth today: uniques, rares, charms, flasks and jewels, with a total for the whole build. Log what you paid, watch your gear gain or lose value over the league, and share your character with a single link.</p>
+        <p class="lede"><b>Price it.</b> Paste a Path of Building code or pobb.in link for any character and every item gets a price and a confidence rating.</p>
+        <p class="lede"><b>Upgrade it.</b> Scan the trade site for better items in each slot, inside your budget.</p>
+        <p class="lede"><b>Track it.</b> Log what you paid and watch your gear's value move over the league.</p>
         <ul class="facts" aria-label="At a glance">
           <li>Prices refresh hourly</li><li>Softcore and Hardcore</li><li>Rares priced in about a minute</li><li>Share your Exile</li>
         </ul></div>
       <ol class="rite" aria-label="How it works">
         <li><span class="rn">I</span><div><b>Paste</b> a PoB code or item text</div></li>
         <li><span class="rn">II</span><div><b>See</b> every item priced, with a confidence rating</div></li>
-        <li><span class="rn">III</span><div><b>Track</b> its value against what you paid, league by league</div></li>
+        <li><span class="rn">III</span><div><b>Share</b> the whole character with one link</div></li>
       </ol>
     </div>
   </header>
@@ -182,7 +184,11 @@ section.chars h2{margin-bottom:14px}
       </div>
       <p class="how">Uniques use live poe.ninja prices. Rares use similar listings on the trade site. <a href="pricing" style="white-space:nowrap">How pricing works</a></p>
     </section>
-    <p class="lede below">Paste a Path of Building (PoB) code and see what every piece of gear a character wears is worth today: uniques, rares, charms, flasks and jewels, with a total for the whole build. Log what you paid, watch your gear gain or lose value over the league, and share your character with a single link.</p>
+    <div class="lede below">
+      <p><b>Price it.</b> Paste a Path of Building code or pobb.in link for any character and every item gets a price and a confidence rating.</p>
+      <p><b>Upgrade it.</b> Scan the trade site for better items in each slot, inside your budget.</p>
+      <p><b>Track it.</b> Log what you paid and watch your gear's value move over the league.</p>
+    </div>
     <aside>
       <h2>Exchange rates</h2>
       <div class="panel rates" id="rates"><div class="rate"><span class="k">Loading…</span></div></div>
