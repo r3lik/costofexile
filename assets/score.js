@@ -92,7 +92,10 @@
      in any league, and is a rough guess when its search had to drop one of its mods (mode other than "strict").
      The exception is a jewel at the price floor of a deep market: that is cheap for sure. */
   const FEW = 6;
-  T.scoreLive = (p, hc = p.hc ?? (T.snap?.league || "").startsWith("HC "), jewel = !!p.jewel) => {
+  /* An endgame weapon (endW: a weapon that needs level 65 or more) is rare by nature: three to five listings is
+     what that market looks like, not a sign of a bad search. Such a price rates fair: never a rough guess, and
+     never better than fair either, since a handful of sellers is still a handful. Under 3 stays a rough guess. */
+  T.scoreLive = (p, hc = p.hc ?? (T.snap?.league || "").startsWith("HC "), jewel = !!p.jewel, endW = !!p.endW) => {
     const DEEP = hc ? 60 : 200, THIN = hc ? 3 : 5, AGREE = hc && !jewel ? 2 : 3;
     const why = [], priced = p.seen ?? p.prices?.length ?? p.listings ?? 0;
     // p.by: on a shared link, where the sharer's price came from. The sharer's own search rates the same for a visitor as it did for them.
@@ -140,9 +143,14 @@
       score = Math.min(score, 49);
     }
     const few = priced < FEW && !floor, agreed = few && priced >= 3 && (p.wall || 0) >= AGREE;
+    const scarce = few && endW && priced >= 3;
     if (agreed) {
       why.unshift([`Only ${priced} listings to go on, but ${p.wall} of them agree on the price`, 0]);
       score = Math.min(score, 49);
+      if (scarce) score = Math.max(score, 25);
+    } else if (scarce) {
+      why.unshift([`Only ${priced} listings to go on: normal for an endgame weapon`, 0]);
+      score = Math.max(25, Math.min(score, 49));
     } else if (few) {
       why.unshift([`Only ${priced} listing${priced === 1 ? "" : "s"} to go on: a rough guess`, -1]);
       score = Math.min(score, 24);
@@ -150,8 +158,9 @@
     const missed = jewel && !floor && p.mode && p.mode !== "strict";
     if (missed) { why.unshift(["Priced from jewels that lack one of its mods: that mod may be the valuable one", -1]); score = Math.min(score, 24); }
     else if (jewel && !floor && score > 49) { why.push(["A jewel's value depends on the build: never better than fair", 0]); score = 49; }
-    return { score, why, flag: (few && !agreed) || missed ? "weak" : null };
+    return { score, why, flag: (few && !agreed && !scarce) || missed ? "weak" : null };
   };
+  const END_LEVEL = 65;   // the level from which gear counts as endgame (as in the searches: implicits are required from there)
 
   T.scorePaid = () => ({ score: 100, why: [["You logged what you paid: the real price", 1]] });
 
@@ -182,7 +191,7 @@
       const u = T.unique(it.name, it.base), r = T.scoreUnique(u);
       return { div: u?.primaryValue ?? null, src: "ninja", n: u?.listingCount, conf: r, u };
     }
-    if (it._live?.price) return { div: it._live.price.div, src: "live", n: it._live.price.listings, conf: T.scoreLive(it._live.price, undefined, /^jewel/.test(it.slot || "")) };
+    if (it._live?.price) return { div: it._live.price.div, src: "live", n: it._live.price.listings, conf: T.scoreLive(it._live.price, undefined, /^jewel/.test(it.slot || ""), (it.req || 0) >= END_LEVEL && !!T.weapon?.(it)) };
     if (!it.est && !(it.comps || []).length) return { div: null, src: "none", n: 0,
       conf: { score: 0, why: [[`${it.rarity === "magic" ? "Magic" : it.rarity === "normal" ? "Normal" : "Rare"} items are priced from trade listings: no search has been run for this one yet`, -1]] } };
     const c = (it.comps || []).map((f) => f * it.est), r = T.scoreComps({ ...it, comps: c });

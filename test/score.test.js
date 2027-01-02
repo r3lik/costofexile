@@ -114,3 +114,29 @@ test("jewels: never better than fair, three sellers must agree even in Hardcore,
   assert.ok(j({ div: 2 / 320, total: 7000, listings: 7000, mode: "loose" }).score >= 66);    // at the floor of a deep market: cheap for sure
   assert.equal(T.scoreLive({ ...base, jewel: true }).score, 49);
 });
+
+
+test("an endgame weapon with 3 to 5 listings rates fair: few sellers is that market, not a bad search", () => {
+  // the reported dagger: 4 listings in Hardcore, one alone at the price, priced from a search that dropped a mod
+  const dagger = { source: "you", div: 42, listings: 4, total: 4, seen: 4, wall: 1, spread: 1.62, mode: "loose", ceil: { div: null, total: 0 }, at: Date.now() };
+  const plain = T.scoreLive(dagger, true), end = T.scoreLive(dagger, true, false, true);
+  assert.equal(T.confWord(plain.score), "low"); assert.equal(plain.flag, "weak");             // any other item: a rough guess
+  assert.equal(T.confWord(end.score), "fair"); assert.equal(end.flag, null);
+  assert.match(end.why[0][0], /^Only 4 listings to go on: normal for an endgame weapon$/);
+  assert.ok(!end.why.some((w) => /rough guess/.test(w[0])));
+  assert.equal(T.confWord(T.scoreLive({ ...dagger, wall: 4, close: 1 }, true, false, true).score), "fair");     // never better than fair on so few
+  assert.equal(T.confWord(T.scoreLive({ ...dagger, seen: 2, listings: 2, total: 2 }, true, false, true).score), "low");   // under 3: still a rough guess
+  assert.equal(T.confWord(T.scoreLive({ ...dagger, seen: 3, listings: 3, total: 3 }, false, false, true).score), "fair"); // Softcore too
+  // from 6 listings up nothing changes
+  const six = { ...dagger, seen: 6, listings: 6, total: 6 };
+  assert.equal(T.scoreLive(six, true, false, true).score, T.scoreLive(six, true).score);
+});
+
+test("appraise tells an endgame weapon from other gear by its base and level requirement", () => {
+  const W = site(["score.js", "weapons.js"]).T;
+  const price = { source: "you", div: 42, listings: 4, total: 4, seen: 4, wall: 1, mode: "loose", at: Date.now(), hc: true };
+  const word = (it) => W.confWord(W.appraise({ rarity: "rare", mods: [], _live: { price }, ...it }).conf.score);
+  assert.equal(word({ slot: "weapon", base: "Heavy Bow", req: 72 }), "fair");
+  assert.equal(word({ slot: "weapon", base: "Heavy Bow", req: 40 }), "low");            // a levelling weapon
+  assert.equal(word({ slot: "gloves", base: "Utility Wraps", req: 72 }), "low");        // not a weapon
+});
