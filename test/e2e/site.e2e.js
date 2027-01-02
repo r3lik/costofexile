@@ -546,39 +546,33 @@ test("on a phone the summary band shows its lines whole (nothing cut off by its 
   await ctx.close();
 });
 
-test("'Switch character' on the character page lists the saved characters, once there are two", async () => {
+test("the character strip lists the saved characters, once there are two; 'Characters' opens the one last looked at", async () => {
   const { ctx, page, errors } = await open();
   await importPob(page);
   const id = new URL(page.url()).searchParams.get("c");
-  assert.equal(await page.locator("#swchar").count(), 0);                        // one character: "Import another" stays
+  assert.equal(await page.isVisible("#cstrip"), false);                           // one character: no strip, "Import another" stays
   assert.match(await page.textContent(".acts .pick"), /Import another/);
   await page.evaluate((id) => { const c = JSON.parse(localStorage.getItem("cost.char." + id)); localStorage.setItem("cost.char.pob-second", JSON.stringify({ ...c, name: "Second Exile", level: 12, savedAt: 1 })); }, id);
   for (const [w, h] of [[1300, 900], [390, 800]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.reload(); await page.waitForSelector("#cname");
-    await page.evaluate(() => document.fonts.ready);                             // widths are measured in the site's own fonts
-    assert.equal(await page.locator("#charmenu").count() && await page.isVisible("#charmenu"), false);
-    assert.equal(await page.locator(".bar #charmenu, .bar .nav-car").count(), 0);   // the top bar's "Characters" is a plain link again
-    await page.click("#swchar");
-    assert.equal(await page.isVisible("#charmenu"), true);
-    assert.deepEqual(await page.$$eval("#charmenu .cm-n", (els) => els.map((x) => x.textContent)), ["Test Exile", "Second Exile"]);
-    assert.equal(await page.$eval("#charmenu a[aria-current]", (a) => a.querySelector(".cm-n").textContent), "Test Exile");
-    assert.equal(await page.$eval("#charmenu a[aria-current] .cm-dot", (d) => getComputedStyle(d).backgroundColor + " " + d.offsetWidth), "rgb(150, 175, 200) 8");   // a dot in the class's colour
-    assert.match(await page.textContent("#charmenu a:last-child"), /Import another/);
-    const box = await page.evaluate(() => { const r = document.querySelector("#charmenu").getBoundingClientRect(), n = document.querySelector("#cname").getBoundingClientRect(), b = document.querySelector(".bar").getBoundingClientRect();
-      return { l: r.left, r: r.right, iw: innerWidth, sw: document.documentElement.scrollWidth, overName: r.top < n.bottom && r.bottom > n.top && r.left < n.right && r.right > n.left, overBar: r.top < b.bottom }; });
-    assert.ok(box.l >= 0 && box.r <= box.iw && box.sw <= box.iw, `menu fits at ${w}px: ${JSON.stringify(box)}`);
-    assert.ok(!box.overBar && (w < 500 || !box.overName), `menu stays off the top bar and the name at ${w}px: ${JSON.stringify(box)}`);
-    await page.keyboard.press("Escape");
-    assert.equal(await page.isVisible("#charmenu"), false);
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.isVisible("#cstrip"), true);
+    assert.equal(await page.locator("#swchar, #charmenu").count(), 0);            // the strip replaced the dropdown
+    assert.deepEqual(await page.$$eval("#cstrip .cs-n", (els) => els.map((x) => x.textContent)), ["Test Exile", "Second Exile"]);
+    assert.equal(await page.$eval("#cstrip a[aria-current] .cs-n", (a) => a.textContent), "Test Exile");
+    assert.equal(await page.$eval("#cstrip a[aria-current] .cs-dot", (d) => getComputedStyle(d).backgroundColor + " " + d.offsetWidth), "rgb(150, 175, 200) 8");   // a dot in the class's colour
+    assert.match(await page.textContent("#cstrip a:last-child"), /Import another/);
+    assert.equal(await page.locator(".acts .pick a[href='./#import']").count(), 0);   // said once, in the strip
+    const box = await page.evaluate(() => ({ iw: innerWidth, sw: document.documentElement.scrollWidth, h: document.querySelector("#cstrip").offsetHeight }));
+    assert.ok(box.sw <= box.iw && box.h < 70, `one row that never widens the page at ${w}px: ${JSON.stringify(box)}`);
+    if (process.env.COE_SHOT3) await page.screenshot({ path: process.env.COE_SHOT3.replace(".png", `-${w}.png`), clip: { x: 0, y: 0, width: w, height: 420 } });
   }
-  await page.click("#swchar");
-  await page.click("#charmenu a:nth-child(2)");
+  await page.click("#cstrip a:nth-child(2)");
   await page.waitForURL(/c=pob-second/); await page.waitForSelector("#cname");
   assert.match(await page.textContent("#cname"), /Second Exile/);
-  // "Characters" in the top bar opens the character last looked at, not the newest import
-  await page.click('.bar a[href="character.html"]');
-  await page.waitForSelector("#cname");
+  // "Characters" with no character named opens the one last looked at, not the newest import
+  await page.goto(new URL("character.html", page.url()).href); await page.waitForSelector("#cname");
   assert.match(await page.textContent("#cname"), /Second Exile/);
   // ... and the newest import again once that one is gone
   await page.evaluate(() => localStorage.removeItem("cost.char.pob-second"));
@@ -841,6 +835,7 @@ test("Upgrades: a scan lists better items, with the gain against the character a
   const cards = await page.textContent("#upg .ucards");
   assert.match(cards, /Your life 2.381 → /);
   assert.match(cards, /still capped/);                                           // −10 lightning with 24 to spare
+  if (process.env.COE_SHOT3) await page.locator("#upg .ucard").first().screenshot({ path: process.env.COE_SHOT3.replace(".png", "-card.png") });
   assert.match(await page.textContent("#upg .ucard .udef"), /^\d[\d\u202f,. ]* evasion \(yours 678\)$/);   // the listing's own evasion next to the equipped item's
   assert.match(await page.textContent("#upg .unow"), /1 more would uncap a resistance/);   // −18 fire with 5 to spare: hidden by default
   assert.match(await page.textContent("#upg .uset summary"), /up to 1 div each/);    // first budget follows what the gear is worth (about 3 div)

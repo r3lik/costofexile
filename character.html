@@ -35,6 +35,13 @@
 .build .cl{font-size:1.55rem;line-height:1.1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.build .cl small{font-size:1.05rem;color:var(--ink-2)}
 @media (max-width:700px){.build{gap:10px}.build .lvl b,.build .cl{font-size:1.25rem}}
 .acts{margin-left:auto;display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.cstrip{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:thin}.cstrip[hidden]{display:none}
+.cstrip a{flex:none;display:flex;align-items:center;gap:8px;padding:6px 11px;border:1px solid var(--rule);background:var(--panel);color:var(--ink-2);text-decoration:none;font-size:.9rem;white-space:nowrap;box-shadow:none}
+.cstrip a:hover,.cstrip a:focus-visible{color:var(--ink);border-color:var(--rule-hi)}
+.cstrip a[aria-current]{color:var(--ink);border-color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
+.cstrip .cs-dot{width:8px;height:8px;border-radius:50%;flex:none}.cstrip .cs-n{font-weight:600;max-width:15em;overflow:hidden;text-overflow:ellipsis}
+.cstrip small{color:var(--ink-3);font-size:.84rem}.cstrip .cs-lg{font:700 .62rem/1.6 var(--f-body);letter-spacing:.05em;padding:0 5px;border:1px solid}.cstrip .cs-lg.hc{color:var(--hc)}.cstrip .cs-lg.sc{color:var(--sc)}
+.cstrip .cs-v{color:var(--ink-3)}.cstrip .cs-add{color:var(--ink-3);border-style:dashed}
 .acts .pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 /* after Share: the link itself, so the player sees what was copied */
 .sharepop{position:absolute;z-index:31;width:min(360px,calc(100vw - 32px));padding:14px;background:var(--bg-2,#141518);border:1px solid var(--rule-hi);box-shadow:0 10px 30px rgba(0,0,0,.5);text-align:left}
@@ -352,7 +359,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 </style></head>
 <body>
 <main>
-  <div class="wrap chead"><div class="notes" id="notes"></div><header class="head" id="head"></header><div id="why"></div></div>
+  <div class="wrap chead"><nav class="cstrip" id="cstrip" aria-label="Your characters" hidden></nav><div class="notes" id="notes"></div><header class="head" id="head"></header><div id="why"></div></div>
   <section class="band" id="band" aria-label="Gear value summary"></section>
   <div class="wrap">
     <div class="trip">
@@ -562,6 +569,9 @@ const span = (ms) => { const s = Math.round(ms / 1000); return s < 60 ? `${s} s`
 function logLine(text, R = RUN) { R.log.push(`${hhmmss()} ${text}`); if (R.log.length > 200) R.log.shift(); }
 let PR = RUN;   // the run the card shows: a pricing run (RUN) or an upgrade scan (UPRUN)
 window.addEventListener("coe-market", e => logLine(String(e.detail), PR));
+// a run or scan just taught the server more tiers: ask again for this gear's (the page asked once, at load, and
+// a mod learned since then stayed untagged until a reload)
+window.addEventListener("coe-market", () => { clearTimeout(MODTIERS.again); MODTIERS.again = setTimeout(() => { MODTIERS.sig = null; Cost.emit?.(); }, 2500); });
 function waitText() {
   const left = Math.max(0, Math.ceil((PR.until - Date.now()) / 1000));
   const w = PR.why || {};
@@ -884,9 +894,19 @@ Cost.boot("character.html", async T => {
       ${hcTwin && (homeHC || died) && !C.diedInHC && C.source !== "paste" && !RO ? `<label class="ap-chk" title="Hardcore characters that die move to the softcore league. Tick this when yours has: it is then shown and priced in softcore, and you can compare SC and HC prices and add the date and killer.">${T.skull()}<input type="checkbox" id="died" ${died ? "checked" : ""}> ${died ? "Died in HC" : "Mark as dead"}</label>` : ""}
       ${died ? `<div class="ctl"><label>Prices</label><div class="seg" id="pmode">
         <button class="sc" data-m="sc" aria-pressed="${mode === "sc"}">SC</button><button class="hc" data-m="hc" aria-pressed="${mode === "hc"}">HC</button><button data-m="both" aria-pressed="${mode === "both"}">Both</button></div></div>` : ""}
-      <div class="pick">${C.items.length ? `<button class="btn sm primary sharebtn" id="share" title="Copy a link to this character (shows a preview card in Discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"/></svg> Share</button>` : ""}${!RO && C.source !== "paste" ? `<button class="btn sm" id="updchar" title="Leveled up or changed gear? Paste a new PoB code into this character: its value history, notes and share link carry over.">Update</button>` : ""}${!RO && T.savedChars().length > 1 ? `<span class="swchar"><button class="btn sm" id="swchar">Switch character <span class="car" aria-hidden="true">▾</span></button></span>` : `<a class="btn sm" href="./#import">Import ${RO ? "yours" : "another"}</a>`}</div>
+      <div class="pick">${C.items.length ? `<button class="btn sm primary sharebtn" id="share" title="Copy a link to this character (shows a preview card in Discord)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M8 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-2"/></svg> Share</button>` : ""}${!RO && C.source !== "paste" ? `<button class="btn sm" id="updchar" title="Leveled up or changed gear? Paste a new PoB code into this character: its value history, notes and share link carry over.">Update</button>` : ""}${!RO && T.savedChars().length > 1 ? "" : `<a class="btn sm" href="./#import">Import ${RO ? "yours" : "another"}</a>`}</div>
     </div>`;
-  { const sw = document.querySelector("#swchar"); if (sw) T.charMenu(sw, key); }
+  // The characters saved in this browser, as a row above the header: one click switches (two or more saved; not
+  // on someone else's shared character). Newest import first; the row scrolls sideways when they don't fit.
+  { const strip = document.querySelector("#cstrip"), all = RO ? [] : T.savedChars();
+    strip.hidden = all.length < 2;
+    if (all.length > 1) {
+      strip.innerHTML = all.map(c => { let last = null; try { last = (JSON.parse(localStorage.getItem("cost.last." + c.id) || "null") || {})[T.snap.league] || null; } catch {}
+        const hc = (c.league || "").startsWith("HC "), col = T.clsColor(c.cls, c.asc);
+        return `<a href="character.html?c=${encodeURIComponent(c.id)}"${c.id === key ? ' aria-current="true"' : ""} title="${T.esc([c.asc && c.asc !== "—" ? c.asc : "", c.cls].filter(Boolean).join(" · "))}">${col ? `<i class="cs-dot" style="background:${col}"></i>` : ""}<span class="cs-n">${T.esc(c.name || "Unnamed")}</span>${c.level ? `<small>Lv ${T.esc(c.level)}</small>` : ""}${c.league ? `<b class="cs-lg ${hc ? "hc" : "sc"}">${hc ? "HC" : "SC"}</b>` : ""}${last && last.priced ? `<span class="cs-v">${T.price(last.div)}</span>` : ""}</a>`; }).join("")
+        + `<a class="cs-add" href="./#import">+ Import another</a>`;
+      const cur = strip.querySelector("[aria-current]"); if (cur) strip.scrollLeft = Math.max(0, cur.offsetLeft - strip.offsetLeft - 40);
+    } }
   // only explain the price league for a dead character; a live one switched with the nav keeps the page identical
   // (the band's label says which prices are shown)
   document.querySelector("#why").innerHTML = T.snap.league !== now && !cmp && died ? `<p class="ap-why">Priced at <b>${T.esc(T.snap.league)}</b> prices${died ? ", the league this character died in" : ""}. It now lives in ${T.esc(now)}.</p>` : "";
@@ -1307,7 +1327,7 @@ Cost.boot("character.html", async T => {
   tipSetup();
   // mod tiers for the item cards: asked once per set of gear (rares and magic items; a unique's mods are its own)
   { const want = priced.map(p => p.it).filter(it => (it.rarity === "rare" || it.rarity === "magic") && (it.mods || []).length), sig = JSON.stringify(want.map(it => [it.base, it.mods]));
-    if (want.length && MODTIERS.sig !== sig) { MODTIERS.clear(); MODTIERS.sig = sig;
+    if (want.length && MODTIERS.sig !== sig) { MODTIERS.sig = sig;
       T.live.tiers(want).then(rows => { if (MODTIERS.sig === sig) want.forEach((it, n) => MODTIERS.set(it.slot, rows[n] || [])); }).catch(() => {}); } }
   TIP.html = slot => { const i = bySlot(slot); if (i < 0) return null; const p = priced[i], it = p.it, uu = p.div != null ? T.toUnits(p.div) : null, un = p.u;
     const rar = it.rarity[0].toUpperCase() + it.rarity.slice(1);

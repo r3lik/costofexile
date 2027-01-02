@@ -269,26 +269,6 @@
       for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k.startsWith("cost.char.")) continue;
         try { out.push({ id: k.slice(10), ...JSON.parse(localStorage.getItem(k)) }); } catch {} }
       return out.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)); },
-    charMenu(btn, here) {
-      const menu = document.createElement("div"); menu.className = "charmenu"; menu.id = "charmenu"; menu.hidden = true; btn.after(menu);
-      btn.setAttribute("aria-haspopup", "true"); btn.setAttribute("aria-expanded", "false");
-      btn.addEventListener("click", () => {
-        if (!menu.hidden) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); return; }
-        const lg = this.snap?.league;
-        menu.innerHTML = this.savedChars().map((c) => { let last = null; try { last = (JSON.parse(localStorage.getItem("cost.last." + c.id) || "null") || {})[lg] || null; } catch {}
-          const hc = (c.league || "").startsWith("HC ");
-          return `<a href="character.html?c=${encodeURIComponent(c.id)}"${c.id === here ? ' aria-current="true"' : ""}><span class="cm-n">${(col => col ? `<i class="cm-dot" style="background:${col}" title="${this.esc(c.cls || "")}"></i>` : "")(this.clsColor(c.cls, c.asc))}${this.esc(c.name || "Unnamed")}</span><span class="cm-v">${last && last.priced ? this.price(last.div) : ""}</span>
-            <small>${[c.level ? "Lv " + c.level : "", c.asc && c.asc !== "—" ? c.asc : c.cls].filter(Boolean).map((x) => this.esc(x)).concat(c.league ? [`<b class="${hc ? "hc" : "sc"}">${hc ? "HC" : "SC"}</b>`] : []).join(" · ")}</small></a>`; }).join("")
-          + `<a class="cm-add" href="./#import">+ Import another</a>`;
-        menu.style.right = "0px"; menu.hidden = false; btn.setAttribute("aria-expanded", "true");
-        const left = menu.getBoundingClientRect().left; if (left < 8) menu.style.right = left - 8 + "px";      // a narrow screen: keep it on the page
-      });
-      if (this._cmDoc) return; this._cmDoc = true;
-      const shut = (focus) => { const m = document.querySelector("#charmenu"); if (!m || m.hidden) return; m.hidden = true;
-        const b = m.previousElementSibling; b?.setAttribute("aria-expanded", "false"); if (focus) b?.focus(); };
-      document.addEventListener("click", (e) => { const m = document.querySelector("#charmenu"); if (m && !m.parentElement.contains(e.target)) shut(); });
-      document.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(true); });
-    },
 
     chrome(active) {
       const pages = [["index.html", "Import"], ["character.html", "Characters"], ["market.html", "Market"], ["graveyard.html", 'Graveyard<span class="hc-tag" title="Hardcore characters">HC</span>']];

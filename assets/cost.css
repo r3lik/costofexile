@@ -61,18 +61,8 @@ img{max-width:100%}
 .nav a{color:var(--ink-2);padding:8px 12px;font:500 1rem var(--f-body);text-decoration:none}
 .nav a[aria-current]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--blood)}.nav a:hover{color:var(--ink)}
 /* the list of saved characters under "Switch character" on the character page */
-.swchar{position:relative;display:inline-flex}.swchar .car{font-size:.7em;margin-left:5px;color:var(--ink-3)}
-.charmenu{position:absolute;top:100%;right:0;z-index:60;width:max-content;min-width:230px;max-width:min(340px,calc(100vw - 16px));max-height:70vh;overflow:auto;margin-top:6px;text-align:left;background:var(--panel-2);border:1px solid var(--rule-hi);border-radius:3px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
-.charmenu[hidden]{display:none}
 /* phones: five things share the row (the Graveyard link carries an HC tag at softcore prices), so they sit tighter */
 @media (max-width:430px){.bar .nav a{padding:10px 2px;font-size:.94rem}.bar .nav .betanav{margin-left:2px}}
-.charmenu a{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:9px 12px;border-bottom:1px solid var(--rule);color:var(--ink);text-decoration:none;box-shadow:none}
-.charmenu a:last-child{border-bottom:0}.charmenu a:hover,.charmenu a:focus-visible{background:rgba(255,255,255,.05)}
-.charmenu a[aria-current]{box-shadow:inset 2px 0 0 var(--blood)}
-.charmenu .cm-n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.charmenu .cm-v{white-space:nowrap}
-.charmenu .cm-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:.08em}
-.charmenu small{grid-column:1/-1;color:var(--ink-3);font-size:.84rem}.charmenu small b.hc{color:var(--hc)}.charmenu small b.sc{color:var(--sc)}
-.charmenu a.cm-add{display:block;color:var(--ink-2);font-weight:500}
 .lg,.unit{display:flex;gap:10px;align-items:center}
 .lgname{font-size:.95rem;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22ch}
 .unit .lab{font-size:.9rem;white-space:nowrap}
