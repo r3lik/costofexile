@@ -36,6 +36,7 @@
 @media (max-width:700px){.build{gap:10px}.build .lvl b,.build .cl{font-size:1.25rem}}
 .acts{margin-left:auto;display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
 .grp-h .grp-re{float:right;font-size:.9rem}
+#upg .uchip small{color:var(--ink-3);font-size:.8rem;margin-left:3px}
 .cstrip{position:relative;padding:14px 0 4px}.cstrip[hidden]{display:none}
 .cs-row{display:flex;gap:8px;overflow:hidden}.cs-row [hidden],.cs-panel[hidden]{display:none}
 .cs-row a,.cs-all{flex:none;display:flex;align-items:center;gap:8px;padding:6px 11px;border:1px solid var(--rule);background:var(--panel);color:var(--ink-2);text-decoration:none;font:inherit;font-size:.9rem;white-space:nowrap;box-shadow:none;min-height:0;cursor:pointer}
@@ -1356,7 +1357,7 @@ Cost.boot("character.html", async T => {
     b.onclick = () => { const s = document.querySelector("#uscan"); if (s) s.click(); else document.querySelector(".side")?.scrollIntoView({ behavior: "smooth", block: "start" }); }; });
   document.querySelector("#h-up")?.classList.toggle("fresh", !localStorage.getItem("cost.upseen"));
   if (tab === "up") localStorage.setItem("cost.upseen", "1");
-  if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { tip: { show: (el, out, slot) => { if (!narrow.matches && !TIP.pinned) { tipShow(el, false, out); tipBeside(slot); } }, hide: () => { if (!TIP.pinned && !narrow.matches) tipHide(); } }, T, key, league: T.snap.league, RO, shared: upShared, level: lvlCap, stats: C.stats || null, paste: C.source === "paste", total,
+  if (tab === "up") CostUpgrades.render(document.querySelector("#upg"), { tip: { show: (el, out, slot) => { if (!narrow.matches && !TIP.pinned) { tipShow(el, false, out); tipBeside(slot); } }, hide: () => { if (!TIP.pinned && !narrow.matches) tipHide(); } }, T, key, league: T.snap.league, RO, shared: upShared, level: lvlCap, cls: C.cls, asc: C.asc, stats: C.stats || null, paste: C.source === "paste", total,
     items: priced.map(p => p.it) });
   else document.querySelectorAll("#dollbox .upmark").forEach(e => e.remove());
   // "check trade": with the helper the search opens by id with every filter; otherwise the long link

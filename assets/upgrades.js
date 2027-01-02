@@ -17,6 +17,10 @@
                 amulet: "Amulet", ring1: "Ring", ring2: "Ring 2", belt: "Belt" };
   const FRAME = ["n", "magic", "rare", "unique"];
   // trade listings tag mods: "+30% to [Resistances|Fire Resistance]" -> "+30% to Fire Resistance"
+  // a mod type as the server names it ("# to Level of all Projectile Skills") -> how a chip says it; and a mod line -> its type
+  const modName = (m) => String(m).replace(/^# to /, "+").replace(/^#% to /, "").replace(/^#% /, "").replace(/#%? ?/g, "").trim();
+  const modType = (line) => String(line).replace(/^(?:Fractured|Desecrated):\s*/, "").replace(/[+-]?\d+(?:\.\d+)?/g, "#").replace("+#", "#").trim();
+  const WHO = (s) => (s.group === "asc" || s.group === "cls" ? `worn by ${s.who}s` : s.group === "wcat" ? "worn with your weapon type" : "all players wear");
   const plain = (s) => String(s).replace(/\[[^\]|]*\|([^\]]*)\]/g, "$1").replace(/\[([^\]|]*)\]/g, "$1");
   // what an upgrade adds, in real stats: "+30 life, +25% res" (the combined goal's sum is never shown as a number)
   const parts = (d, T) => [["life", "life"], ["res", "% res"], [d.esp != null ? "esp" : "esm", "ES"]].filter(([k]) => d[k] > 0)   // esp: an armour piece's whole ES
@@ -31,7 +35,7 @@
     return it.slot !== "weapon";
   };
 
-  const UP = { busy: false, open: null, sort: "value", impOk: {} };
+  const UP = { busy: false, open: null, sort: "value", impOk: {}, sug: {} };
 
   window.CostUpgrades = {
     /* The last scan, cut down to travel in a share link: per slot, the `per` best buys for the chosen goal (name,
@@ -45,9 +49,9 @@
         const i = k.indexOf("|"), slot = k.slice(0, i);
         if (k.slice(i + 1) !== league || !r || r.goal !== goal || !GEAR.includes(slot)) continue;
         const top = (r.scores || []).map((s, n) => ({ s, l: (r.listings || [])[n] }))
-          .filter((x) => x.l && x.s.gain > 0 && !(st.nouniq && x.l.frame === 3) && (!st.budget || (x.l.div != null && x.l.div <= st.budget)))
+          .filter((x) => x.l && (x.s.gain > 0 || r.want?.length) && !(st.nouniq && x.l.frame === 3) && (!st.budget || (x.l.div != null && x.l.div <= st.budget)))
           .sort((a, b) => worth(b) - worth(a)).slice(0, per);
-        res[slot] = { goal, at: r.at, total: r.total, searchId: r.searchId, now: r.now, cfg: r.cfg, mode: r.mode, err: r.err || undefined,
+        res[slot] = { goal, at: r.at, total: r.total, searchId: r.searchId, now: r.now, cfg: r.cfg, mode: r.mode, err: r.err || undefined, want: r.want?.length ? r.want : undefined,
           listings: top.map(({ l }) => ({ name: l.name, base: l.base, frame: l.frame, div: l.div, amount: l.amount, currency: l.currency, ilvl: l.ilvl, req: l.req, quality: l.quality, sockets: l.sockets, iid: l.iid,
             mods: { i: cut(l.mods?.i), e: cut(l.mods?.e), f: cut(l.mods?.f), d: cut(l.mods?.d), r: cut(l.mods?.r) } })),
           scores: top.map(({ s }) => ({ gain: s.gain, pct: s.pct, diff: s.diff, defs: s.defs })) };
@@ -77,13 +81,14 @@
         const now = r[0], after = Math.min(now, now + r[1] + d); return after < now ? [now, Math.round(after)] : false; };   // false = still capped
       const uncaps = (x) => ELE.some((k) => resAfter(k, x.diff[k]));
       const safeOnly = CS?.res && st.safe !== false;
-      const better = (r) => (r?.scores || []).map((s, i) => ({ ...s, l: r.listings[i] }))
-        .filter((x) => x.l && x.gain > 0 && !(st.nouniq && x.l.frame === 3) && (!st.budget || (x.l.div != null && x.l.div <= st.budget)));
+      // (a search that required a suggested mod: every result has it, and that is the upgrade, whatever the goal's gain)
+      const better = (r) => (r?.scores || []).map((s, i) => ({ ...s, l: r.listings[i], want: r.want?.length ? r.want : undefined }))
+        .filter((x) => x.l && (x.gain > 0 || x.want) && !(st.nouniq && x.l.frame === 3) && (!st.budget || (x.l.div != null && x.l.div <= st.budget)));
       const shown = (r) => better(r).filter((x) => !(safeOnly && uncaps(x)));
       // Best value = gain for the price. Prices under 1% of the budget count as that much, or a 1 ex item with a
       // sliver of gain would outrank a far better one for a few exalts more.
       const worth = (x) => x.gain / Math.max(x.l.div ?? 1e9, (st.budget || 5) / 100);
-      const sorted = (arr) => [...arr].sort(UP.sort === "gain" ? (a, b) => b.gain - a.gain : UP.sort === "cheap" ? (a, b) => (a.l.div ?? 1e9) - (b.l.div ?? 1e9)
+      const sorted = (arr) => [...arr].sort(arr.some((x) => x.want) && UP.sort !== "gain" ? (a, b) => (a.l.div ?? 1e9) - (b.l.div ?? 1e9) : UP.sort === "gain" ? (a, b) => b.gain - a.gain : UP.sort === "cheap" ? (a, b) => (a.l.div ?? 1e9) - (b.l.div ?? 1e9)
         : (a, b) => worth(b) - worth(a));
       // what a search was run with: results found with other settings (or by the old cheapest-first search) are due again
       // how far above the character's level gear may be: 5 levels (a session's worth) or 0, "wearable now"
@@ -94,11 +99,20 @@
       const impOf = (it) => (it.imp || []).filter((m) => !(it.ench || []).includes(m)).slice(0, 6);
       const impS = (it) => impOf(it).filter((l) => UP.impOk[l]);
       const impItems = items.filter((it) => impS(it).length);
+      // Suggested mods: what players like this one wear in a slot and this item lacks (our API counts worn gear;
+      // asked once per character and league). Choosing one requires it in that slot's search.
+      const SGK = key + "|" + league;
+      if (!UP.sug[SGK] && !SH && !ctx.RO) { UP.sug[SGK] = {};
+        const ask = items.filter((it) => it.rarity !== "unique" && (it.mods || []).length);
+        T.live.upSuggest(league, ctx.cls, ctx.asc, items.find((it) => it.slot === "weapon")?.base, ask).then((rows) => {
+          ask.forEach((it, n) => { if ((rows[n] || []).length) UP.sug[SGK][it.slot] = rows[n]; }); if (Object.keys(UP.sug[SGK]).length) CostUpgrades.render(box, ctx); }).catch(() => { delete UP.sug[SGK]; }); }
+      const sugs = SH || ctx.RO ? [] : items.flatMap((it) => (UP.sug[SGK]?.[it.slot] || []).map((s) => ({ ...s, slot: it.slot })));
+      const slotWant = (slot) => (st.want?.[slot] || []).filter((m) => sugs.some((s) => s.slot === slot && s.mod === m)).slice(0, 3);
       const slotImp = (slot) => { const it = items.find((x) => x.slot === slot); return st.impKeep?.[slot] && it ? impS(it) : []; };
       { const ask = [...new Set(items.flatMap(impOf))].filter((l) => !(l in UP.impOk));
         if (ask.length && !SH && !ctx.RO) { ask.forEach((l) => { UP.impOk[l] = false; });
           T.live.upImps(ask).then((ok) => { ask.forEach((l, i) => { UP.impOk[l] = !!ok[i]; }); if (ok.some(Boolean)) CostUpgrades.render(box, ctx); }).catch(() => {}); } }
-      const cfg = (g = st.goal, slot = "") => [st.gain, st.budget, st.keep && g !== "all" && g !== "res" ? 1 : 0, st.nouniq ? 1 : 0, ahead()].join("|") + (slotImp(slot).length ? "|imp" : "");   // (a slot's own choice: changing it leaves the other slots' results current)
+      const cfg = (g = st.goal, slot = "") => [st.gain, st.budget, st.keep && g !== "all" && g !== "res" ? 1 : 0, st.nouniq ? 1 : 0, ahead()].join("|") + (slotImp(slot).length ? "|imp" : "") + (slotWant(slot).length ? "|want:" + slotWant(slot).join(",") : "");   // (a slot's own choice: changing it leaves the other slots' results current)
       // A weapon has no life or resistance to beat. Under those goals it is searched by its own physical DPS, so
       // one Scan covers every slot (a wand or staff has none to beat and gets a plain note instead).
       const hasPhys = (it) => it.slot === "weapon" && !SH && !ctx.RO && T.weapon && T.weapon(it)?.pdps > 0;
@@ -110,8 +124,13 @@
       // one stat: with the character's totals, a life or ES gain reads as a share of the character's own ("+197 life,
       // +8% of yours"); otherwise against the item ("+59%" = this helmet's life, not the character's)
       const mine = { life: CS?.life, es: CS?.es }[st.goal];
-      const gainTxt = (x, g = x.g || st.goal) => g === "all" ? (parts(x.diff, T) || "better overall")
+      const gainTxt = (x, g = x.g || st.goal) => x.want ? wantTxt(x, g) : g === "all" ? (parts(x.diff, T) || "better overall")
         : `+${T.fmtN(vNum(x.gain))} ${UNIT[g]}${mine && g === st.goal ? ` (+${T.fmtN(Math.round(x.gain / mine * 1000) / 10)}% of yours)` : x.pct != null ? ` (+${x.pct}% of this item's)` : ""}`;
+      // a result of a search that required a suggested mod: the mod is the headline, the goal's change comes after
+      const wantTxt = (x, g) => { const all = ["e", "f", "d", "c", "i"].flatMap((k) => x.l.mods?.[k] || []).map(plain);
+        const got = x.want.map((m) => all.find((l) => modType(l) === m)).filter(Boolean);
+        const d = g === "all" ? "" : ` · ${x.gain >= 0 ? "+" : "−"}${T.fmtN(vNum(Math.abs(x.gain)))} ${UNIT[g]}`;
+        return (got.length ? got.join(", ") : x.want.map(modName).join(", ")) + d; };
       const nowTxt = (now, g = st.goal) => g === "all"
         ? `now ${T.fmtN(Math.round(now.life || 0))} life, ${T.fmtN(Math.round(now.res || 0))}% res${(now.esp ?? now.esm) ? `, ${T.fmtN(Math.round(now.esp ?? now.esm))} ES` : ""}`
         : `now ${T.fmtN(vNum(now[g] || 0))} ${UNIT[g]}`;
@@ -247,6 +266,8 @@
           ${ctx.level ? `<div class="uopt"><span class="ul">Wearable</span>${chips("wear", [0, 5], ahead(), (v) => (v ? "within 5 levels" : "now"))}</div>` : ""}
           ${st.goal !== "all" && st.goal !== "res" ? `<label class="ukeep"><input type="checkbox" id="ukeep"${st.keep ? " checked" : ""}> Keep my resistances</label>` : ""}
           <label class="ukeep"><input type="checkbox" id="unouniq"${st.nouniq ? " checked" : ""}> Don't suggest uniques</label>
+          ${sugs.length ? `<div class="uopt uimps usug"><span class="ul" title="Mods that other players wear in that slot and your item lacks. Choose one and upgrades for that slot must have it.">Suggested mods</span><span class="uchips">${sugs.map((s) =>
+            `<button class="uchip" aria-pressed="${slotWant(s.slot).includes(s.mod)}" data-want="${T.esc(s.slot)}|${T.esc(s.mod)}" title="On ${s.n} of ${s.of} ${LBL[s.slot].toLowerCase().replace(/ \d$/, "")} items ${WHO(s).replace(/^all players wear$/, "that players wear")}. Click to require it: upgrades for this slot must then have it, and may give less of your goal.">${LBL[s.slot]} · ${T.esc(modName(s.mod))} <small>${Math.round(s.share * 100)}%</small></button>`).join("")}</span></div>` : ""}
           ${impItems.length ? `<div class="uopt uimps"><span class="ul">Keep implicit on</span><span class="uchips">${impItems.map((it) =>
             `<button class="uchip" aria-pressed="${!!st.impKeep?.[it.slot]}" data-imp="${T.esc(it.slot)}" title="Upgrades for this slot must have this implicit, at your roll or better">${LBL[it.slot]} · ${T.esc(impS(it).map(plain).join(", "))}</button>`).join("")}</span></div>` : ""}
           ${CS?.res ? `<label class="ukeep" title="Uses the resistances PoB worked out for this character"><input type="checkbox" id="usafe"${safeOnly ? " checked" : ""}> Hide items that would uncap a resistance</label>` : ""}
@@ -291,6 +312,8 @@
       // excluding uniques: hide them from results already found now; new searches leave them out entirely
       box.querySelector("#usafe")?.addEventListener("change", (e) => { st.safe = e.target.checked; save(); rer(); });
       box.querySelector("#unouniq")?.addEventListener("change", (e) => { st.nouniq = e.target.checked; save(); rer(); });
+      box.querySelectorAll("[data-want]").forEach((b) => b.onclick = () => { const [slot, mod] = [b.dataset.want.slice(0, b.dataset.want.indexOf("|")), b.dataset.want.slice(b.dataset.want.indexOf("|") + 1)];
+        const cur = st.want?.[slot] || []; st.want = { ...(st.want || {}), [slot]: cur.includes(mod) ? cur.filter((m) => m !== mod) : [...cur, mod].slice(-3) }; save(); rer(); });
       box.querySelectorAll("[data-imp]").forEach((b) => b.onclick = () => { st.impKeep = { ...(st.impKeep || {}), [b.dataset.imp]: !st.impKeep?.[b.dataset.imp] }; save(); rer(); });
       box.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { UP.open = UP.open === b.dataset.open ? null : b.dataset.open; rer(); });
       box.querySelectorAll("[data-all]").forEach((b) => b.onclick = () => { UP.more = { slot: b.dataset.all, n: nShown(b.dataset.all) + 8 }; rer(); });
@@ -342,9 +365,9 @@
         UP.busy = true; UP.state = {}; UP.msg = "Building searches…"; rer();
         for (const s of slots) {
           const it = items.find((x) => x.slot === s), g = G(it);
-          try { const q = await T.live.upQuery(it, league, g, st.gain, st.budget, st.keep, st.nouniq, ahead(), slotImp(s));
+          try { const q = await T.live.upQuery(it, league, g, st.gain, st.budget, st.keep, st.nouniq, ahead(), slotImp(s), slotWant(s));
             const f = form(q);
-            jobs.push({ key: s, goal: g, ran: cfg(g, s), base: it.base, query: f.query, mode: f.mode, more: (q.alts || []).length - 1 > lvl, meta: q }); UP.state[s] = "queued"; }
+            jobs.push({ key: s, goal: g, ran: cfg(g, s), want: slotWant(s), base: it.base, query: f.query, mode: f.mode, more: (q.alts || []).length - 1 > lvl, meta: q }); UP.state[s] = "queued"; }
           catch { /* API didn't answer for this one: skip it */ }
         }
         // nothing to search (no slot, or our API refused every item): say so rather than doing nothing
@@ -365,7 +388,7 @@
             let scores = [], err = null;
             try { scores = await T.live.upScore(it, j.goal, ev.listings || []); } catch (e) { err = String(e.message || e); }
             st.res[j.key + "|" + league] = { goal: j.goal, at: Date.now(), total: ev.total, searchId: ev.searchId, listings: ev.listings || [],
-              scores, err, now: j.meta.now, target: j.meta.target, query: j.query, cfg: j.ran, mode: j.mode };
+              scores, err, now: j.meta.now, target: j.meta.target, query: j.query, cfg: j.ran, mode: j.mode, want: j.want?.length ? j.want : undefined };
             UP.state[j.key] = "done"; save(); rer();
           }
           if (ev.type === "stopped" && ev.code === "http" && jobs[ev.index || 0]?.more) {

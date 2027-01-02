@@ -789,6 +789,38 @@ test("Upgrades: 'Wearable now' searches gear at the character's level, the defau
   await ctx.close();
 });
 
+test("Upgrades: a suggested mod (what similar players wear) can be required for its slot", async () => {
+  const { ctx, page, calls, errors } = await open({ helper: true });
+  await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); });
+  await importPob(page);
+  await page.waitForFunction(() => /6 of 6 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
+  await page.waitForSelector("#uscan");
+  // pricing sent the class along (for the counts), and the page asked what similar players wear
+  assert.ok(calls.some((c) => c.path === "/v1/query/batch" && c.body.cls), "the class goes with the pricing request");
+  const asked = calls.find((c) => c.path === "/v1/upgrades/suggest");
+  assert.ok(asked && asked.body.items.length >= 4 && asked.body.weapon, JSON.stringify(asked?.body).slice(0, 200));
+  await page.click("#upg .uset summary");
+  await page.waitForSelector("#upg [data-want]");
+  assert.deepEqual(await page.$$eval("#upg [data-want]", (l) => l.map((b) => [b.textContent.replace(/\s+/g, " ").trim(), b.getAttribute("aria-pressed")])), [["Helmet · +Level of all Projectile Skills 60%", "false"]]);
+  assert.match(await page.getAttribute("#upg [data-want]", "title"), /^On 6 of 10 helmet items worn by Pathfinders\. Click to require it/);
+  await page.click("#upg [data-want]");
+  assert.equal(await page.getAttribute("#upg [data-want]", "aria-pressed"), "true");
+  await page.click("#uscan");
+  await page.waitForFunction(() => document.querySelectorAll("#upg .urow.has").length >= 4, null, { timeout: 15000 });
+  const qs = calls.filter((c) => c.path === "/v1/upgrades/query"), wanted = qs.filter((c) => (c.body.want || []).length);
+  assert.equal(wanted.length, 1, "only the helmet's search requires the mod");
+  assert.deepEqual(wanted[0].body.want, ["# to Level of all Projectile Skills"]);
+  // the helmet's results lead with the mod, not with a gain
+  const helm = page.locator("#upg .urow", { has: page.locator(".us", { hasText: /^Helmet$/ }) });
+  assert.match(await helm.locator(".ubest").textContent(), /^\+Level of all Projectile Skills/);
+  if (process.env.COE_SHOT6) { await helm.locator(".uhead").click().catch(() => {}); await page.locator("#upg").screenshot({ path: process.env.COE_SHOT6 }); }
+  // un-choosing it marks that one slot for a new search
+  await page.click("#upg [data-want]");
+  assert.equal(await page.locator("#upg .ugo.due").count(), 1);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("Upgrades: 'Show more' reveals everything found, and an implicit can be kept per item", async () => {
   const { page, calls } = await open({ helper: true });
   await page.addInitScript(() => { localStorage.setItem("cost.sidetab", "up"); window.__moreUp = true; });
@@ -798,8 +830,8 @@ test("Upgrades: 'Show more' reveals everything found, and an implicit can be kep
   // "Keep implicit on": one chip per item with a searchable implicit, none chosen at first; choosing one sends
   // that item's implicits with its search only, and the summary names it
   await page.click("#upg .uset summary");
-  await page.waitForSelector("#upg .uchip");
-  const chips = await page.$$eval("#upg .uchip", (l) => l.map((b) => [b.dataset.imp, b.getAttribute("aria-pressed"), b.textContent]));
+  await page.waitForSelector("#upg .uchip[data-imp]");
+  const chips = await page.$$eval("#upg .uchip[data-imp]", (l) => l.map((b) => [b.dataset.imp, b.getAttribute("aria-pressed"), b.textContent]));
   assert.ok(chips.length >= 1 && chips.every((c) => c[1] === "false"), JSON.stringify(chips));
   assert.ok(!chips.some((c) => /Frenzy Charges/.test(c[2])), "a corruption's enchantment is not an implicit");
   const pick = chips[0][0];

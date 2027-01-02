@@ -57,7 +57,7 @@
   <ul>
     <li><b>Prices.</b> The asking prices it saw and a fingerprint of your item (base type, which mods, rolls rounded to about 10%), so the next player with a similar item gets a price without searching. Kept 24 hours.</li>
     <li id="market-data"><b>Listings.</b> Each found item's base type, mods (with the tier of each) and asking price, with nothing about the seller (no names, no whisper text). Used to learn which mods move prices. Deleted after 60 days. When a pricing search runs again we note which listings are gone, by id and price only.</li>
-    <li id="worn-gear"><b>Mod types worn.</b> The item's category (boots, ring…) and its mod types without the numbers, to learn which mods players look for. Deleted after 60 days.</li>
+    <li id="worn-gear"><b>Mod types worn.</b> The item's category (boots, ring…) and its mod types without the numbers, with the character's class, ascendancy and weapon type, to learn which mods players look for and suggest them to similar characters. No name or level. Deleted after 60 days.</li>
   </ul>
   <p>None of it is linked to you: no account name, login, IP address or character. Contributors are counted with a salted, one-way hash so one person can't outvote everyone, and the shared price is the middle value across contributors.</p>
 

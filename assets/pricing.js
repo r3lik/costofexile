@@ -83,7 +83,8 @@
         if (!want.length) return [];
         try {
           const r = await fetch(`${API}/v1/query/batch`, { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ league, items: want }), signal: AbortSignal.timeout(6000) });
+            // class and ascendancy go along (no name, no level) so mod suggestions can say what players like this one wear: privacy.html
+            body: JSON.stringify({ league, items: want, ...(() => { try { const c = window.CostPoB?.load?.(charId); return c ? { cls: c.cls || undefined, asc: c.asc && c.asc !== "—" ? c.asc : undefined } : {}; } catch { return {}; } })() }), signal: AbortSignal.timeout(6000) });
           if (!r.ok) throw new Error(r.status);
           return (await r.json()).items;
         } catch (e) { console.warn("pricing API unreachable:", e); return null; }
@@ -191,11 +192,19 @@
         .catch((e) => say(`market data not sent: ${String(e.message || e).slice(0, 80)}`));
     },
     /* Upgrades: the trade search for one equipped item and goal (our API builds it). */
-    async upQuery(item, league, goal, gain, budgetDiv, keepRes, noUniques, ahead = 5, keepImp = []) {
+    /* Upgrades: mod types players like this one wear in each item's slot and the item lacks -> [[{mod, n, of, share, group, who}]] */
+    async upSuggest(league, cls, asc, weapon, items) {
+      const r = await fetch(`${API}/v1/upgrades/suggest`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ league, cls: cls || undefined, asc: asc && asc !== "—" ? asc : undefined, weapon: weapon || undefined,
+          items: items.slice(0, 30).map((it) => ({ base: it.base, mods: (it.mods || []).slice(0, 20) })) }), signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error(r.status);
+      return (await r.json()).items || [];
+    },
+    async upQuery(item, league, goal, gain, budgetDiv, keepRes, noUniques, ahead = 5, keepImp = [], want = []) {
       const ex = T.snap.currency.find((c) => c.id === "exalted")?.div;
       const budget_ex = budgetDiv && ex ? budgetDiv / ex : null;
       const r = await fetch(`${API}/v1/upgrades/query`, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ league, goal, gain, budget_ex, keep_res: !!keepRes, no_uniques: !!noUniques, keep_imp: keepImp && keepImp.length ? keepImp : undefined,
+        body: JSON.stringify({ league, goal, gain, budget_ex, keep_res: !!keepRes, no_uniques: !!noUniques, keep_imp: keepImp && keepImp.length ? keepImp : undefined, want: want && want.length ? want : undefined,
           item: { ...upItem(item),
             // upgrades: gear this character can wear now, or within `ahead` levels (5: it'll get there in a session)
             req: item._reqcap ? Math.min(100, item._reqcap + ahead) : undefined } }), signal: AbortSignal.timeout(8000) });
