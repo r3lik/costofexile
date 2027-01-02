@@ -670,7 +670,7 @@ test("with the helper, a fresh import prices its rares; prices carry their evide
   await ctx.close();
 });
 
-test("one button in the value bar, which follows the open tab; re-pricing is a link beside 'Rares priced'", async () => {
+test("one button in the value bar, and it runs the open tab's job: re-price on Prices, scan on Upgrades", async () => {
   const { ctx, page, errors } = await open({ helper: true });
   await page.goto(server.url + "/");
   await page.fill("textarea[name=code]", F.POB_CODE_FLASK);
@@ -678,14 +678,23 @@ test("one button in the value bar, which follows the open tab; re-pricing is a l
   await page.click("#pobform .btn.primary");
   await page.waitForURL(/character\.html\?c=pob-/);
   await page.waitForFunction(() => /6 of 7 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
-  await page.waitForSelector(".band .pstamp #repriceall");
-  assert.deepEqual(await page.$$eval(".band .cell.go button", (l) => l.map((b) => b.querySelector(".l").textContent)), ["Find upgrades"]);
-  assert.match(await page.innerText(".band .pstamp #repriceall"), /Re-price all 5/);
-  await page.click(".band .upgo");
-  await page.waitForFunction(() => document.querySelector("#h-up")?.getAttribute("aria-selected") === "true");
-  assert.deepEqual(await page.$$eval(".band .cell.go button", (l) => l.map((b) => b.querySelector(".l").textContent)), ["Scan for upgrades"]);
+  await page.waitForSelector(".band .cell.go #repriceall");
+  const bar = () => page.$$eval(".band .cell.go button", (l) => l.map((b) => [b.querySelector(".l").textContent, b.classList.contains("primary")]));
+  assert.deepEqual(await bar(), [["Re-price all 5", false]]);                       // priced seconds ago: the button is there, but quiet
+  assert.equal(await page.locator(".pstamp #repriceall, #repriceall2").count(), 0); // no second and third copy as text links
+  // prices an hour old: re-pricing is the page's main action
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) { if (!k.startsWith("cost.px.")) continue;
+    const v = JSON.parse(localStorage.getItem(k)); if (typeof v?.at === "number") { v.at -= 3600e3; localStorage.setItem(k, JSON.stringify(v)); } } });
+  await page.reload();
+  await page.waitForSelector(".band .cell.go #repriceall");
+  assert.deepEqual(await bar(), [["Re-price all 5", true]]);
+  if (process.env.COE_SHOT7) await page.screenshot({ path: process.env.COE_SHOT7 });
+  await page.click("#h-up");
+  await page.waitForSelector(".band .cell.go .upgo");
+  assert.deepEqual(await bar(), [["Scan for upgrades", true]]);
   await page.click(".band .upgo");                                               // ...and there it runs the scan
   await page.waitForFunction(() => document.querySelectorAll("#upg .urow.has").length >= 1, null, { timeout: 15000 });
+  await page.click("#h-todo").catch(() => {});
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -707,7 +716,7 @@ test("flasks and charms stay out of the automatic run and of Re-price all; their
   assert.equal(await page.evaluate(() => window.__helperJobs.length), 6);
   assert.equal(await page.evaluate(() => window.__helperJobs[5].force), false);
   await page.waitForSelector("#priced .ig-h [data-fc]");                       // priced: a quiet re-price link on the group's heading
-  assert.match(await page.innerText("#todo .allp"), /Re-price all\s*\n\s*Flasks & charms priced .+\. Re-price/);   // and on its own line under "Re-price all"
+  assert.match(await page.innerText("#todo .allp"), /Rares priced .+\.\s*\n?\s*Flasks & charms priced .+\. Re-price/);   // and on its own line under "Re-price all"
   await page.click("#priced .ig-h [data-fc]");
   await page.waitForFunction(() => window.__helperJobs.length === 7);
   assert.equal(await page.evaluate(() => window.__helperJobs[6].force), true);
