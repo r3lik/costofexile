@@ -680,7 +680,11 @@ test("one button in the value bar, and it runs the open tab's job: re-price on P
   await page.waitForFunction(() => /6 of 7 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
   await page.waitForSelector(".band .cell.go #repriceall");
   const bar = () => page.$$eval(".band .cell.go button", (l) => l.map((b) => [b.querySelector(".l").textContent, b.classList.contains("primary")]));
-  assert.deepEqual(await bar(), [["Re-price all 5", false]]);                       // priced seconds ago: the button is there, but quiet
+  assert.deepEqual(await bar(), [["Re-price all 5", false]]);
+  // the boxes over the count are coloured like each item's confidence bars
+  { const boxes = await page.$$eval(".band .ticks i", (l) => l.map((b) => [b.dataset.conf || "", b.style.background, /confidence$/.test(b.title)]));
+    const col = { low: "var(--neg)", fair: "var(--div)", high: "var(--ok)", "very high": "var(--ok2)" };
+    assert.ok(boxes.filter((b) => b[0]).length >= 5 && boxes.every((b) => !b[0] || (b[1] === col[b[0]] && b[2])), JSON.stringify(boxes)); }                       // priced seconds ago: the button is there, but quiet
   assert.equal(await page.locator(".pstamp #repriceall, #repriceall2").count(), 0); // no second and third copy as text links
   // prices an hour old: re-pricing is the page's main action
   await page.evaluate(() => { for (const k of Object.keys(localStorage)) { if (!k.startsWith("cost.px.")) continue;

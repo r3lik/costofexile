@@ -107,7 +107,7 @@ details.fold>summary:hover .fold-cue{color:var(--ink)}details.fold>summary:focus
 /* the count on its own line; when it was priced on a second, quieter line that only breaks between its parts */
 .band .prog .psub{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;margin-top:3px;font-size:.86rem;font-weight:400;color:var(--ink-3)}
 @media (min-width:861px){.band .prog .psub .pstamp{white-space:nowrap}}
-.band .ticks{display:flex;gap:3px;margin-top:6px}.ticks i{flex:1;height:10px;max-width:40px;border-radius:1px;box-sizing:border-box;border:1px solid var(--ink-3);background:none}.ticks i.ok,.ticks i.run{border-color:transparent}.ticks i.ok{background:var(--ok)}.ticks i.run{background:var(--t-mid)}
+.band .ticks{display:flex;gap:3px;margin-top:6px}.ticks i{flex:1;height:10px;max-width:40px;border-radius:1px;box-sizing:border-box;border:1px solid var(--ink-3);background:none}.ticks i.ok,.ticks i.run{border-color:transparent}.ticks i.ok{background:var(--ok)}.ticks i.run{background:var(--ink-2);animation:tickrun 1s ease-in-out infinite alternate}@keyframes tickrun{from{opacity:.25}to{opacity:.8}}@media(prefers-reduced-motion:reduce){.ticks i.run{animation:none;opacity:.5}}
 .band .go{border-left:0!important;padding-right:0;align-items:flex-end}
 .band .go .s{display:none}
 .band .go .warn{color:var(--neg);font-size:.92rem;max-width:16em;text-align:right;line-height:1.3}
@@ -1241,7 +1241,8 @@ Cost.boot("character.html", async T => {
     ${B ? `<div class="cell alt"><span class="lab">At ${B.lab} prices</span><span class="v">${B.fmt(B.total)} <span class="${dB >= 0 ? "up" : "down"}">${dB >= 0 ? "+" : ""}${T.fmtN(dB)}%</span></span></div>`
       : `<div class="cell alt"><span class="lab">Same in</span><span class="num v">${["div", "chaos", "ex"].filter(k => k !== T.pickUnit(total)).map(k => T.price(total, k)).join(" ")}</span></div>`}
     <div class="cell rng"><span class="lab">Likely range, priced items</span><span class="v">${T.price(lo)} – ${T.price(hi)}</span></div>
-    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} <span class="pw">items </span>priced</span>${when ? `<span class="psub">${when}</span>` : ""}<span class="ticks" title="One box per item: filled when it has a price, empty when it doesn't yet">${priced.map((p, i) => `<i class="${p.div != null ? "ok" : ST[i] === "searching" ? "run" : ""}" title="${T.esc(p.it.name || p.it.base || "item")}: ${p.div != null ? "priced" : ST[i] === "searching" ? "searching" : "no price yet"}"></i>`).join("")}</span></div>
+    <div class="cell prog"><span class="lab"><b class="num">${nPriced}</b> of ${priced.length} <span class="pw">items </span>priced</span>${when ? `<span class="psub">${when}</span>` : ""}<span class="ticks" title="One box per item: coloured by how sure its price is, empty when it has none yet">${priced.map((p, i) => { const w = p.div != null ? T.confWord(p.conf.score) : "";   // the searching box is grey: the league tone is red in Hardcore, as "low" is
+      return `<i class="${p.div != null ? "ok" : ST[i] === "searching" ? "run" : ""}"${w && w !== "none" ? ` style="background:var(--${T.confVar(w)})" data-conf="${w}"` : ""} title="${T.esc(p.it.name || p.it.base || "item")}: ${p.div != null ? `priced${w && w !== "none" ? `, ${w} confidence` : ""}` : ST[i] === "searching" ? "searching" : "no price yet"}"></i>`; }).join("")}</span></div>
     ${go ? `<div class="cell go">${go}</div>` : ""}
   </div>`;
   bandStuck();
