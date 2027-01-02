@@ -114,10 +114,6 @@
       d.showModal(); d.querySelector("textarea")?.focus();
     },
     beta: true,
-    /* A trial of where the page's main actions sit (the owner compares two on the testing sites; the live site
-       keeps today's): "A" on dev = each action in its own tab, none in the value bar; "B" on beta = one bar button
-       that follows the open tab, re-price as a link. localStorage "cost.layout" tries one anywhere ("0" = today's). */
-    layout: (() => { let v = null; try { v = localStorage.getItem("cost.layout"); } catch {} return v === "0" ? "" : v === "A" || v === "B" ? v : DEV_HOST ? "A" : BETA_HOST ? "B" : ""; })(),
     // "Recently priced": a public list of characters on the home page, with a "don't list" box on the import form.
     // One switch for the list, the box and what the character page tells our API (which has its own switch too).
     listOn: true,

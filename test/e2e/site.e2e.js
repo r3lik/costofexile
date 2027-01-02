@@ -666,7 +666,7 @@ test("with the helper, a fresh import prices its rares; prices carry their evide
   await ctx.close();
 });
 
-test("the two trial layouts for the page's main actions: A keeps them in their tabs, B keeps one bar button", async () => {
+test("one button in the value bar, which follows the open tab; re-pricing is a link beside 'Rares priced'", async () => {
   const { ctx, page, errors } = await open({ helper: true });
   await page.goto(server.url + "/");
   await page.fill("textarea[name=code]", F.POB_CODE_FLASK);
@@ -674,31 +674,12 @@ test("the two trial layouts for the page's main actions: A keeps them in their t
   await page.click("#pobform .btn.primary");
   await page.waitForURL(/character\.html\?c=pob-/);
   await page.waitForFunction(() => /6 of 7 items priced/.test(document.querySelector("#band")?.innerText || ""), null, { timeout: 15000 });
-  await page.waitForSelector("#repriceall");
-  assert.equal(await page.locator(".band .cell.go button").count(), 2);          // today's layout: Re-price all and Find upgrades
-  const to = async (v, tab) => { await page.evaluate(([v, tab]) => { localStorage.setItem("cost.layout", v); localStorage.setItem("cost.sidetab", tab); }, [v, tab]);
-    await page.reload(); await page.waitForFunction(() => /6 of 7 items priced/.test(document.querySelector("#band")?.innerText || "")); };
-  // A: nothing to press in the bar; re-price sits with the prices, Scan with the upgrade settings
-  await to("A", "todo");
-  assert.equal(await page.locator(".band .cell.go").count(), 0);
-  assert.match(await page.innerText("#repriceall3"), /Re-price all 5/);
-  if (process.env.COE_SHOT4) await page.screenshot({ path: process.env.COE_SHOT4.replace(".png", "-A-prices.png"), clip: { x: 0, y: 150, width: 1300, height: 520 } });
-  await page.click("#repriceall3");
-  await page.waitForFunction(() => window.__helperJobs.length >= 5, null, { timeout: 15000 });   // (the count starts again with each page load)
-  await page.waitForFunction(() => !document.querySelector("#pricer .spin, .band .spin"), null, { timeout: 15000 });
-  await to("A", "up");
-  assert.equal(await page.locator(".band .cell.go").count(), 0);
-  assert.equal(await page.isVisible("#uscan"), true);
-  if (process.env.COE_SHOT4) await page.screenshot({ path: process.env.COE_SHOT4.replace(".png", "-A-up.png"), clip: { x: 0, y: 150, width: 1300, height: 520 } });
-  // B: one button in the bar, which follows the open tab; re-price is a link beside "Rares priced"
-  await to("B", "todo");
+  await page.waitForSelector(".band .pstamp #repriceall");
   assert.deepEqual(await page.$$eval(".band .cell.go button", (l) => l.map((b) => b.querySelector(".l").textContent)), ["Find upgrades"]);
   assert.match(await page.innerText(".band .pstamp #repriceall"), /Re-price all 5/);
-  if (process.env.COE_SHOT4) await page.screenshot({ path: process.env.COE_SHOT4.replace(".png", "-B-prices.png"), clip: { x: 0, y: 150, width: 1300, height: 520 } });
   await page.click(".band .upgo");
   await page.waitForFunction(() => document.querySelector("#h-up")?.getAttribute("aria-selected") === "true");
   assert.deepEqual(await page.$$eval(".band .cell.go button", (l) => l.map((b) => b.querySelector(".l").textContent)), ["Scan for upgrades"]);
-  if (process.env.COE_SHOT4) await page.screenshot({ path: process.env.COE_SHOT4.replace(".png", "-B-up.png"), clip: { x: 0, y: 150, width: 1300, height: 520 } });
   await page.click(".band .upgo");                                               // ...and there it runs the scan
   await page.waitForFunction(() => document.querySelectorAll("#upg .urow.has").length >= 1, null, { timeout: 15000 });
   assert.deepEqual(errors, []);
